@@ -2375,6 +2375,26 @@ const useAudioActions = () => {
                                   />
                                 </div>
                                 <div className="control-row">
+                                  <ControlLabel help="TRACK.Granulator shimmer">Shimmer</ControlLabel>
+                                  <Slider
+                                    min="0" max="1" step="0.01"
+                                    value={gran.shimmer}
+                                    onChange={e => dispatch({ type: 'UPDATE_TRACK_META', payload: { granulatorShimmer: parseFloat(e.target.value) } })}
+                                    aria-label="Granulator shimmer"
+                                    displayValue={gran.shimmer === 0 ? 'Off' : formatPercentDisplay(gran.shimmer)}
+                                  />
+                                </div>
+                                <div className="control-row">
+                                  <ControlLabel help="TRACK.Granulator reverse">Reverse</ControlLabel>
+                                  <Slider
+                                    min="0" max="1" step="0.01"
+                                    value={gran.reverse}
+                                    onChange={e => dispatch({ type: 'UPDATE_TRACK_META', payload: { granulatorReverse: parseFloat(e.target.value) } })}
+                                    aria-label="Granulator reverse"
+                                    displayValue={gran.reverse === 0 ? 'Off' : formatPercentDisplay(gran.reverse)}
+                                  />
+                                </div>
+                                <div className="control-row">
                                   <ControlLabel help="TRACK.Granulator feedback">Feedback</ControlLabel>
                                   <Slider
                                     min="0" max="0.9" step="0.01"

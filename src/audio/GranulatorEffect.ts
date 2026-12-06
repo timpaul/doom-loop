@@ -1,6 +1,6 @@
 import * as Tone from 'tone';
 
-const PROCESSOR_NAME = 'doom-loop-granulator-v3';
+const PROCESSOR_NAME = 'doom-loop-granulator-v4';
 
 export interface GranulateParams {
     amount: number;
@@ -8,6 +8,8 @@ export interface GranulateParams {
     density: number;
     spray: number;
     pitch: number;
+    shimmer?: number;
+    reverse?: number;
     feedback: number;
     freeze?: boolean;
 }
@@ -77,6 +79,8 @@ export class GranulatorCore {
         const grainSize = Math.max(0.02, Math.min(2.0, params.grainSize));
         const density = Math.max(0, Math.min(1, params.density));
         const pitch = Math.max(-24, Math.min(24, params.pitch));
+        const shimmer = Math.max(0, Math.min(1, params.shimmer ?? 0));
+        const reverse = Math.max(0, Math.min(1, params.reverse ?? 0));
         const feedback = Math.max(0, Math.min(0.9, params.feedback));
         const freezeRequested = Boolean(params.freeze);
 
@@ -116,18 +120,39 @@ export class GranulatorCore {
                     const available = Math.min(bufLen, this.filled);
                     // Subtle organic detune proportional to spray so even static drones shimmer
                     const detuneCents = (Math.random() * 2 - 1) * 7.0 * spray;
-                    const rate = baseRate * Math.pow(2, detuneCents / 1200);
+                    const isShimmer = shimmer > 0 && Math.random() < shimmer;
+                    const isReverse = reverse > 0 && Math.random() < reverse;
+                    const absRate = Math.min(8.0, baseRate * (isShimmer ? 2.0 : 1.0) * Math.pow(2, detuneCents / 1200));
 
                     // Scale grain length to what has actually been recorded so grains begin
                     // immediately (~25ms) instead of waiting a full grainSize after startup.
-                    const maxSafeLen = Math.floor((available - 512) / Math.max(1.0, rate));
+                    const wrapDivisor = (!frozen && isReverse) ? (1.0 + absRate) : Math.max(1.0, absRate);
+                    const maxSafeLen = Math.min(
+                        Math.floor((available - 512) / Math.max(1.0, absRate)),
+                        Math.floor((bufLen - 512) / wrapDivisor)
+                    );
                     const grainSamples = Math.max(256, Math.min(targetGrainSamples, maxSafeLen));
 
                     if (slot !== -1 && grainSamples >= 256 && maxSafeLen >= 256) {
-                        const travel = frozen ? rate * grainSamples : Math.max(0, (rate - 1) * grainSamples);
-                        const minDelay = Math.ceil(travel) + 256;
-                        const tailMargin = frozen ? 256 : grainSamples + 256;
-                        const sprayRange = Math.max(0, available - minDelay - tailMargin);
+                        let minDelay: number;
+                        let maxDelay: number;
+                        if (isReverse) {
+                            minDelay = 256;
+                            const availMax = available - Math.ceil(absRate * grainSamples) - 256;
+                            maxDelay = frozen
+                                ? availMax
+                                : Math.min(availMax, bufLen - Math.ceil((1.0 + absRate) * grainSamples) - 256);
+                        } else if (frozen) {
+                            minDelay = Math.ceil(absRate * grainSamples) + 256;
+                            maxDelay = available - 256;
+                        } else {
+                            minDelay = Math.ceil(Math.max(0, (absRate - 1.0) * grainSamples)) + 256;
+                            maxDelay = Math.min(
+                                available - 256,
+                                bufLen - Math.ceil(Math.max(0, (1.0 - absRate) * grainSamples)) - 256
+                            );
+                        }
+                        const sprayRange = Math.max(0, maxDelay - minDelay);
                         const sprayOffset = Math.random() * spray * sprayRange;
 
                         let startPos = this.writeHead - minDelay - sprayOffset;
@@ -136,14 +161,15 @@ export class GranulatorCore {
 
                         const pan = (Math.random() * 2 - 1) * (0.2 + 0.7 * spray);
                         const angle = (pan + 1) * 0.7853981633974483; // PI / 4
+                        const grainGain = isShimmer ? 0.85 : 1.0;
 
                         this.gActive[slot] = 1;
                         this.gPos[slot] = startPos;
                         this.gAge[slot] = 0;
                         this.gLen[slot] = grainSamples;
-                        this.gRate[slot] = rate;
-                        this.gPanL[slot] = Math.cos(angle);
-                        this.gPanR[slot] = Math.sin(angle);
+                        this.gRate[slot] = isReverse ? -absRate : absRate;
+                        this.gPanL[slot] = Math.cos(angle) * grainGain;
+                        this.gPanR[slot] = Math.sin(angle) * grainGain;
                     }
 
                     const baseInterval = grainSamples / targetOverlap;
@@ -177,6 +203,7 @@ export class GranulatorCore {
 
                 let nextPos = pos + this.gRate[g];
                 if (nextPos >= bufLen) nextPos -= bufLen;
+                else if (nextPos < 0) nextPos += bufLen;
                 this.gPos[g] = nextPos;
 
                 const nextAge = age + 1;
@@ -216,6 +243,8 @@ class DoomLoopGranulatorProcessor extends AudioWorkletProcessor {
             { name: 'density', defaultValue: 0.5, minValue: 0, maxValue: 1, automationRate: 'k-rate' },
             { name: 'spray', defaultValue: 0.4, minValue: 0, maxValue: 1, automationRate: 'k-rate' },
             { name: 'pitch', defaultValue: 0, minValue: -24, maxValue: 24, automationRate: 'k-rate' },
+            { name: 'shimmer', defaultValue: 0, minValue: 0, maxValue: 1, automationRate: 'k-rate' },
+            { name: 'reverse', defaultValue: 0, minValue: 0, maxValue: 1, automationRate: 'k-rate' },
             { name: 'feedback', defaultValue: 0.3, minValue: 0, maxValue: 0.9, automationRate: 'k-rate' },
             { name: 'freeze', defaultValue: 0, minValue: 0, maxValue: 1, automationRate: 'k-rate' }
         ];
@@ -278,6 +307,8 @@ class DoomLoopGranulatorProcessor extends AudioWorkletProcessor {
         const grainSize = parameters.grainSize[0];
         const density = parameters.density[0];
         const pitch = parameters.pitch[0];
+        const shimmer = parameters.shimmer[0];
+        const reverse = parameters.reverse[0];
         const feedback = parameters.feedback[0];
         const freezeRequested = parameters.freeze[0] >= 0.5;
 
@@ -315,16 +346,37 @@ class DoomLoopGranulatorProcessor extends AudioWorkletProcessor {
                 } else {
                     const available = Math.min(bufLen, this.filled);
                     const detuneCents = (Math.random() * 2 - 1) * 7.0 * spray;
-                    const rate = baseRate * Math.pow(2, detuneCents / 1200);
+                    const isShimmer = shimmer > 0 && Math.random() < shimmer;
+                    const isReverse = reverse > 0 && Math.random() < reverse;
+                    const absRate = Math.min(8.0, baseRate * (isShimmer ? 2.0 : 1.0) * Math.pow(2, detuneCents / 1200));
 
-                    const maxSafeLen = Math.floor((available - 512) / Math.max(1.0, rate));
+                    const wrapDivisor = (!frozen && isReverse) ? (1.0 + absRate) : Math.max(1.0, absRate);
+                    const maxSafeLen = Math.min(
+                        Math.floor((available - 512) / Math.max(1.0, absRate)),
+                        Math.floor((bufLen - 512) / wrapDivisor)
+                    );
                     const grainSamples = Math.max(256, Math.min(targetGrainSamples, maxSafeLen));
 
                     if (slot !== -1 && grainSamples >= 256 && maxSafeLen >= 256) {
-                        const travel = frozen ? rate * grainSamples : Math.max(0, (rate - 1) * grainSamples);
-                        const minDelay = Math.ceil(travel) + 256;
-                        const tailMargin = frozen ? 256 : grainSamples + 256;
-                        const sprayRange = Math.max(0, available - minDelay - tailMargin);
+                        let minDelay;
+                        let maxDelay;
+                        if (isReverse) {
+                            minDelay = 256;
+                            const availMax = available - Math.ceil(absRate * grainSamples) - 256;
+                            maxDelay = frozen
+                                ? availMax
+                                : Math.min(availMax, bufLen - Math.ceil((1.0 + absRate) * grainSamples) - 256);
+                        } else if (frozen) {
+                            minDelay = Math.ceil(absRate * grainSamples) + 256;
+                            maxDelay = available - 256;
+                        } else {
+                            minDelay = Math.ceil(Math.max(0, (absRate - 1.0) * grainSamples)) + 256;
+                            maxDelay = Math.min(
+                                available - 256,
+                                bufLen - Math.ceil(Math.max(0, (1.0 - absRate) * grainSamples)) - 256
+                            );
+                        }
+                        const sprayRange = Math.max(0, maxDelay - minDelay);
                         const sprayOffset = Math.random() * spray * sprayRange;
 
                         let startPos = this.writeHead - minDelay - sprayOffset;
@@ -333,14 +385,15 @@ class DoomLoopGranulatorProcessor extends AudioWorkletProcessor {
 
                         const pan = (Math.random() * 2 - 1) * (0.2 + 0.7 * spray);
                         const angle = (pan + 1) * 0.7853981633974483; // PI / 4
+                        const grainGain = isShimmer ? 0.85 : 1.0;
 
                         this.gActive[slot] = 1;
                         this.gPos[slot] = startPos;
                         this.gAge[slot] = 0;
                         this.gLen[slot] = grainSamples;
-                        this.gRate[slot] = rate;
-                        this.gPanL[slot] = Math.cos(angle);
-                        this.gPanR[slot] = Math.sin(angle);
+                        this.gRate[slot] = isReverse ? -absRate : absRate;
+                        this.gPanL[slot] = Math.cos(angle) * grainGain;
+                        this.gPanR[slot] = Math.sin(angle) * grainGain;
                     }
 
                     const baseInterval = grainSamples / targetOverlap;
@@ -374,6 +427,7 @@ class DoomLoopGranulatorProcessor extends AudioWorkletProcessor {
 
                 let nextPos = pos + this.gRate[g];
                 if (nextPos >= bufLen) nextPos -= bufLen;
+                else if (nextPos < 0) nextPos += bufLen;
                 this.gPos[g] = nextPos;
 
                 const nextAge = age + 1;
@@ -470,6 +524,8 @@ export class GranulatorEffect extends Tone.ToneAudioNode<Tone.ToneAudioNodeOptio
         density: 0.5,
         spray: 0.4,
         pitch: 0,
+        shimmer: 0,
+        reverse: 0,
         feedback: 0.3,
         freeze: false
     };
@@ -683,6 +739,8 @@ export class GranulatorEffect extends Tone.ToneAudioNode<Tone.ToneAudioNodeOptio
         params.get('density')?.setTargetAtTime(this.currentParams.density, now, 0.03);
         params.get('spray')?.setTargetAtTime(this.currentParams.spray, now, 0.03);
         params.get('pitch')?.setTargetAtTime(this.currentParams.pitch, now, 0.03);
+        params.get('shimmer')?.setTargetAtTime(this.currentParams.shimmer ?? 0, now, 0.03);
+        params.get('reverse')?.setTargetAtTime(this.currentParams.reverse ?? 0, now, 0.03);
         params.get('feedback')?.setTargetAtTime(this.currentParams.feedback, now, 0.03);
         const freeze = params.get('freeze');
         if (freeze) {

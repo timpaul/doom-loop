@@ -85,6 +85,8 @@ export const CONTROL_HELP: Record<string, string> = {
   'TRACK.Granulator density': 'How many grains overlap at once, from sparse and dotted to a dense, continuous cloud.',
   'TRACK.Granulator spray': 'How far back in the 16-second buffer grains are picked from, and how widely they are spread across the stereo field.',
   'TRACK.Granulator pitch': 'Transposes every grain up or down by semitones.',
+  'TRACK.Granulator shimmer': 'Chance that each grain jumps up an octave (+12 st), sprinkling crystalline upper harmonics over the bed.',
+  'TRACK.Granulator reverse': 'Chance that each grain plays backward, softening sharp attacks into weightless, breathing swells.',
   'TRACK.Granulator feedback': 'Feeds the grains back into the buffer so they are granulated again, building a slowly evolving wash.',
   'TRACK.Granulator freeze': 'Stops recording into the buffer so the grains keep drifting over the captured moment indefinitely.',
   'TRACK.Reverb decay': 'How long the reverb tail takes to fade away.',

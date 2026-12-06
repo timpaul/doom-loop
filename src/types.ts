@@ -105,6 +105,8 @@ export interface TrackState {
     granulatorDensity?: number;
     granulatorSpray?: number;
     granulatorPitch?: number;
+    granulatorShimmer?: number;
+    granulatorReverse?: number;
     granulatorFeedback?: number;
     granulatorFreeze?: boolean;
     reverbDecay?: number;
@@ -123,6 +125,8 @@ export const TRACK_GRANULATOR_DEFAULTS = {
     density: 0.5,
     spray: 0.4,
     pitch: 0,
+    shimmer: 0,
+    reverse: 0,
     feedback: 0.3,
     freeze: false
 };
@@ -136,6 +140,8 @@ export function getTrackGranulatorParams(track: Partial<TrackState> | undefined)
         density: track?.granulatorDensity ?? d.density,
         spray: track?.granulatorSpray ?? d.spray,
         pitch: track?.granulatorPitch ?? d.pitch,
+        shimmer: track?.granulatorShimmer ?? d.shimmer,
+        reverse: track?.granulatorReverse ?? d.reverse,
         feedback: track?.granulatorFeedback ?? d.feedback,
         freeze: track?.granulatorFreeze ?? d.freeze
     };
