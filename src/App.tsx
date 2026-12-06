@@ -7,7 +7,7 @@ import { useAppState } from './state/AppContext'
 import { audioManager } from './audio/AudioManager'
 import { mixPlayer } from './audio/MixPlayer'
 import type { SoundState, TrackState, LFOType, MixState, SoundGroupState } from './types'
-import { getTrackItems } from './types'
+import { getTrackItems, getTrackGranulatorParams } from './types'
 import type { NoiseColor, OscillatorType } from './audio/AudioEngine'
 import { aboutMarkdown } from './AboutContent'
 import { Slider } from './components/Slider'
@@ -1848,6 +1848,7 @@ const useAudioActions = () => {
               const [isSettingsExpanded, setIsSettingsExpanded] = useState(false);
               const [isTrackEffectsExpanded, setIsTrackEffectsExpanded] = useState(false);
               const [isReverbExpanded, setIsReverbExpanded] = useState(false);
+              const [isGranulatorExpanded, setIsGranulatorExpanded] = useState(false);
               const [isGroupSettingsExpanded, setIsGroupSettingsExpanded] = useState(false);
               const [isInfoExpanded, setIsInfoExpanded] = useState(false);
 
@@ -2310,6 +2311,93 @@ const useAudioActions = () => {
                               </div>
                             </div>
                           )}
+                        </div>
+
+                        <div className={`sub-panel ${!isGranulatorExpanded ? 'collapsed' : ''}`} style={{ border: '1px solid var(--border-color)', borderRadius: '8px', padding: '12px' }}>
+                          <h3 className="panel-title" onClick={() => setIsGranulatorExpanded(!isGranulatorExpanded)} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: 0, cursor: 'pointer' }}>
+                            GRANULATOR
+                            <div className="icon-btn" style={{ width: '20px', height: '20px', marginLeft: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                              <ChevronRightIcon isExpanded={isGranulatorExpanded} />
+                            </div>
+                          </h3>
+                          {isGranulatorExpanded && (() => {
+                            const gran = getTrackGranulatorParams(currentTrack);
+                            return (
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '16px' }}>
+                                <div className="control-row" style={{ marginTop: '0' }}>
+                                  <ControlLabel help="TRACK.Granulator mix">Mix</ControlLabel>
+                                  <Slider
+                                    min="0" max="1" step="0.01"
+                                    value={gran.amount}
+                                    onChange={e => dispatch({ type: 'UPDATE_TRACK_META', payload: { granulatorMix: parseFloat(e.target.value) } })}
+                                    aria-label="Granulator mix"
+                                    displayValue={gran.amount === 0 ? 'Off' : formatPercentDisplay(gran.amount)}
+                                  />
+                                </div>
+                                <div className="control-row">
+                                  <ControlLabel help="TRACK.Granulator grain size">Grain size</ControlLabel>
+                                  <Slider
+                                    min="0.02" max="2" step="0.01"
+                                    value={gran.grainSize}
+                                    onChange={e => dispatch({ type: 'UPDATE_TRACK_META', payload: { granulatorGrainSize: parseFloat(e.target.value) } })}
+                                    aria-label="Granulator grain size"
+                                    displayValue={gran.grainSize < 1 ? `${Math.round(gran.grainSize * 1000)}ms` : `${gran.grainSize.toFixed(2)}s`}
+                                  />
+                                </div>
+                                <div className="control-row">
+                                  <ControlLabel help="TRACK.Granulator density">Density</ControlLabel>
+                                  <Slider
+                                    min="0" max="1" step="0.01"
+                                    value={gran.density}
+                                    onChange={e => dispatch({ type: 'UPDATE_TRACK_META', payload: { granulatorDensity: parseFloat(e.target.value) } })}
+                                    aria-label="Granulator density"
+                                    displayValue={formatPercentDisplay(gran.density)}
+                                  />
+                                </div>
+                                <div className="control-row">
+                                  <ControlLabel help="TRACK.Granulator spray">Spray</ControlLabel>
+                                  <Slider
+                                    min="0" max="1" step="0.01"
+                                    value={gran.spray}
+                                    onChange={e => dispatch({ type: 'UPDATE_TRACK_META', payload: { granulatorSpray: parseFloat(e.target.value) } })}
+                                    aria-label="Granulator spray"
+                                    displayValue={formatPercentDisplay(gran.spray)}
+                                  />
+                                </div>
+                                <div className="control-row">
+                                  <ControlLabel help="TRACK.Granulator pitch">Pitch</ControlLabel>
+                                  <Slider
+                                    min="-24" max="24" step="1"
+                                    value={gran.pitch}
+                                    onChange={e => dispatch({ type: 'UPDATE_TRACK_META', payload: { granulatorPitch: parseInt(e.target.value, 10) } })}
+                                    aria-label="Granulator pitch"
+                                    displayValue={gran.pitch > 0 ? `+${gran.pitch} st` : `${gran.pitch} st`}
+                                  />
+                                </div>
+                                <div className="control-row">
+                                  <ControlLabel help="TRACK.Granulator feedback">Feedback</ControlLabel>
+                                  <Slider
+                                    min="0" max="0.9" step="0.01"
+                                    value={gran.feedback}
+                                    onChange={e => dispatch({ type: 'UPDATE_TRACK_META', payload: { granulatorFeedback: parseFloat(e.target.value) } })}
+                                    aria-label="Granulator feedback"
+                                    displayValue={formatPercentDisplay(gran.feedback)}
+                                  />
+                                </div>
+                                <div className="control-row">
+                                  <ControlLabel help="TRACK.Granulator freeze">Freeze</ControlLabel>
+                                  <button
+                                    className={`color-btn ${gran.freeze ? 'active' : ''}`}
+                                    onClick={() => dispatch({ type: 'UPDATE_TRACK_META', payload: { granulatorFreeze: !gran.freeze } })}
+                                    aria-pressed={gran.freeze}
+                                    aria-label="Granulator freeze"
+                                  >
+                                    {gran.freeze ? 'Frozen' : 'Off'}
+                                  </button>
+                                </div>
+                              </div>
+                            );
+                          })()}
                         </div>
 
                         <div className={`sub-panel ${!isGroupSettingsExpanded ? 'collapsed' : ''}`} style={{ border: '1px solid var(--border-color)', borderRadius: '8px', padding: '12px' }}>

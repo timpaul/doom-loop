@@ -100,6 +100,13 @@ export interface TrackState {
     fog?: number;
     drift?: number;
     fripp?: number;
+    granulatorMix?: number;
+    granulatorGrainSize?: number;
+    granulatorDensity?: number;
+    granulatorSpray?: number;
+    granulatorPitch?: number;
+    granulatorFeedback?: number;
+    granulatorFreeze?: boolean;
     reverbDecay?: number;
     reverbPreDelay?: number;
     reverbLowCut?: number;
@@ -108,6 +115,30 @@ export interface TrackState {
     groupSwitchProbability?: number;
     sounds: SoundState[];
     soundGroups?: SoundGroupState[];
+}
+
+export const TRACK_GRANULATOR_DEFAULTS = {
+    mix: 0,
+    grainSize: 0.4,
+    density: 0.5,
+    spray: 0.4,
+    pitch: 0,
+    feedback: 0.3,
+    freeze: false
+};
+
+/** Track granulator settings in the shape expected by AudioManager.setTrackGranulator. */
+export function getTrackGranulatorParams(track: Partial<TrackState> | undefined) {
+    const d = TRACK_GRANULATOR_DEFAULTS;
+    return {
+        amount: track?.granulatorMix ?? d.mix,
+        grainSize: track?.granulatorGrainSize ?? d.grainSize,
+        density: track?.granulatorDensity ?? d.density,
+        spray: track?.granulatorSpray ?? d.spray,
+        pitch: track?.granulatorPitch ?? d.pitch,
+        feedback: track?.granulatorFeedback ?? d.feedback,
+        freeze: track?.granulatorFreeze ?? d.freeze
+    };
 }
 
 export type TrackItem =

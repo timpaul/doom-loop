@@ -1,5 +1,6 @@
 import { audioManager } from './AudioManager';
 import type { MixState, TrackState, MixItem, SoundGroupState, SoundState } from '../types';
+import { getTrackGranulatorParams } from '../types';
 import * as Tone from 'tone';
 
 export interface MixScheduleItem {
@@ -497,6 +498,7 @@ export class MixPlayer {
         audioManager.setTrackDrift(track.drift ?? 0, item.mixItemId);
         audioManager.setTrackFog(track.fog ?? 0, item.mixItemId);
         audioManager.setTrackFripp(track.fripp ?? 0, item.mixItemId);
+        audioManager.setTrackGranulator(getTrackGranulatorParams(track), item.mixItemId);
         audioManager.setTrackReverb({
             decay: track.reverbDecay ?? 4,
             preDelay: track.reverbPreDelay ?? 0.01,

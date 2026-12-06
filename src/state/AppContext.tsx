@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useReducer, useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
-import { DEFAULT_SOUND, migrateSound, getTrackItems, flattenTrackItems } from '../types';
+import { DEFAULT_SOUND, migrateSound, getTrackItems, flattenTrackItems, getTrackGranulatorParams } from '../types';
 import type { SoundState, TrackState, SoundGroupState, TrackItem, GroupPlayMode } from '../types';
 import { audioManager } from '../audio/AudioManager';
 import { mixPlayer } from '../audio/MixPlayer';
@@ -659,6 +659,13 @@ const appReducer = (state: AppState, action: Action): AppState => {
                 drift: trackToDuplicate.drift ?? 0,
                 fog: trackToDuplicate.fog ?? 0,
                 fripp: trackToDuplicate.fripp ?? 0,
+                granulatorMix: trackToDuplicate.granulatorMix,
+                granulatorGrainSize: trackToDuplicate.granulatorGrainSize,
+                granulatorDensity: trackToDuplicate.granulatorDensity,
+                granulatorSpray: trackToDuplicate.granulatorSpray,
+                granulatorPitch: trackToDuplicate.granulatorPitch,
+                granulatorFeedback: trackToDuplicate.granulatorFeedback,
+                granulatorFreeze: trackToDuplicate.granulatorFreeze,
                 reverbDecay: trackToDuplicate.reverbDecay ?? 4,
                 reverbPreDelay: trackToDuplicate.reverbPreDelay ?? 0.01,
                 reverbLowCut: trackToDuplicate.reverbLowCut ?? 20,
@@ -698,6 +705,13 @@ const appReducer = (state: AppState, action: Action): AppState => {
                     drift: typeof importData.drift === 'number' ? importData.drift : 0,
                     fog: typeof importData.fog === 'number' ? importData.fog : 0,
                     fripp: typeof importData.fripp === 'number' ? importData.fripp : 0,
+                    granulatorMix: typeof importData.granulatorMix === 'number' ? importData.granulatorMix : undefined,
+                    granulatorGrainSize: typeof importData.granulatorGrainSize === 'number' ? importData.granulatorGrainSize : undefined,
+                    granulatorDensity: typeof importData.granulatorDensity === 'number' ? importData.granulatorDensity : undefined,
+                    granulatorSpray: typeof importData.granulatorSpray === 'number' ? importData.granulatorSpray : undefined,
+                    granulatorPitch: typeof importData.granulatorPitch === 'number' ? importData.granulatorPitch : undefined,
+                    granulatorFeedback: typeof importData.granulatorFeedback === 'number' ? importData.granulatorFeedback : undefined,
+                    granulatorFreeze: typeof importData.granulatorFreeze === 'boolean' ? importData.granulatorFreeze : undefined,
                     reverbDecay: typeof importData.reverbDecay === 'number' ? importData.reverbDecay : 4,
                     reverbPreDelay: typeof importData.reverbPreDelay === 'number' ? importData.reverbPreDelay : 0.01,
                     reverbLowCut: typeof importData.reverbLowCut === 'number' ? importData.reverbLowCut : 20,
@@ -1076,6 +1090,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
                     audioManager.setTrackDrift(currentTrack?.drift ?? 0);
                     audioManager.setTrackFog(currentTrack?.fog ?? 0);
                     audioManager.setTrackFripp(currentTrack?.fripp ?? 0);
+                    audioManager.setTrackGranulator(getTrackGranulatorParams(currentTrack));
                     audioManager.setTrackReverb({
                         decay: currentTrack?.reverbDecay ?? 4,
                         preDelay: currentTrack?.reverbPreDelay ?? 0.01,

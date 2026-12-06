@@ -1,5 +1,9 @@
 import * as Tone from 'tone';
 import { AudioEngine } from './AudioEngine';
+import { GranulatorEffect, type GranulateParams } from './GranulatorEffect';
+
+/** Length of the live capture buffer used by the track-level granulator. */
+export const TRACK_GRANULATOR_BUFFER_SECONDS = 16;
 import type { SoundState } from '../types';
 
 export class TrackBus {
@@ -32,6 +36,8 @@ export class TrackBus {
     public frippCrossR: Tone.Gain;
     public frippSplit: Tone.Split;
     public frippMerge: Tone.Merge;
+
+    public granulator: GranulatorEffect;
 
     public transpose: number = 0;
     public spatialize: number = 1.0;
@@ -129,7 +135,13 @@ export class TrackBus {
         }
 
         this.summingGain = new Tone.Gain(1);
-        this.summingGain.connect(this.midSideSplit);
+
+        // Live granulator, in-line on the summed track (dry + reverb) signal.
+        // It continuously records the last N seconds into a ring buffer and
+        // scatters grains from that recent past. Fripp still taps summingGain pre-granulator.
+        this.granulator = new GranulatorEffect({ bufferSeconds: TRACK_GRANULATOR_BUFFER_SECONDS });
+        this.summingGain.connect(this.granulator);
+        this.granulator.connect(this.midSideSplit);
 
         // Frippertronics dual sound-on-sound tape loop
         this.frippSendGain = new Tone.Gain(0);
@@ -296,6 +308,7 @@ export class TrackBus {
             clearTimeout(this.frippResetTimer);
             this.frippResetTimer = null;
             this.clearFripp();
+            this.granulator.clear();
         }
         this.applyFripp(this.fripp, 0.05);
     }
@@ -338,6 +351,10 @@ export class TrackBus {
         this.frippCrossR.gain.cancelScheduledValues(now);
         this.frippCrossR.gain.rampTo(0, 0.05);
 
+        // Fade out lingering grains and wipe the capture buffer so the next play starts fresh.
+        // The next setGranulator() call (on play) restores the wet level.
+        this.granulator.silenceWet(0.05);
+
         if (this.frippResetTimer) {
             clearTimeout(this.frippResetTimer);
         }
@@ -345,6 +362,7 @@ export class TrackBus {
             this.frippResetTimer = null;
             if (!this.isDisposed) {
                 this.clearFripp();
+                this.granulator.clear();
             }
         }, 60);
     }
@@ -380,6 +398,17 @@ export class TrackBus {
         this.frippDelayR.connect(this.frippFilterR);
         this.frippFeedbackR.connect(this.frippDelayR);
         this.frippCrossL.connect(this.frippDelayR);
+    }
+
+    public setGranulator(params: GranulateParams) {
+        if (this.isDisposed) return;
+        if (this.frippResetTimer) {
+            clearTimeout(this.frippResetTimer);
+            this.frippResetTimer = null;
+            this.clearFripp();
+            this.granulator.clear();
+        }
+        this.granulator.setParams(params);
     }
 
     public setReverbParams(decay: number, preDelay: number) {
@@ -428,6 +457,7 @@ export class TrackBus {
         this.lowCutFilter.dispose();
         this.highCutFilter.dispose();
         this.summingGain.dispose();
+        this.granulator.dispose();
         this.midSideSplit.dispose();
         this.midSideMerge.dispose();
         this.midGain.dispose();
@@ -616,6 +646,11 @@ class AudioManager {
         } else {
             this.getTrackBus(mixItemId).setFripp(fripp);
         }
+    }
+
+    public setTrackGranulator(params: GranulateParams, mixItemId?: string) {
+        const bus = mixItemId ? this.trackBuses.get(mixItemId) : this.mainTrackBus;
+        (bus ?? this.getTrackBus(mixItemId)).setGranulator(params);
     }
 
     public getEngine(id: string, mixItemId?: string): AudioEngine {
