@@ -80,7 +80,6 @@ export const CONTROL_HELP: Record<string, string> = {
   'TRACK.Fog': 'Rolls off high frequencies to soften the track and sink it into a warm, distant mist.',
   'TRACK.Drift': 'Introduces gentle, tape-style pitch drift (wow & flutter) for vintage analog warmth.',
   'TRACK.Fripp': 'Sound-on-sound tape loop that continuously layers and decays audio over long intervals (Frippertronics).',
-  'TRACK.Granulator mix': 'Blends the whole track with a live granulator that records the last 16 seconds and scatters tiny fragments of it. At 100% only the grains are heard.',
   'TRACK.Granulator grain size': 'Length of each grain. Short grains sound glittery and textural; long grains sound like smeared, overlapping echoes.',
   'TRACK.Granulator density': 'How many grains overlap at once, from sparse and dotted to a dense, continuous cloud.',
   'TRACK.Granulator spray': 'How far back in the 16-second buffer grains are picked from, and how widely they are spread across the stereo field.',
@@ -108,6 +107,7 @@ export const CONTROL_HELP: Record<string, string> = {
 
   // Effects
   'EFFECTS.Reverb': 'Amount of sound sent to the track reverb.',
+  'EFFECTS.Granulator': 'Amount of sound sent to the track granulator. At 100% only the granulated grains of this sound are heard.',
   'EFFECTS.Distortion': 'Adds crunch and grit by clipping the signal.',
   'EFFECTS.Chorus': 'Thickens the sound by layering slightly detuned, delayed copies.',
   'EFFECTS.Chebyshev': 'Adds harmonics to the sound for a richer, more buzzy tone.',

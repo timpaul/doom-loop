@@ -195,10 +195,22 @@ const getInitialState = (): AppState => {
                 return Array.isArray(parsed) ? parsed.map(migrateSound) : backup;
             } else if (key === 'noisemaker_tracks' || key === 'noisemaker_scenes') {
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                return Array.isArray(parsed) ? parsed.map((track: any) => ({
-                    ...track,
-                    sounds: Array.isArray(track.sounds) ? track.sounds.map(migrateSound) : []
-                })) : backup;
+                return Array.isArray(parsed) ? parsed.map((track: any) => {
+                    const legacyMix = typeof track.granulatorMix === 'number' && track.granulatorMix > 0 ? track.granulatorMix : undefined;
+                    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+                    const { granulatorMix: _legacy, ...restTrack } = track;
+                    return {
+                        ...restTrack,
+                        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                        sounds: Array.isArray(track.sounds) ? track.sounds.map((rawSound: any) => {
+                            const migrated = migrateSound(rawSound);
+                            if (legacyMix !== undefined && typeof rawSound?.granulatorAmount !== 'number') {
+                                return { ...migrated, granulatorAmount: legacyMix };
+                            }
+                            return migrated;
+                        }) : []
+                    };
+                }) : backup;
             }
             return parsed;
         } catch { return backup; }
@@ -249,6 +261,11 @@ const getInitialState = (): AppState => {
         currentTrackName = localStorage.getItem('noisemaker_currentTrackName') || localStorage.getItem('noisemaker_currentSceneName') || 'Track 1';
         sounds = parseJSON('noisemaker_sounds', [{ id: '1', name: 'Sound 1', ...DEFAULT_SOUND }]);
         const currentSavedTrack = initialTracks.find(t => t.id === currentTrackId);
+        // If noisemaker_tracks migrated a legacy granulatorMix onto the active track's sounds, carry it to the live sounds list too.
+        if (currentSavedTrack && sounds.every(s => (s.granulatorAmount ?? 0) === 0) && currentSavedTrack.sounds.some(s => (s.granulatorAmount ?? 0) > 0)) {
+            const byId = new Map(currentSavedTrack.sounds.map(s => [s.id, s.granulatorAmount ?? 0]));
+            sounds = sounds.map(s => byId.has(s.id) ? { ...s, granulatorAmount: byId.get(s.id) } : s);
+        }
         soundGroups = currentSavedTrack?.soundGroups ? [...currentSavedTrack.soundGroups] : parseJSON('noisemaker_soundGroups', []);
         expandedId = localStorage.getItem('noisemaker_expandedId') || '1';
     }
@@ -659,7 +676,6 @@ const appReducer = (state: AppState, action: Action): AppState => {
                 drift: trackToDuplicate.drift ?? 0,
                 fog: trackToDuplicate.fog ?? 0,
                 fripp: trackToDuplicate.fripp ?? 0,
-                granulatorMix: trackToDuplicate.granulatorMix,
                 granulatorGrainSize: trackToDuplicate.granulatorGrainSize,
                 granulatorDensity: trackToDuplicate.granulatorDensity,
                 granulatorSpray: trackToDuplicate.granulatorSpray,
@@ -692,8 +708,16 @@ const appReducer = (state: AppState, action: Action): AppState => {
             try {
                 const importData = action.payload;
 
+                const legacyMix = typeof importData.granulatorMix === 'number' && importData.granulatorMix > 0 ? importData.granulatorMix : undefined;
                 const importedSounds = Array.isArray(importData.sounds)
-                    ? importData.sounds.map(migrateSound)
+                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                    ? importData.sounds.map((rawSound: any) => {
+                        const migrated = migrateSound(rawSound);
+                        if (legacyMix !== undefined && typeof rawSound?.granulatorAmount !== 'number') {
+                            return { ...migrated, granulatorAmount: legacyMix };
+                        }
+                        return migrated;
+                    })
                     : [];
 
                 const newTrack: TrackState = {
@@ -707,7 +731,6 @@ const appReducer = (state: AppState, action: Action): AppState => {
                     drift: typeof importData.drift === 'number' ? importData.drift : 0,
                     fog: typeof importData.fog === 'number' ? importData.fog : 0,
                     fripp: typeof importData.fripp === 'number' ? importData.fripp : 0,
-                    granulatorMix: typeof importData.granulatorMix === 'number' ? importData.granulatorMix : undefined,
                     granulatorGrainSize: typeof importData.granulatorGrainSize === 'number' ? importData.granulatorGrainSize : undefined,
                     granulatorDensity: typeof importData.granulatorDensity === 'number' ? importData.granulatorDensity : undefined,
                     granulatorSpray: typeof importData.granulatorSpray === 'number' ? importData.granulatorSpray : undefined,

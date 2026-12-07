@@ -71,6 +71,7 @@ export interface SoundState {
     detuneLfoDepth?: number;
     detuneLfoPhaseOffset?: number;
     reverbAmount: number;
+    granulatorAmount?: number;
     delayAmount: number;
     delayTime?: number;
     delayFeedback?: number;
@@ -100,7 +101,6 @@ export interface TrackState {
     fog?: number;
     drift?: number;
     fripp?: number;
-    granulatorMix?: number;
     granulatorGrainSize?: number;
     granulatorDensity?: number;
     granulatorSpray?: number;
@@ -120,7 +120,6 @@ export interface TrackState {
 }
 
 export const TRACK_GRANULATOR_DEFAULTS = {
-    mix: 0,
     grainSize: 0.4,
     density: 0.5,
     spray: 0.4,
@@ -135,7 +134,6 @@ export const TRACK_GRANULATOR_DEFAULTS = {
 export function getTrackGranulatorParams(track: Partial<TrackState> | undefined) {
     const d = TRACK_GRANULATOR_DEFAULTS;
     return {
-        amount: track?.granulatorMix ?? d.mix,
         grainSize: track?.granulatorGrainSize ?? d.grainSize,
         density: track?.granulatorDensity ?? d.density,
         spray: track?.granulatorSpray ?? d.spray,
@@ -290,6 +288,7 @@ export const DEFAULT_SOUND: Omit<SoundState, 'id' | 'name'> = {
     detuneLfoDepth: 0,
     detuneLfoPhaseOffset: 0,
     reverbAmount: 0,
+    granulatorAmount: 0,
     delayAmount: 0,
     delayTime: 0.25,
     delayFeedback: 0.5,

@@ -38,6 +38,8 @@ export class TrackBus {
     public frippMerge: Tone.Merge;
 
     public granulator: GranulatorEffect;
+    public granulatorDryGain: Tone.Gain;
+    public granulatorReverbSendGain: Tone.Gain;
 
     public transpose: number = 0;
     public spatialize: number = 1.0;
@@ -135,13 +137,16 @@ export class TrackBus {
         }
 
         this.summingGain = new Tone.Gain(1);
+        this.summingGain.connect(this.midSideSplit);
 
-        // Live granulator, in-line on the summed track (dry + reverb) signal.
-        // It continuously records the last N seconds into a ring buffer and
-        // scatters grains from that recent past. Fripp still taps summingGain pre-granulator.
+        // Shared 100%-wet track granulator send-return bus (mirrors Tone.Reverb).
+        // Each AudioEngine sends into `this.granulator`; its wet grain cloud splits
+        // between `summingGain` and `reverb` according to the sending sounds' reverb levels.
         this.granulator = new GranulatorEffect({ bufferSeconds: TRACK_GRANULATOR_BUFFER_SECONDS });
-        this.summingGain.connect(this.granulator);
-        this.granulator.connect(this.midSideSplit);
+        this.granulatorDryGain = new Tone.Gain(1);
+        this.granulatorReverbSendGain = new Tone.Gain(0);
+        this.granulator.connect(this.granulatorDryGain);
+        this.granulatorDryGain.connect(this.summingGain);
 
         // Frippertronics dual sound-on-sound tape loop
         this.frippSendGain = new Tone.Gain(0);
@@ -225,6 +230,8 @@ export class TrackBus {
         this.highCutFilter = new Tone.Filter({ type: 'lowpass', frequency: initialHighCut });
 
         this.reverb.chain(this.lowCutFilter, this.highCutFilter, this.summingGain);
+        this.granulator.connect(this.granulatorReverbSendGain);
+        this.granulatorReverbSendGain.connect(this.reverb);
     }
 
     public setSpatialize(factor: number) {
@@ -400,6 +407,21 @@ export class TrackBus {
         this.frippCrossL.connect(this.frippDelayR);
     }
 
+    public activateGranulator() {
+        if (this.isDisposed) return;
+        this.granulator.activate();
+    }
+
+    public setGranulatorReverbBalance(reverbRatio: number) {
+        if (this.isDisposed) return;
+        const r = Math.max(0, Math.min(1, reverbRatio));
+        const angle = r * (Math.PI / 2);
+        const dryVal = r >= 0.999 ? 0 : Math.cos(angle);
+        const wetVal = r <= 0.001 ? 0 : Math.sin(angle);
+        this.granulatorDryGain.gain.rampTo(dryVal, 0.1);
+        this.granulatorReverbSendGain.gain.rampTo(wetVal, 0.1);
+    }
+
     public setGranulator(params: GranulateParams) {
         if (this.isDisposed) return;
         if (this.frippResetTimer) {
@@ -458,6 +480,8 @@ export class TrackBus {
         this.highCutFilter.dispose();
         this.summingGain.dispose();
         this.granulator.dispose();
+        this.granulatorDryGain.dispose();
+        this.granulatorReverbSendGain.dispose();
         this.midSideSplit.dispose();
         this.midSideMerge.dispose();
         this.midGain.dispose();
@@ -671,7 +695,7 @@ class AudioManager {
         let engine = this.engines.get(engineId);
         if (!engine) {
             const bus = this.getTrackBus(mixItemId);
-            engine = new AudioEngine(bus.dryGain, bus.reverb);
+            engine = new AudioEngine(bus.dryGain, bus.reverb, bus.granulator);
             engine.onStep = (step, notes) => {
                 this.notifyStep(id, step, notes);
             };
@@ -732,6 +756,8 @@ class AudioManager {
         engine.setDetuneLFO(sound.detuneLfoRate ?? 30, sound.detuneLfoDepth ?? 0, sound.detuneLfoType || 'sine', sound.detuneLfoPhaseOffset ?? 0);
 
         engine.setReverb(sound.reverbAmount);
+        engine.setGranulatorSend(sound.granulatorAmount ?? 0);
+        this.updateBusGranulatorRouting(bus, mixItemId);
         engine.setDelay(sound.delayAmount, sound.delayTime ?? 0.25, sound.delayFeedback ?? 0.5);
         engine.setChorus(sound.chorusAmount);
         engine.setDistortion(sound.distortionAmount ?? 0);
@@ -837,6 +863,30 @@ class AudioManager {
         if (synthRecreated || this.previousSources.get(engineId) !== sourceConfigStr) {
             engine.play(sound.sourceType, playArgs);
             this.previousSources.set(engineId, sourceConfigStr);
+        }
+    }
+
+    private updateBusGranulatorRouting(bus: TrackBus, mixItemId?: string) {
+        const prefix = mixItemId ? `${mixItemId}-` : '';
+        let anyActive = false;
+        let weightedReverb = 0;
+        let totalWeight = 0;
+
+        for (const [engineId, s] of this.soundStates.entries()) {
+            const matchesTrack = mixItemId ? engineId.startsWith(prefix) : !engineId.includes('-');
+            if (!matchesTrack || s.isMuted) continue;
+            const g = Math.max(0, Math.min(1, s.granulatorAmount ?? 0));
+            if (g > 0.001) {
+                anyActive = true;
+                const weight = Math.sin(g * (Math.PI / 2)) * Math.max(0.05, s.volume ?? 0.5);
+                weightedReverb += weight * Math.max(0, Math.min(1, s.reverbAmount ?? 0));
+                totalWeight += weight;
+            }
+        }
+
+        if (anyActive) {
+            bus.activateGranulator();
+            bus.setGranulatorReverbBalance(totalWeight > 0 ? weightedReverb / totalWeight : 0);
         }
     }
 

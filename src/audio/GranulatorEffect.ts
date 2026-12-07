@@ -3,7 +3,6 @@ import * as Tone from 'tone';
 const PROCESSOR_NAME = 'doom-loop-granulator-v4';
 
 export interface GranulateParams {
-    amount: number;
     grainSize: number;
     density: number;
     spray: number;
@@ -489,7 +488,11 @@ function unwrapNativeGain(toneGain: Tone.Gain): GainNode | null {
 }
 
 /**
- * Dry/wet live granulator. Insert in-line: input -> (dry + granulated wet) -> output.
+ * 100%-wet live granulator send-return processor (mirrors TrackBus's Tone.Reverb).
+ *
+ * Individual sounds feed `input` via their per-sound granulator send gain; `output`
+ * emits only the synthesized grain cloud. The DSP engine is instantiated lazily the
+ * first time `activate()` is called (when at least one sound sends > 0 to it).
  *
  * Uses a native AudioWorkletNode when running in a secure context (HTTPS / localhost),
  * and automatically falls back to a native ScriptProcessorNode running the identical
@@ -501,7 +504,6 @@ export class GranulatorEffect extends Tone.ToneAudioNode<Tone.ToneAudioNodeOptio
     public readonly input: Tone.Gain;
     public readonly output: Tone.Gain;
 
-    private dryGain: Tone.Gain;
     private wetGain: Tone.Gain;
 
     private workletNode: AudioWorkletNode | null = null;
@@ -513,13 +515,13 @@ export class GranulatorEffect extends Tone.ToneAudioNode<Tone.ToneAudioNodeOptio
 
     private loadingStarted = false;
     private engineReady = false;
+    private activated = false;
     private silenced = false;
     private isDisposed = false;
     private readonly bufferSeconds: number;
     private readonly wetMakeup: number;
 
     private currentParams: GranulateParams = {
-        amount: 0,
         grainSize: 0.4,
         density: 0.5,
         spray: 0.4,
@@ -540,11 +542,8 @@ export class GranulatorEffect extends Tone.ToneAudioNode<Tone.ToneAudioNodeOptio
 
         this.input = new Tone.Gain(1);
         this.output = new Tone.Gain(1);
-        this.dryGain = new Tone.Gain(1);
         this.wetGain = new Tone.Gain(0);
 
-        this.input.connect(this.dryGain);
-        this.dryGain.connect(this.output);
         this.wetGain.connect(this.output);
     }
 
@@ -640,7 +639,7 @@ export class GranulatorEffect extends Tone.ToneAudioNode<Tone.ToneAudioNodeOptio
         this.fallbackCore = core;
         this.scriptNode = sp;
         this.engineReady = true;
-        this.updateMixGains();
+        this.updateWetGain();
     }
 
     private ensureEngine() {
@@ -703,7 +702,7 @@ export class GranulatorEffect extends Tone.ToneAudioNode<Tone.ToneAudioNodeOptio
                 this.workletNode = node;
                 this.engineReady = true;
                 this.applyWorkletParams();
-                this.updateMixGains();
+                this.updateWetGain();
 
                 // Watchdog: if the AudioContext is running for >400ms without the worklet
                 // ever invoking process(), fall back to ScriptProcessorNode automatically.
@@ -749,40 +748,31 @@ export class GranulatorEffect extends Tone.ToneAudioNode<Tone.ToneAudioNodeOptio
         }
     }
 
-    private updateMixGains() {
+    private updateWetGain() {
         if (this.isDisposed || this.silenced) return;
-        const clampedAmount = Math.max(0, Math.min(1, this.currentParams.amount));
+        const target = (this.engineReady && this.activated) ? this.wetMakeup : 0;
+        this.wetGain.gain.rampTo(target, 0.1);
+    }
 
-        // Never attenuate dry until the wet DSP node is actually connected,
-        // so the signal can never fade to silence while loading or if unsupported.
-        if (!this.engineReady || clampedAmount <= 0.001) {
-            this.dryGain.gain.rampTo(1, 0.1);
-            this.wetGain.gain.rampTo(0, 0.1);
-            return;
-        }
-
-        const angle = clampedAmount * (Math.PI / 2);
-        const dryVal = clampedAmount >= 0.999 ? 0 : Math.cos(angle);
-        const wetVal = Math.sin(angle) * this.wetMakeup;
-
-        this.dryGain.gain.rampTo(dryVal, 0.1);
-        this.wetGain.gain.rampTo(wetVal, 0.1);
+    /** Wake up the granulator DSP when at least one sound sends audio to it. */
+    public activate() {
+        if (this.isDisposed) return;
+        this.activated = true;
+        this.silenced = false;
+        this.ensureEngine();
+        this.updateWetGain();
     }
 
     public setParams(params: GranulateParams) {
         this.currentParams = { ...params };
-        this.silenced = false;
-        const clampedAmount = Math.max(0, Math.min(1, params.amount));
-
-        if (clampedAmount > 0.001) {
-            this.ensureEngine();
+        if (this.activated) {
+            this.silenced = false;
         }
-
-        this.updateMixGains();
+        this.updateWetGain();
         this.applyWorkletParams();
     }
 
-    /** Immediately fade out the wet signal (dry is untouched). Re-applied by the next setParams(). */
+    /** Immediately fade out the wet return. Re-enabled by activate() / setParams(). */
     public silenceWet(rampTime = 0.05) {
         if (this.isDisposed) return;
         this.silenced = true;
@@ -840,7 +830,6 @@ export class GranulatorEffect extends Tone.ToneAudioNode<Tone.ToneAudioNodeOptio
         this.fallbackCore = null;
         this.input.dispose();
         this.output.dispose();
-        this.dryGain.dispose();
         this.wetGain.dispose();
         super.dispose();
         return this;

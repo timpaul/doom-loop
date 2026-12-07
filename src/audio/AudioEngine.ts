@@ -135,6 +135,9 @@ export class AudioEngine {
 
     private dryGain: Tone.Gain;
     private reverbSendGain: Tone.Gain;
+    private granulatorSendGain: Tone.Gain;
+    private currentReverbAmount = 0;
+    private currentGranulatorAmount = 0;
     private delay: Tone.FeedbackDelay;
     private chorus: Tone.Chorus;
     private distortion: Tone.Distortion;
@@ -161,7 +164,11 @@ export class AudioEngine {
     // unwired because they are created with an amount of 0.
     private effectSlots: EffectSlot[] = [];
 
-    constructor(outputDestination: Tone.ToneAudioNode = Tone.getDestination(), reverbDestination?: Tone.ToneAudioNode) {
+    constructor(
+        outputDestination: Tone.ToneAudioNode = Tone.getDestination(),
+        reverbDestination?: Tone.ToneAudioNode,
+        granulatorDestination?: Tone.ToneAudioNode
+    ) {
         // Create effects
         this.filter = new Tone.Filter({ type: 'lowpass', frequency: 20000 }); // open by default so AutoFilter works
         this.autoFilter = new Tone.AutoFilter({ frequency: 1, depth: 1, baseFrequency: 100, octaves: 4, type: 'sine' }).start();
@@ -183,6 +190,7 @@ export class AudioEngine {
 
         this.dryGain = new Tone.Gain(1);
         this.reverbSendGain = new Tone.Gain(0);
+        this.granulatorSendGain = new Tone.Gain(0);
         this.delay = new Tone.FeedbackDelay({ delayTime: "8n", feedback: 0.5, wet: 0, maxDelay: 5 });
         this.chorus = new Tone.Chorus({ frequency: 1.5, delayTime: 3.5, depth: 0.7, wet: 0 });
         this.distortion = new Tone.Distortion(0);
@@ -215,6 +223,10 @@ export class AudioEngine {
         this.panner.connect(this.reverbSendGain);
         if (reverbDestination) {
             this.reverbSendGain.connect(reverbDestination);
+        }
+        this.panner.connect(this.granulatorSendGain);
+        if (granulatorDestination) {
+            this.granulatorSendGain.connect(granulatorDestination);
         }
         this.rebuildEffectChain();
 
@@ -329,6 +341,17 @@ export class AudioEngine {
         }
     }
 
+    public setGranulatorDestination(granulatorDestination: Tone.ToneAudioNode | null) {
+        try {
+            this.granulatorSendGain.disconnect();
+        } catch {
+            // Ignore
+        }
+        if (granulatorDestination) {
+            this.granulatorSendGain.connect(granulatorDestination);
+        }
+    }
+
     public setOutputDestination(outputDestination: Tone.ToneAudioNode) {
         try {
             this.dryGain.disconnect();
@@ -386,6 +409,7 @@ export class AudioEngine {
 
         this.dryGain.dispose();
         this.reverbSendGain.dispose();
+        this.granulatorSendGain.dispose();
         this.delay.dispose();
         this.chorus.dispose();
         this.distortion.dispose();
@@ -970,16 +994,33 @@ export class AudioEngine {
     }
 
 
-    public setReverb(amount: number) {
-        // Equal-power crossfade (matching Tone.CrossFade):
-        // dry = cos(amount * PI / 2), wet = sin(amount * PI / 2)
-        const clamped = Math.max(0, Math.min(1, amount));
-        const angle = clamped * (Math.PI / 2);
-        const dryVal = clamped >= 0.999 ? 0 : Math.cos(angle);
-        const wetVal = clamped <= 0.001 ? 0 : Math.sin(angle);
+    private updateSendGains() {
+        // First split equal-power between ungranulated and granulator send, so at
+        // Granulator = 100% zero ungranulated signal leaks to either dry or reverb.
+        const g = Math.max(0, Math.min(1, this.currentGranulatorAmount));
+        const r = Math.max(0, Math.min(1, this.currentReverbAmount));
+
+        const gAngle = g * (Math.PI / 2);
+        const ungranVal = g >= 0.999 ? 0 : Math.cos(gAngle);
+        const granSendVal = g <= 0.001 ? 0 : Math.sin(gAngle);
+
+        const rAngle = r * (Math.PI / 2);
+        const dryVal = ungranVal * (r >= 0.999 ? 0 : Math.cos(rAngle));
+        const reverbVal = ungranVal * (r <= 0.001 ? 0 : Math.sin(rAngle));
 
         this.dryGain.gain.rampTo(dryVal, 0.1);
-        this.reverbSendGain.gain.rampTo(wetVal, 0.1);
+        this.reverbSendGain.gain.rampTo(reverbVal, 0.1);
+        this.granulatorSendGain.gain.rampTo(granSendVal, 0.1);
+    }
+
+    public setReverb(amount: number) {
+        this.currentReverbAmount = amount;
+        this.updateSendGains();
+    }
+
+    public setGranulatorSend(amount: number) {
+        this.currentGranulatorAmount = amount;
+        this.updateSendGains();
     }
 
     public setDelay(amount: number, time: number = 0.25, feedback: number = 0.5) {

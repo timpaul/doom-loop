@@ -988,6 +988,16 @@ const UngroupIcon = () => (
                           />
                         </div>
                         <div className="control-row">
+                          <ControlLabel help="EFFECTS.Granulator">Granulator</ControlLabel>
+                          <Slider
+                            min="0" max="1" step="0.01"
+                            value={sound.granulatorAmount ?? 0}
+                            onChange={e => update({ granulatorAmount: parseFloat(e.target.value) })}
+                            aria-label="Granulator"
+                            displayValue={formatPercentDisplay(sound.granulatorAmount ?? 0)}
+                          />
+                        </div>
+                        <div className="control-row">
                           <ControlLabel help="EFFECTS.Distortion">Distortion</ControlLabel>
                           <Slider
                             min="0" max="1" step="0.01"
@@ -2325,16 +2335,6 @@ const useAudioActions = () => {
                             return (
                               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '16px' }}>
                                 <div className="control-row" style={{ marginTop: '0' }}>
-                                  <ControlLabel help="TRACK.Granulator mix">Mix</ControlLabel>
-                                  <Slider
-                                    min="0" max="1" step="0.01"
-                                    value={gran.amount}
-                                    onChange={e => dispatch({ type: 'UPDATE_TRACK_META', payload: { granulatorMix: parseFloat(e.target.value) } })}
-                                    aria-label="Granulator mix"
-                                    displayValue={gran.amount === 0 ? 'Off' : formatPercentDisplay(gran.amount)}
-                                  />
-                                </div>
-                                <div className="control-row">
                                   <ControlLabel help="TRACK.Granulator grain size">Grain size</ControlLabel>
                                   <Slider
                                     min="0.02" max="2" step="0.01"
