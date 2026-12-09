@@ -13,6 +13,10 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.png', 'apple-touch-icon.png', 'silence.m4a'],
+      workbox: {
+        // Don't let the app's service worker hijack navigations to standalone test pages.
+        navigateFallbackDenylist: [/^\/bgtest/],
+      },
       manifest: {
         name: 'Doom Loop',
         short_name: 'Doom Loop',

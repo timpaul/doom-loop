@@ -509,7 +509,13 @@
       log(`AudioContext state → ${ctx.state}`, ctx.state === 'running' ? 'good' : 'bad');
       if (running && cfg.autoResume && (ctx.state === 'suspended' || ctx.state === 'interrupted')) setTimeout(() => tryResume('statechange'), 300);
     };
-    log(`AudioContext created: sampleRate=${ctx.sampleRate}, baseLatency=${(ctx.baseLatency * 1000).toFixed(1)}ms, outputLatency=${((ctx.outputLatency || 0) * 1000).toFixed(1)}ms`);
+    log(`AudioContext created: state=${ctx.state}, sampleRate=${ctx.sampleRate}, baseLatency=${(ctx.baseLatency * 1000).toFixed(1)}ms, outputLatency=${((ctx.outputLatency || 0) * 1000).toFixed(1)}ms`);
+    // Classic iOS unlock: start a tiny silent buffer synchronously inside the tap (Tone.js does this too).
+    try {
+      const b = ctx.createBufferSource(); b.buffer = ctx.createBuffer(1, 1, ctx.sampleRate);
+      b.connect(ctx.destination); b.start(0);
+    } catch (e) { log(`Unlock buffer failed: ${e.message}`, 'bad'); }
+    setTimeout(() => { if (ctx) log(`1s after start: AudioContext state=${ctx.state}, clock=${ctx.currentTime.toFixed(2)}s`, ctx.currentTime > 0.5 ? 'good' : 'bad'); }, 1000);
     master = ctx.createGain(); master.gain.value = 0.8;
     if (cfg.output === 'stream') {
       const dest = ctx.createMediaStreamDestination();
