@@ -1,0 +1,573 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#121212" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="BG Test" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<link rel="manifest" href="/bgtest.webmanifest" />
+<title>Doom Loop – Background Audio Test</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: max(16px, env(safe-area-inset-top)) 16px 40px;
+    background: #121212; color: #e6e6e6;
+    font: 15px/1.4 -apple-system, system-ui, sans-serif;
+  }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: #888; margin: 22px 0 8px; }
+  p.hint { color: #999; font-size: 13px; margin: 4px 0 0; }
+  .card { background: #1c1c1c; border: 1px solid #2c2c2c; border-radius: 12px; padding: 12px; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid #262626; }
+  .row:last-child { border-bottom: 0; }
+  .row label { flex: 1; }
+  .row small { display: block; color: #888; font-size: 12px; }
+  select { background: #2a2a2a; color: #eee; border: 1px solid #3a3a3a; border-radius: 8px; padding: 6px 8px; font-size: 14px; max-width: 55%; }
+  input[type=checkbox] { width: 22px; height: 22px; }
+  .buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+  button { flex: 1; min-width: 90px; padding: 12px; border-radius: 10px; border: 1px solid #3a3a3a; background: #2a2a2a; color: #eee; font-size: 15px; font-weight: 600; }
+  button.primary { background: #c8ff3d; color: #111; border-color: #c8ff3d; }
+  button.danger { background: #5a1f1f; border-color: #7a2a2a; }
+  button:disabled { opacity: .4; }
+  .presets button { font-weight: 500; font-size: 13px; padding: 10px 6px; }
+  #status { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
+  #status span:nth-child(odd) { color: #888; }
+  #log { font-family: ui-monospace, Menlo, monospace; font-size: 11px; white-space: pre-wrap; word-break: break-word; max-height: 45vh; overflow: auto; background: #0c0c0c; border-radius: 8px; padding: 8px; margin-top: 8px; }
+  #log .warn { color: #ffb84d; }
+  #log .bad { color: #ff6b6b; }
+  #log .good { color: #8fe36b; }
+  #log .marker { color: #6bc5ff; }
+  #env { font-family: ui-monospace, Menlo, monospace; font-size: 11px; color: #aaa; white-space: pre-wrap; word-break: break-word; }
+</style>
+</head>
+<body>
+<h1>Background audio test</h1>
+<p class="hint">
+  Plays a drone (tests that audio keeps <em>rendering</em>) plus a pluck every 0.5s and a chord change every 30s
+  (tests that JavaScript <em>scheduling</em> keeps running). If the drone keeps going but the plucks stop or
+  stutter, the audio is alive but the main thread has been put to sleep. Everything that happens is logged
+  and saved, so after you unlock you can scroll down and see what happened while the phone was locked.
+</p>
+
+<h2>Presets</h2>
+<div class="buttons presets">
+  <button data-preset="baseline">Like the app now</button>
+  <button data-preset="best">Best guess (live)</button>
+  <button data-preset="rendered">Pre-rendered file</button>
+</div>
+
+<h2>Settings <span style="text-transform:none;letter-spacing:0">(applied on Start)</span></h2>
+<div class="card" id="settings">
+  <div class="row">
+    <label>Audio session type<small>navigator.audioSession.type. "playback" asks iOS to treat this as music (not muted by the silent switch, allowed to keep playing when locked).</small></label>
+    <select id="session">
+      <option value="none">don't set</option>
+      <option value="playback">playback</option>
+      <option value="auto">auto</option>
+      <option value="ambient">ambient</option>
+      <option value="transient">transient</option>
+      <option value="transient-solo">transient-solo</option>
+    </select>
+  </div>
+  <div class="row">
+    <label>Output route<small>How sound reaches the speaker.</small></label>
+    <select id="output">
+      <option value="direct">Web Audio → speaker</option>
+      <option value="stream">Web Audio → MediaStream → &lt;audio&gt;</option>
+      <option value="rendered">Pre-rendered WAV in &lt;audio&gt; (no live engine)</option>
+    </select>
+  </div>
+  <div class="row">
+    <label>Render length<small>Only for the pre-rendered route. It loops.</small></label>
+    <select id="renderSecs">
+      <option value="60">1 min</option>
+      <option value="180">3 min</option>
+      <option value="300">5 min</option>
+    </select>
+  </div>
+  <div class="row">
+    <label>Latency hint<small>Bigger audio buffers survive CPU throttling better.</small></label>
+    <select id="latency">
+      <option value="interactive">interactive (default)</option>
+      <option value="balanced">balanced</option>
+      <option value="playback">playback</option>
+    </select>
+  </div>
+  <div class="row">
+    <label>Scheduler timer<small>What wakes the scheduler up to queue the next notes.</small></label>
+    <select id="timer">
+      <option value="main">main thread setTimeout</option>
+      <option value="worker">Web Worker setInterval</option>
+    </select>
+  </div>
+  <div class="row">
+    <label>Schedule-ahead window<small>How far ahead notes are queued on the audio clock. Tone.js default is 0.1s.</small></label>
+    <select id="lookahead">
+      <option value="0.1">0.1 s</option>
+      <option value="1">1 s</option>
+      <option value="5">5 s</option>
+      <option value="30">30 s</option>
+      <option value="120">2 min</option>
+    </select>
+  </div>
+  <div class="row">
+    <label>Media Session<small>Lock-screen title, artwork and play/pause handlers.</small></label>
+    <input type="checkbox" id="mediaSession" />
+  </div>
+  <div class="row">
+    <label>Silent &lt;audio&gt; loop<small>The old "silent mp3" keep-alive trick, alongside the live engine.</small></label>
+    <input type="checkbox" id="silentLoop" />
+  </div>
+  <div class="row">
+    <label>Auto-resume<small>Call resume()/play() whenever iOS suspends or interrupts us.</small></label>
+    <input type="checkbox" id="autoResume" />
+  </div>
+</div>
+
+<h2>Control</h2>
+<div class="buttons">
+  <button class="primary" id="startBtn">Start</button>
+  <button class="danger" id="stopBtn" disabled>Stop</button>
+</div>
+
+<h2>Status</h2>
+<div class="card"><div id="status"></div></div>
+
+<h2>Log</h2>
+<div class="buttons">
+  <button id="markBtn">Add note</button>
+  <button id="copyBtn">Copy log</button>
+  <button id="clearBtn">Clear log</button>
+</div>
+<div id="log"></div>
+
+<h2>Environment</h2>
+<div class="card"><div id="env"></div></div>
+
+<audio id="mainAudio" playsinline></audio>
+<audio id="silentAudio" playsinline loop></audio>
+
+<script>
+(() => {
+  'use strict';
+
+  // ---------- Settings ----------
+  const SETTINGS_KEY = 'bgtest-settings';
+  const LOG_KEY = 'bgtest-log';
+  const FIELDS = ['session', 'output', 'renderSecs', 'latency', 'timer', 'lookahead', 'mediaSession', 'silentLoop', 'autoResume'];
+  const PRESETS = {
+    baseline: { session: 'none', output: 'direct', latency: 'interactive', timer: 'main', lookahead: '0.1', mediaSession: false, silentLoop: false, autoResume: false },
+    best:     { session: 'playback', output: 'direct', latency: 'playback', timer: 'worker', lookahead: '5', mediaSession: true, silentLoop: false, autoResume: true },
+    rendered: { session: 'playback', output: 'rendered', renderSecs: '180', mediaSession: true, silentLoop: false, autoResume: true },
+  };
+  const $ = id => document.getElementById(id);
+
+  function readSettings() {
+    const s = {};
+    for (const f of FIELDS) { const el = $(f); s[f] = el.type === 'checkbox' ? el.checked : el.value; }
+    return s;
+  }
+  function applySettings(s) {
+    for (const f of FIELDS) {
+      if (!(f in s)) continue;
+      const el = $(f);
+      if (el.type === 'checkbox') el.checked = !!s[f]; else el.value = s[f];
+    }
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(readSettings()));
+  }
+  try { applySettings(JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null') || PRESETS.best); } catch { applySettings(PRESETS.best); }
+  $('settings').addEventListener('change', () => localStorage.setItem(SETTINGS_KEY, JSON.stringify(readSettings())));
+  document.querySelectorAll('[data-preset]').forEach(b => b.addEventListener('click', () => {
+    applySettings(PRESETS[b.dataset.preset]);
+    log(`Preset selected: ${b.textContent}`, 'marker');
+  }));
+
+  // ---------- Persistent log ----------
+  let logLines = [];
+  try { logLines = JSON.parse(localStorage.getItem(LOG_KEY) || '[]'); } catch { logLines = []; }
+  const logEl = $('log');
+  function ts() {
+    const d = new Date();
+    return d.toTimeString().slice(0, 8) + '.' + String(d.getMilliseconds()).padStart(3, '0');
+  }
+  function renderLog() {
+    logEl.innerHTML = '';
+    for (const l of logLines) {
+      const div = document.createElement('div');
+      div.textContent = l.t;
+      if (l.c) div.className = l.c;
+      logEl.appendChild(div);
+    }
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+  function log(msg, cls) {
+    const line = { t: `${ts()}  ${msg}`, c: cls || '' };
+    logLines.push(line);
+    if (logLines.length > 800) logLines = logLines.slice(-800);
+    try { localStorage.setItem(LOG_KEY, JSON.stringify(logLines)); } catch { /* quota */ }
+    const div = document.createElement('div');
+    div.textContent = line.t;
+    if (line.c) div.className = line.c;
+    logEl.appendChild(div);
+    while (logEl.childNodes.length > 800) logEl.removeChild(logEl.firstChild);
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+  renderLog();
+  log('--- page loaded ---', 'marker');
+
+  $('clearBtn').onclick = () => { logLines = []; localStorage.removeItem(LOG_KEY); renderLog(); };
+  $('markBtn').onclick = () => { const note = prompt('Note to add to the log (e.g. "locked phone now")'); if (note) log(`NOTE: ${note}`, 'marker'); };
+  $('copyBtn').onclick = async () => {
+    const text = `${envText()}\n\n${logLines.map(l => l.t).join('\n')}`;
+    try { await navigator.clipboard.writeText(text); alert('Log copied'); }
+    catch { prompt('Copy this:', text); }
+  };
+
+  // ---------- Environment ----------
+  function envText() {
+    const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+    return [
+      `UA: ${navigator.userAgent}`,
+      `Standalone (home screen): ${standalone}`,
+      `Secure context: ${window.isSecureContext}`,
+      `navigator.audioSession: ${'audioSession' in navigator ? `yes (type=${navigator.audioSession.type}, state=${navigator.audioSession.state})` : 'NO'}`,
+      `navigator.mediaSession: ${'mediaSession' in navigator ? 'yes' : 'no'}`,
+      `MediaStreamDestination: ${typeof MediaStreamAudioDestinationNode !== 'undefined' ? 'yes' : 'no'}`,
+      `ManagedMediaSource: ${'ManagedMediaSource' in window ? 'yes' : 'no'}  MediaSource: ${'MediaSource' in window ? 'yes' : 'no'}`,
+      `AudioEncoder (WebCodecs): ${'AudioEncoder' in window ? 'yes' : 'no'}`,
+      `Settings: ${JSON.stringify(readSettings())}`,
+    ].join('\n');
+  }
+  $('env').textContent = envText();
+
+  // ---------- Lifecycle events ----------
+  document.addEventListener('visibilitychange', () => {
+    log(`visibilitychange → ${document.visibilityState}`, document.visibilityState === 'hidden' ? 'warn' : 'good');
+    if (document.visibilityState === 'visible' && running && cfg.autoResume) tryResume('became visible');
+  });
+  for (const ev of ['pagehide', 'pageshow', 'freeze', 'resume', 'blur', 'focus']) {
+    window.addEventListener(ev, e => log(`window ${ev}${e.persisted ? ' (persisted)' : ''}`));
+  }
+  document.addEventListener('freeze', () => log('document freeze', 'bad'));
+  document.addEventListener('resume', () => log('document resume', 'good'));
+  if ('audioSession' in navigator && 'onstatechange' in navigator.audioSession) {
+    navigator.audioSession.onstatechange = () => log(`audioSession state → ${navigator.audioSession.state} (type=${navigator.audioSession.type})`, navigator.audioSession.state === 'interrupted' ? 'bad' : '');
+  }
+
+  // ---------- Audio helpers ----------
+  function wavBlob(channels, sampleRate) {
+    const n = channels[0].length, ch = channels.length;
+    const buf = new ArrayBuffer(44 + n * ch * 2);
+    const v = new DataView(buf);
+    const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+    w(0, 'RIFF'); v.setUint32(4, 36 + n * ch * 2, true); w(8, 'WAVE');
+    w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, ch, true);
+    v.setUint32(24, sampleRate, true); v.setUint32(28, sampleRate * ch * 2, true);
+    v.setUint16(32, ch * 2, true); v.setUint16(34, 16, true);
+    w(36, 'data'); v.setUint32(40, n * ch * 2, true);
+    let o = 44;
+    for (let i = 0; i < n; i++) {
+      for (let c = 0; c < ch; c++) {
+        const s = Math.max(-1, Math.min(1, channels[c][i]));
+        v.setInt16(o, s < 0 ? s * 0x8000 : s * 0x7fff, true); o += 2;
+      }
+    }
+    return new Blob([buf], { type: 'audio/wav' });
+  }
+  let silentUrl = null;
+  function getSilentUrl() {
+    if (!silentUrl) silentUrl = URL.createObjectURL(wavBlob([new Float32Array(44100)], 44100));
+    return silentUrl;
+  }
+
+  // ---------- The "music" (shared by live and offline rendering) ----------
+  const ROOTS = [110, 98, 130.81, 87.31];        // A2, G2, C3, F2
+  const PENT = [0, 3, 5, 7, 10, 12, 15];
+  const STEP = 0.5;                               // seconds between plucks
+  const STEPS_PER_CHORD = 60;                     // chord change every 30s
+
+  function buildEngine(ctx, out) {
+    const droneBus = ctx.createGain(); droneBus.gain.value = 0.07;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 700; lp.Q.value = 2;
+    // Audio-rate LFO on the filter: needs no JavaScript at all once started.
+    const lfo = ctx.createOscillator(); lfo.frequency.value = 0.07;
+    const lfoAmt = ctx.createGain(); lfoAmt.gain.value = 350;
+    lfo.connect(lfoAmt).connect(lp.frequency);
+    droneBus.connect(lp).connect(out);
+    const ratios = [1, 1.5, 2.003];
+    const oscs = ratios.map(r => {
+      const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = ROOTS[0] * r;
+      o.connect(droneBus); return o;
+    });
+    const pluckBus = ctx.createGain(); pluckBus.gain.value = 0.9; pluckBus.connect(out);
+    const t0 = ctx.currentTime + 0.05;
+    [...oscs, lfo].forEach(o => o.start(t0));
+
+    return {
+      startTime: t0,
+      step(t, i) {
+        const chord = Math.floor(i / STEPS_PER_CHORD) % ROOTS.length;
+        const root = ROOTS[chord];
+        if (i % STEPS_PER_CHORD === 0 && i > 0) {
+          oscs.forEach((o, k) => o.frequency.setTargetAtTime(root * ratios[k], t, 1.5));
+        }
+        if (i % 8 === 7) return; // a rest now and then
+        const semi = PENT[(i * 5 + (i >> 3) * 3) % PENT.length];
+        const f = root * 4 * Math.pow(2, semi / 12);
+        const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.value = f;
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0, t);
+        g.gain.linearRampToValueAtTime(0.18, t + 0.005);
+        g.gain.exponentialRampToValueAtTime(0.0005, t + 1.4);
+        o.connect(g).connect(pluckBus);
+        o.start(t); o.stop(t + 1.5);
+        o.onended = () => { o.disconnect(); g.disconnect(); };
+      },
+      stop() { [...oscs, lfo].forEach(o => { try { o.stop(); } catch { /* */ } }); },
+    };
+  }
+
+  async function renderOffline(seconds) {
+    const sr = 44100;
+    const off = new OfflineAudioContext(2, sr * seconds, sr);
+    const out = off.createGain(); out.connect(off.destination);
+    // fade in/out so the loop point is soft
+    out.gain.setValueAtTime(0, 0); out.gain.linearRampToValueAtTime(1, 2);
+    out.gain.setValueAtTime(1, seconds - 2); out.gain.linearRampToValueAtTime(0, seconds);
+    const eng = buildEngine(off, out);
+    let i = 0;
+    for (let t = eng.startTime; t < seconds - 1.5; t += STEP) eng.step(t, i++);
+    const t1 = performance.now();
+    const buf = await off.startRendering();
+    const ms = performance.now() - t1;
+    log(`Rendered ${seconds}s offline in ${(ms / 1000).toFixed(1)}s (${(seconds * 1000 / ms).toFixed(0)}× realtime)`, 'good');
+    return wavBlob([buf.getChannelData(0), buf.getChannelData(1)], sr);
+  }
+
+  // ---------- Runtime state ----------
+  let running = false, cfg = null, ctx = null, engine = null, master = null;
+  let nextTime = 0, stepIdx = 0, schedTimer = null, worker = null, heartbeat = null;
+  let stats = null, renderedUrl = null;
+  const mainAudio = $('mainAudio'), silentAudio = $('silentAudio');
+
+  function schedule() {
+    if (!ctx || ctx.state === 'closed') return;
+    const now = ctx.currentTime;
+    stats.ticks++;
+    if (nextTime < now) {
+      const missed = Math.ceil((now - nextTime) / STEP);
+      stats.lateNotes += missed;
+      log(`Scheduler woke up late: ${missed} notes (${(now - nextTime).toFixed(2)}s) missed`, 'bad');
+      stepIdx += missed;
+      nextTime += missed * STEP;
+    }
+    const until = now + cfg.lookaheadSecs;
+    while (nextTime < until) { engine.step(nextTime, stepIdx++); nextTime += STEP; }
+  }
+
+  function startScheduler() {
+    const tickMs = Math.min(250, Math.max(25, cfg.lookaheadSecs * 250));
+    if (cfg.timer === 'worker') {
+      const src = 'let id=null;onmessage=e=>{if(id)clearInterval(id);id=null;if(e.data>0)id=setInterval(()=>postMessage(0),e.data)}';
+      worker = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+      worker.onmessage = schedule;
+      worker.postMessage(tickMs);
+    } else {
+      const loop = () => { schedule(); schedTimer = setTimeout(loop, tickMs); };
+      loop();
+    }
+  }
+
+  function startHeartbeat() {
+    let lastWall = performance.now();
+    let lastCtx = ctx ? ctx.currentTime : 0;
+    let lastEl = mainAudio.currentTime;
+    heartbeat = setInterval(() => {
+      const wall = performance.now();
+      const gap = (wall - lastWall) / 1000;
+      stats.maxGap = Math.max(stats.maxGap, gap);
+      if (gap > 2.5) log(`Main thread was asleep for ${gap.toFixed(1)}s`, 'bad');
+      if (ctx && ctx.state !== 'closed') {
+        const dCtx = ctx.currentTime - lastCtx;
+        if (gap > 2.5 && dCtx < gap * 0.8) log(`…and the audio clock only advanced ${dCtx.toFixed(1)}s in that time (audio was stopped)`, 'bad');
+        else if (gap > 2.5) log(`…but the audio clock advanced ${dCtx.toFixed(1)}s (audio kept rendering)`, 'good');
+        lastCtx = ctx.currentTime;
+      }
+      if (cfg.output !== 'direct' && !mainAudio.paused) {
+        const dEl = mainAudio.currentTime - lastEl;
+        if (gap > 2.5) log(`<audio> position advanced ${dEl < 0 ? '(looped)' : dEl.toFixed(1) + 's'} in that time`, dEl > gap * 0.8 || dEl < 0 ? 'good' : 'bad');
+      }
+      lastEl = mainAudio.currentTime;
+      lastWall = wall;
+      renderStatus();
+    }, 1000);
+  }
+
+  function tryResume(reason) {
+    if (ctx && ctx.state !== 'running' && ctx.state !== 'closed') {
+      log(`Auto-resume AudioContext (${reason}, state=${ctx.state})`, 'warn');
+      ctx.resume().then(() => log(`AudioContext resume() → ${ctx.state}`, ctx.state === 'running' ? 'good' : 'bad'),
+                        e => log(`AudioContext resume() failed: ${e.message}`, 'bad'));
+    }
+    for (const el of [mainAudio, silentAudio]) {
+      if ((el.src || el.srcObject) && el.paused && el.dataset.wanted === '1') {
+        log(`Auto-resume <audio id=${el.id}> (${reason})`, 'warn');
+        el.play().then(() => log(`${el.id}.play() ok`, 'good'), e => log(`${el.id}.play() failed: ${e.message}`, 'bad'));
+      }
+    }
+  }
+
+  for (const el of [mainAudio, silentAudio]) {
+    for (const ev of ['play', 'playing', 'pause', 'ended', 'stalled', 'waiting', 'error', 'emptied']) {
+      el.addEventListener(ev, () => {
+        if (!running && ev !== 'error') return;
+        const bad = ev === 'pause' || ev === 'error' || ev === 'stalled' || ev === 'ended';
+        log(`<audio id=${el.id}> ${ev}${ev === 'error' && el.error ? ' ' + el.error.message : ''}`, bad ? 'warn' : '');
+        if (ev === 'pause' && running && cfg.autoResume && el.dataset.wanted === '1') setTimeout(() => tryResume(`${el.id} paused`), 300);
+      });
+    }
+  }
+
+  function setupMediaSession() {
+    if (!('mediaSession' in navigator)) { log('Media Session not supported', 'warn'); return; }
+    const ms = navigator.mediaSession;
+    ms.metadata = new MediaMetadata({
+      title: 'Background test drone', artist: 'Doom Loop', album: 'BG Test',
+      artwork: [{ src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' }, { src: '/pwa-512x512.png', sizes: '512x512', type: 'image/png' }],
+    });
+    ms.playbackState = 'playing';
+    const h = (a, fn) => { try { ms.setActionHandler(a, fn); } catch { /* unsupported */ } };
+    h('play', () => {
+      log('Media Session: play pressed', 'marker'); ms.playbackState = 'playing';
+      [mainAudio, silentAudio].forEach(el => { if (el.src || el.srcObject) el.dataset.wanted = '1'; });
+      tryResume('lock-screen play');
+    });
+    h('pause', () => {
+      log('Media Session: pause pressed', 'marker'); ms.playbackState = 'paused';
+      if (ctx) ctx.suspend();
+      [mainAudio, silentAudio].forEach(el => { el.dataset.wanted = '0'; el.pause(); });
+    });
+    h('stop', () => { log('Media Session: stop pressed', 'marker'); stop(); });
+  }
+
+  function playEl(el, label) {
+    el.dataset.wanted = '1';
+    return el.play().then(() => log(`${label} play() ok`, 'good'), e => { log(`${label} play() failed: ${e.message}`, 'bad'); throw e; });
+  }
+
+  async function start() {
+    if (running) return;
+    cfg = readSettings();
+    cfg.lookaheadSecs = parseFloat(cfg.lookahead);
+    stats = { started: Date.now(), lateNotes: 0, maxGap: 0, ticks: 0 };
+    running = true;
+    $('startBtn').disabled = true; $('stopBtn').disabled = false;
+    log(`=== START ${JSON.stringify(cfg)} ===`, 'marker');
+
+    // 1. Audio session must be set before audio starts, inside the gesture.
+    if (cfg.session !== 'none') {
+      if ('audioSession' in navigator) {
+        try { navigator.audioSession.type = cfg.session; log(`audioSession.type = ${navigator.audioSession.type}`, 'good'); }
+        catch (e) { log(`Setting audioSession.type failed: ${e.message}`, 'bad'); }
+      } else log('navigator.audioSession not available in this browser', 'bad');
+    }
+
+    // 2. Unlock media elements synchronously inside the gesture.
+    if (cfg.silentLoop) {
+      silentAudio.src = getSilentUrl();
+      playEl(silentAudio, 'silent loop').catch(() => {});
+    }
+    if (cfg.output === 'rendered') {
+      mainAudio.loop = true;
+      mainAudio.src = getSilentUrl();       // play something now, inside the gesture, to unlock the element
+      const unlock = playEl(mainAudio, 'unlock').catch(() => {});
+      if (cfg.mediaSession) setupMediaSession();
+      log(`Rendering ${cfg.renderSecs}s of audio…`);
+      try {
+        const blob = await renderOffline(parseInt(cfg.renderSecs, 10));
+        await unlock;
+        if (!running) return;
+        if (renderedUrl) URL.revokeObjectURL(renderedUrl);
+        renderedUrl = URL.createObjectURL(blob);
+        mainAudio.src = renderedUrl;
+        await playEl(mainAudio, 'rendered file');
+      } catch (e) { log(`Rendered route failed: ${e.message}`, 'bad'); }
+      startHeartbeat();
+      renderStatus();
+      return;
+    }
+
+    // 3. Live engine.
+    try {
+      ctx = new AudioContext({ latencyHint: cfg.latency });
+    } catch (e) { log(`AudioContext failed: ${e.message}`, 'bad'); stop(); return; }
+    ctx.onstatechange = () => {
+      log(`AudioContext state → ${ctx.state}`, ctx.state === 'running' ? 'good' : 'bad');
+      if (running && cfg.autoResume && (ctx.state === 'suspended' || ctx.state === 'interrupted')) setTimeout(() => tryResume('statechange'), 300);
+    };
+    log(`AudioContext created: sampleRate=${ctx.sampleRate}, baseLatency=${(ctx.baseLatency * 1000).toFixed(1)}ms, outputLatency=${((ctx.outputLatency || 0) * 1000).toFixed(1)}ms`);
+    master = ctx.createGain(); master.gain.value = 0.8;
+    if (cfg.output === 'stream') {
+      const dest = ctx.createMediaStreamDestination();
+      master.connect(dest);
+      mainAudio.loop = false;
+      mainAudio.srcObject = dest.stream;
+      playEl(mainAudio, 'MediaStream <audio>').catch(() => {});
+    } else {
+      master.connect(ctx.destination);
+    }
+    ctx.resume().catch(e => log(`resume() failed: ${e.message}`, 'bad'));
+    if (cfg.mediaSession) setupMediaSession();
+    engine = buildEngine(ctx, master);
+    nextTime = engine.startTime + 0.1; stepIdx = 0;
+    startScheduler();
+    startHeartbeat();
+    renderStatus();
+  }
+
+  function stop() {
+    if (!running) return;
+    running = false;
+    log('=== STOP ===', 'marker');
+    if (schedTimer) clearTimeout(schedTimer); schedTimer = null;
+    if (worker) { worker.terminate(); worker = null; }
+    if (heartbeat) clearInterval(heartbeat); heartbeat = null;
+    if (engine) engine.stop(); engine = null;
+    if (ctx) { ctx.onstatechange = null; ctx.close().catch(() => {}); ctx = null; }
+    for (const el of [mainAudio, silentAudio]) {
+      el.dataset.wanted = '0'; el.pause(); el.removeAttribute('src'); el.srcObject = null; el.load();
+    }
+    if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'none';
+    if ('audioSession' in navigator && cfg && cfg.session !== 'none') { try { navigator.audioSession.type = 'auto'; } catch { /* */ } }
+    $('startBtn').disabled = false; $('stopBtn').disabled = true;
+    renderStatus();
+  }
+
+  function renderStatus() {
+    const rows = [];
+    const add = (k, v) => rows.push(`<span>${k}</span><span>${v}</span>`);
+    add('running', running);
+    if (stats) {
+      const el = Math.round((Date.now() - stats.started) / 1000);
+      add('elapsed', `${Math.floor(el / 60)}m ${el % 60}s`);
+      add('late/missed notes', stats.lateNotes);
+      add('longest main-thread gap', `${stats.maxGap.toFixed(1)}s`);
+    }
+    if (ctx) { add('AudioContext', ctx.state); add('audio clock', `${ctx.currentTime.toFixed(1)}s`); }
+    if (cfg && cfg.output !== 'direct') add('&lt;audio&gt;', `${mainAudio.paused ? 'paused' : 'playing'} @ ${mainAudio.currentTime.toFixed(1)}s`);
+    if ('audioSession' in navigator) add('audioSession', `${navigator.audioSession.type} / ${navigator.audioSession.state}`);
+    add('visibility', document.visibilityState);
+    $('status').innerHTML = rows.join('');
+  }
+
+  $('startBtn').onclick = start;
+  $('stopBtn').onclick = stop;
+  renderStatus();
+})();
+</script>
+</body>
+</html>
