@@ -511,6 +511,20 @@ export class TrackBus {
 
 const MASTER_GAIN_DB = 6;
 
+const FOREGROUND_LOOKAHEAD = 0.1;
+const FOREGROUND_UPDATE_INTERVAL = 0.05;
+const BACKGROUND_LOOKAHEAD = 4.0;
+const BACKGROUND_UPDATE_INTERVAL = 0.5;
+
+type AudioSessionType = 'auto' | 'playback' | 'transient' | 'transient-solo' | 'ambient' | 'play-and-record';
+
+interface NavigatorWithAudioSession extends Navigator {
+    audioSession?: {
+        type: AudioSessionType;
+        state?: string;
+    };
+}
+
 class AudioManager {
     private static instance: AudioManager;
 
@@ -526,6 +540,11 @@ class AudioManager {
     private stepListeners: Map<string, Set<(step: number | null, notes: string[]) => void>> = new Map();
 
     private isInitialized = false;
+    private isPlaybackActive = false;
+    private lifecycleBound = false;
+    private lookAheadDrainTimer: ReturnType<typeof setInterval> | null = null;
+    private autoResumeTimer: ReturnType<typeof setTimeout> | null = null;
+    private highWaterNow = 0;
 
     private constructor() {
         this.masterChannel = new Tone.Volume(MASTER_GAIN_DB);
@@ -539,16 +558,155 @@ class AudioManager {
         return AudioManager.instance;
     }
 
+    private setAudioSessionType(type: AudioSessionType) {
+        const nav = navigator as NavigatorWithAudioSession;
+        if (nav.audioSession) {
+            try {
+                if (nav.audioSession.type !== type) {
+                    nav.audioSession.type = type;
+                }
+            } catch {
+                // Ignore if unsupported or restricted in current browser context
+            }
+        }
+    }
+
+    private bindLifecycleListeners() {
+        if (this.lifecycleBound || typeof document === 'undefined') return;
+        this.lifecycleBound = true;
+
+        document.addEventListener('visibilitychange', () => {
+            if (!this.isPlaybackActive) {
+                this.setForegroundLookAheadImmediate();
+                return;
+            }
+            if (document.visibilityState === 'hidden') {
+                this.enterBackgroundScheduling();
+            } else {
+                this.exitBackgroundScheduling();
+                this.attemptAutoResume();
+            }
+        });
+
+        try {
+            const rawCtx = Tone.context.rawContext as AudioContext;
+            rawCtx.addEventListener('statechange', () => {
+                if (!this.isPlaybackActive) return;
+                const state = rawCtx.state as string;
+                if (state === 'suspended' || state === 'interrupted') {
+                    this.scheduleAutoResume(300);
+                }
+            });
+        } catch {
+            // Ignore if rawContext doesn't support addEventListener
+        }
+    }
+
+    private clearLookAheadDrain() {
+        if (this.lookAheadDrainTimer !== null) {
+            clearInterval(this.lookAheadDrainTimer);
+            this.lookAheadDrainTimer = null;
+        }
+    }
+
+    private setContextTiming(lookAhead: number, updateInterval: number) {
+        const ctx = Tone.context as Tone.Context;
+        ctx.lookAhead = lookAhead;
+        // Set updateInterval explicitly after lookAhead (Tone's lookAhead setter defaults updateInterval to lookAhead / 2)
+        if ('updateInterval' in ctx) {
+            ctx.updateInterval = updateInterval;
+        }
+    }
+
+    private setForegroundLookAheadImmediate() {
+        this.clearLookAheadDrain();
+        this.setContextTiming(FOREGROUND_LOOKAHEAD, FOREGROUND_UPDATE_INTERVAL);
+    }
+
+    private enterBackgroundScheduling() {
+        this.clearLookAheadDrain();
+        this.setContextTiming(BACKGROUND_LOOKAHEAD, BACKGROUND_UPDATE_INTERVAL);
+    }
+
+    /**
+     * Smoothly drains lookAhead back from BACKGROUND_LOOKAHEAD to FOREGROUND_LOOKAHEAD
+     * without ever letting Tone.now() (currentTime + lookAhead) move backwards, which
+     * would cause Tone.Clock to double-trigger already-scheduled events.
+     */
+    private exitBackgroundScheduling() {
+        this.clearLookAheadDrain();
+        if (Tone.context.lookAhead <= FOREGROUND_LOOKAHEAD) {
+            this.setContextTiming(FOREGROUND_LOOKAHEAD, FOREGROUND_UPDATE_INTERVAL);
+            return;
+        }
+        this.highWaterNow = Tone.immediate() + Tone.context.lookAhead;
+        this.lookAheadDrainTimer = setInterval(() => {
+            if (!this.isPlaybackActive) {
+                this.setForegroundLookAheadImmediate();
+                return;
+            }
+            const remaining = this.highWaterNow - Tone.immediate();
+            if (remaining <= FOREGROUND_LOOKAHEAD) {
+                this.setForegroundLookAheadImmediate();
+            } else {
+                this.setContextTiming(remaining, FOREGROUND_UPDATE_INTERVAL);
+            }
+        }, 100);
+    }
+
+    private scheduleAutoResume(delayMs: number) {
+        if (this.autoResumeTimer !== null) {
+            clearTimeout(this.autoResumeTimer);
+        }
+        this.autoResumeTimer = setTimeout(() => {
+            this.autoResumeTimer = null;
+            this.attemptAutoResume();
+        }, delayMs);
+    }
+
+    private attemptAutoResume() {
+        if (!this.isPlaybackActive) return;
+        const rawState = Tone.context.state as string;
+        if (rawState !== 'running' && rawState !== 'closed') {
+            this.setAudioSessionType('playback');
+            Tone.context.resume().catch(() => {
+                // Browser may require a user gesture to resume after some interruptions
+            });
+        }
+    }
+
+    public setPlaybackActive(active: boolean) {
+        this.isPlaybackActive = active;
+        if (active) {
+            this.setAudioSessionType('playback');
+            this.bindLifecycleListeners();
+            if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+                this.enterBackgroundScheduling();
+            }
+        } else {
+            if (this.autoResumeTimer !== null) {
+                clearTimeout(this.autoResumeTimer);
+                this.autoResumeTimer = null;
+            }
+            this.setForegroundLookAheadImmediate();
+            this.setAudioSessionType('auto');
+        }
+    }
+
     public async initialize() {
+        // Set playback audio session synchronously inside the user gesture for iOS
+        this.setAudioSessionType('playback');
         if (this.isInitialized) return;
         await Tone.start();
         this.masterChannel.chain(this.masterLimiter, Tone.Destination);
         this.isInitialized = true;
+        this.bindLifecycleListeners();
         AudioEngine.warmSharedReverb();
     }
 
     public async resumeContext() {
-        if (Tone.context.state !== 'running') {
+        this.setAudioSessionType('playback');
+        if ((Tone.context.state as string) !== 'running') {
             await Tone.start();
         }
     }

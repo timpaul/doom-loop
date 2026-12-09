@@ -479,10 +479,8 @@ export class AudioEngine {
                             stepIndex = (stepIndex + 1) % events.length;
 
                             if (isLastStep) {
-                                Tone.Transport.scheduleOnce(() => {
-                                    setTimeout(() => {
-                                        this.onSequenceEnd?.();
-                                    }, 0);
+                                Tone.Transport.scheduleOnce((endTime) => {
+                                    this.scheduleSequenceEnd(endTime);
                                 }, "+" + nextDuration);
                             }
                             this.sequenceEventId = Tone.Transport.scheduleOnce(scheduleNextStep, "+" + nextDuration);
@@ -503,9 +501,7 @@ export class AudioEngine {
                         }
                         this.sequencePart = new Tone.Part((time, event: any) => {
                             if (event.isEndMarker) {
-                                setTimeout(() => {
-                                    this.onSequenceEnd?.();
-                                }, 0);
+                                this.scheduleSequenceEnd(time);
                                 return;
                             }
                             if (typeof event.stepIndex === 'number') {
@@ -581,10 +577,8 @@ export class AudioEngine {
                             stepIndex = (stepIndex + 1) % events.length;
 
                             if (isLastStep) {
-                                Tone.Transport.scheduleOnce(() => {
-                                    setTimeout(() => {
-                                        this.onSequenceEnd?.();
-                                    }, 0);
+                                Tone.Transport.scheduleOnce((endTime) => {
+                                    this.scheduleSequenceEnd(endTime);
                                 }, "+" + nextDuration);
                             }
                             this.sequenceEventId = Tone.Transport.scheduleOnce(scheduleNextStep, "+" + nextDuration);
@@ -605,9 +599,7 @@ export class AudioEngine {
                         }
                         this.sequencePart = new Tone.Part((time, event: any) => {
                             if (event.isEndMarker) {
-                                setTimeout(() => {
-                                    this.onSequenceEnd?.();
-                                }, 0);
+                                this.scheduleSequenceEnd(time);
                                 return;
                             }
                             let notesPlaying: string[] = [];
@@ -688,10 +680,8 @@ export class AudioEngine {
                             stepIndex = (stepIndex + 1) % events.length;
 
                             if (isLastStep) {
-                                Tone.Transport.scheduleOnce(() => {
-                                    setTimeout(() => {
-                                        this.onSequenceEnd?.();
-                                    }, 0);
+                                Tone.Transport.scheduleOnce((endTime) => {
+                                    this.scheduleSequenceEnd(endTime);
                                 }, "+" + nextDuration);
                             }
                             this.sequenceEventId = Tone.Transport.scheduleOnce(scheduleNextStep, "+" + nextDuration);
@@ -712,9 +702,7 @@ export class AudioEngine {
                         }
                         this.sequencePart = new Tone.Part((time, event: any) => {
                             if (event.isEndMarker) {
-                                setTimeout(() => {
-                                    this.onSequenceEnd?.();
-                                }, 0);
+                                this.scheduleSequenceEnd(time);
                                 return;
                             }
                             let notesPlaying: string[] = [];
@@ -754,14 +742,28 @@ export class AudioEngine {
 
     private scheduleStepNotification(stepIndex: number, playingNotes: string[], time: number) {
         if (!this.onStep) return;
+        if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
         const currentToken = this.playToken;
-        const delayMs = Math.max(0, (time - Tone.context.currentTime) * 1000);
+        const delayMs = Math.max(0, (time - Tone.immediate()) * 1000);
         const timer = setTimeout(() => {
             this.stepTimers.delete(timer);
             if (this.playToken === currentToken) {
                 this.currentPlayingStep = stepIndex;
                 this.currentPlayingNotes = playingNotes;
                 this.onStep?.(stepIndex, playingNotes);
+            }
+        }, delayMs);
+        this.stepTimers.add(timer);
+    }
+
+    private scheduleSequenceEnd(time: number) {
+        if (!this.onSequenceEnd) return;
+        const currentToken = this.playToken;
+        const delayMs = Math.max(0, (time - Tone.immediate()) * 1000);
+        const timer = setTimeout(() => {
+            this.stepTimers.delete(timer);
+            if (this.playToken === currentToken) {
+                this.onSequenceEnd?.();
             }
         }, delayMs);
         this.stepTimers.add(timer);

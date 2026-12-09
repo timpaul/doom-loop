@@ -1026,6 +1026,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     const prevMixIdRef = useRef(state.currentMixId);
     const prevPlaybackModeRef = useRef(state.playbackMode);
     const prevIsPlayingRef = useRef(state.isPlaying);
+    const hasPlayedRef = useRef(false);
 
     // LocalStorage Syncing
     useEffect(() => { localStorage.setItem('noisemaker_listMode', state.listMode); }, [state.listMode]);
@@ -1062,9 +1063,82 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         };
     }, []);
 
+    // Media Session lock-screen metadata and controls
+    useEffect(() => {
+        if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
+        const ms = navigator.mediaSession;
+        const setHandler = (action: MediaSessionAction, handler: MediaSessionActionHandler | null) => {
+            try {
+                ms.setActionHandler(action, handler);
+            } catch {
+                // Ignore unsupported actions
+            }
+        };
+
+        setHandler('play', () => {
+            audioManager.resumeContext();
+            if (!stateRef.current.isPlaying) {
+                dispatch({ type: 'TOGGLE_PLAY' });
+            }
+        });
+        setHandler('pause', () => {
+            if (stateRef.current.isPlaying) {
+                dispatch({ type: 'TOGGLE_PLAY' });
+            }
+        });
+        setHandler('stop', () => {
+            if (stateRef.current.isPlaying) {
+                dispatch({ type: 'STOP_PLAYBACK' });
+            }
+        });
+
+        return () => {
+            setHandler('play', null);
+            setHandler('pause', null);
+            setHandler('stop', null);
+        };
+    }, []);
+
+    useEffect(() => {
+        if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
+        const ms = navigator.mediaSession;
+
+        if (state.isPlaying) {
+            hasPlayedRef.current = true;
+            let title = state.currentTrackName || 'Doom Loop';
+            let album = 'Track';
+
+            if (state.playbackMode === 'mix' && state.currentMixId) {
+                const mix = state.savedMixes.find(m => m.id === state.currentMixId)
+                         || state.communityMixes.find(m => m.id === state.currentMixId);
+                title = mix?.name || 'Mix';
+                album = 'Mix';
+            }
+
+            const baseUrl = import.meta.env.BASE_URL || '/';
+            try {
+                ms.metadata = new MediaMetadata({
+                    title,
+                    artist: 'Doom Loop',
+                    album,
+                    artwork: [
+                        { src: `${baseUrl}pwa-192x192.png`, sizes: '192x192', type: 'image/png' },
+                        { src: `${baseUrl}pwa-512x512.png`, sizes: '512x512', type: 'image/png' }
+                    ]
+                });
+            } catch {
+                // Ignore if MediaMetadata is unavailable
+            }
+            ms.playbackState = 'playing';
+        } else if (hasPlayedRef.current) {
+            ms.playbackState = 'paused';
+        }
+    }, [state.isPlaying, state.playbackMode, state.currentMixId, state.currentTrackName, state.savedMixes, state.communityMixes]);
+
     // Audio Manager Syncing
     useEffect(() => {
         if (state.isPlaying) {
+            audioManager.setPlaybackActive(true);
             audioManager.resumeContext().then(() => audioManager.initialize()).then(() => {
                 const modeChanged = prevPlaybackModeRef.current !== state.playbackMode;
 
@@ -1269,6 +1343,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
             state.sounds.forEach(sound => {
                 audioManager.setOnSequenceEnd(sound.id, null);
             });
+            audioManager.setPlaybackActive(false);
             audioManager.stopAll();
             mixPlayer.pause();
             prevIsPlayingRef.current = false;

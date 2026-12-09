@@ -49,9 +49,7 @@ Note that if you delete a track from a mix it will NOT remove the track from you
 
 ## Playback
 
-Audio _should_ continue to play if you lock your phone or switch to another app. 
-However, I've found that on iPhones it's best to wait until your screen locks of it's own accord.
-Otherwise you tend to get stuttering and broken audio. Annoying - blame Apple's deliberate nerfing of web apps.
+Audio should continue to play when you lock your phone or switch to another app — including on iPhone (in Safari or when added to your Home Screen), even with Silent Mode turned on.
 
 
 

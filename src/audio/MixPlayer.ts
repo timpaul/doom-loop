@@ -262,7 +262,7 @@ export class MixPlayer {
             this.regenerateSelection();
         }
         this.isPlaying = true;
-        this.lastTickTime = Tone.now();
+        this.lastTickTime = Tone.immediate();
         this.tick();
     }
 
@@ -343,7 +343,7 @@ export class MixPlayer {
     // Current playback position, extrapolated between 100ms ticks for smooth UI updates.
     private get livePosition(): number {
         if (!this.isPlaying) return this._currentTime;
-        return this._currentTime + Math.max(0, Tone.now() - this.lastTickTime);
+        return this._currentTime + Math.max(0, Tone.immediate() - this.lastTickTime);
     }
 
     /** Fraction (0-1) of the way through the whole mix. */
@@ -374,8 +374,8 @@ export class MixPlayer {
     private tick = () => {
         if (!this.isPlaying || !this.mix) return;
 
-        const now = Tone.now();
-        const deltaSec = now - this.lastTickTime;
+        const now = Tone.immediate();
+        const deltaSec = Math.max(0, now - this.lastTickTime);
         this.lastTickTime = now;
 
         this._currentTime += deltaSec;
