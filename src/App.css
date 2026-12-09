@@ -193,32 +193,14 @@ header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    cursor: pointer;
+    position: relative;
+    cursor: grab;
     user-select: none;
-    min-height: 28px;
+    min-height: 32px;
 }
 
-.sound-group-title {
-    font-size: 0.8rem;
-    font-weight: 600;
-    letter-spacing: 1px;
-    color: var(--text-secondary);
-    text-transform: uppercase;
-    transition: color 0.2s ease;
-}
-
-.sound-group-title .control-label {
-    width: auto;
-    font-size: 0.8rem;
-    font-weight: 600;
-    letter-spacing: 1px;
-    color: inherit;
-    text-transform: uppercase;
-    display: inline-block;
-}
-
-.sound-group-header:hover .sound-group-title {
-    color: var(--text-primary);
+.sound-group-header:active {
+    cursor: grabbing;
 }
 
 .sound-group-header-actions {
@@ -242,7 +224,6 @@ header {
     .sound-group-panel .ungroup-btn {
         opacity: 0;
     }
-    .sound-group-panel:hover .ungroup-btn,
     .sound-group-header:hover .ungroup-btn {
         opacity: 1;
     }

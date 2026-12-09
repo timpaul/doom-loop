@@ -83,6 +83,7 @@ export type GroupPlayMode = 'random' | 'all' | 'sequence';
 
 export interface SoundGroupState {
     id: string;
+    name?: string;
     isMuted?: boolean;
     playMode?: GroupPlayMode;
     switchProbability?: number;
@@ -161,7 +162,7 @@ export function getTrackItems(sounds: SoundState[], soundGroups: SoundGroupState
         } else {
             let groupItem = groupItemsMap.get(sound.groupId);
             if (!groupItem) {
-                const group = groupMap.get(sound.groupId) || { id: sound.groupId, isMuted: false };
+                const group = groupMap.get(sound.groupId) || { id: sound.groupId, name: 'Group', isMuted: false };
                 groupItem = { type: 'group', group, sounds: [] };
                 groupItemsMap.set(sound.groupId, groupItem);
                 items.push(groupItem);

@@ -1195,13 +1195,22 @@ function SoundGroupPanel({
       }}
       style={{ opacity: isDragging ? 0.5 : 1 }}
     >
-      <div className="sound-group-header" onClick={onToggleExpand}>
-        <div className="sound-group-title">
-          <ControlLabel help="GROUP.Group">
-            GROUP
-          </ControlLabel>
-        </div>
-        <div className="sound-group-header-actions" onClick={(e) => e.stopPropagation()}>
+      <div className="sound-group-header">
+        <button
+          className="icon-btn expand-btn"
+          onClick={onToggleExpand}
+          aria-label={isExpanded ? "Collapse group" : "Expand group"}
+        >
+          <ChevronRightIcon isExpanded={isExpanded} />
+        </button>
+        <input
+          type="text"
+          className="noise-name-input"
+          value={group.name ?? 'Group'}
+          onChange={(e) => onUpdateGroup({ name: e.target.value })}
+          aria-label="Group Name"
+        />
+        <div className="sound-group-header-actions">
           <button
             className="icon-btn ungroup-btn"
             data-tooltip="Ungroup"
@@ -1209,13 +1218,6 @@ function SoundGroupPanel({
             aria-label="Ungroup sounds"
           >
             <UngroupIcon />
-          </button>
-          <button
-            className="icon-btn group-expand-btn"
-            onClick={onToggleExpand}
-            aria-label={isExpanded ? "Collapse group" : "Expand group"}
-          >
-            <ChevronRightIcon isExpanded={isExpanded} />
           </button>
           <button
             className={`mute-toggle-btn ${group.isMuted ? '' : (isStandby ? 'standby' : 'active')}`}

@@ -397,7 +397,7 @@ const appReducer = (state: AppState, action: Action): AppState => {
 
             const targetSound = (cleanItems[targetIdx] as { type: 'sound'; sound: SoundState }).sound;
             const newGroupId = `group-${Date.now()}-${Math.random().toString(36).substring(7)}`;
-            const newGroup: SoundGroupState = { id: newGroupId, isMuted: false, playMode: 'random', switchProbability: 0 };
+            const newGroup: SoundGroupState = { id: newGroupId, name: 'Group', isMuted: false, playMode: 'random', switchProbability: 0 };
 
             const newGroupItem: TrackItem = {
                 type: 'group',
