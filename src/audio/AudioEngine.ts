@@ -115,23 +115,27 @@ export class AudioEngine {
     private panner: Tone.Panner;
     private panLfo: Tone.LFO;
 
-    // Random modulation via sample-and-hold (setInterval generates fresh random values)
-    private randomVolSignal: Tone.Signal<'number'>;
+    // Random modulation runner state (smooth random glides without resetting on unrelated slider edits)
     private randomPanSignal: Tone.Signal<'number'>;
-    private randomFilterSignal: Tone.Signal<'number'>;
-    // Random intervals
-    private randomVolInterval: ReturnType<typeof setInterval> | null = null;
-    private randomPanInterval: ReturnType<typeof setInterval> | null = null;
-    private randomFilterInterval: ReturnType<typeof setInterval> | null = null;
-    private randomDetuneInterval: ReturnType<typeof setInterval> | null = null;
+    private volRandomRunner: { timeout: ReturnType<typeof setTimeout> | null; nextAt: number } = { timeout: null, nextAt: 0 };
+    private panRandomRunner: { timeout: ReturnType<typeof setTimeout> | null; nextAt: number } = { timeout: null, nextAt: 0 };
+    private filterRandomRunner: { timeout: ReturnType<typeof setTimeout> | null; nextAt: number } = { timeout: null, nextAt: 0 };
+    private detuneRandomRunner: { timeout: ReturnType<typeof setTimeout> | null; nextAt: number } = { timeout: null, nextAt: 0 };
 
-    // Detune LFO via Vibrato effect
+    private volRandomParams = { rate: 30, depth: 0 };
+    private panRandomParams = { rate: 30, depth: 0 };
+    private filterRandomParams = { rate: 30, minFreq: 20000, octaves: 0 };
+    private detuneRandomParams = { rate: 30, depth: 0 };
+    private currentRandomDetuneOffset = 0;
+
+    // Detune LFO via Vibrato effect (Sine mode)
     private vibrato: Tone.Vibrato;
 
     // Track current LFO types to know when to re-route
     private currentVolLfoType: LFOModType = 'sine';
     private currentPanLfoType: LFOModType = 'sine';
     private currentFilterLfoType: LFOModType = 'sine';
+    private currentDetuneLfoType: LFOModType = 'sine';
 
     private dryGain: Tone.Gain;
     private reverbSendGain: Tone.Gain;
@@ -183,10 +187,8 @@ export class AudioEngine {
         // Detune LFO via Vibrato (inserted in chain before channel)
         this.vibrato = new Tone.Vibrato({ frequency: 1, depth: 0, wet: 1 });
 
-        // Random modulation signals (targets for sample-and-hold)
-        this.randomVolSignal = new Tone.Signal(0);
+        // Random modulation signal for Pan (permanently connected so connectSignal never wipes out base pan)
         this.randomPanSignal = new Tone.Signal(0);
-        this.randomFilterSignal = new Tone.Signal(0);
 
         this.dryGain = new Tone.Gain(1);
         this.reverbSendGain = new Tone.Gain(0);
@@ -202,6 +204,7 @@ export class AudioEngine {
         // Dedicated Panner at the end of the chain
         this.panner = new Tone.Panner(0);
         this.panLfo.connect(this.panner.pan);
+        this.randomPanSignal.connect(this.panner.pan);
 
         // Chain effects - note the panner is LAST before output.
         // Only always-on stages are connected here; bypassable effects (all at 0 by
@@ -386,13 +389,11 @@ export class AudioEngine {
         this.volLfo.dispose();
         this.panLfo.dispose();
         this.vibrato.dispose();
-        this.randomVolSignal.dispose();
         this.randomPanSignal.dispose();
-        this.randomFilterSignal.dispose();
-        if (this.randomVolInterval) clearInterval(this.randomVolInterval);
-        if (this.randomPanInterval) clearInterval(this.randomPanInterval);
-        if (this.randomFilterInterval) clearInterval(this.randomFilterInterval);
-        if (this.randomDetuneInterval) clearInterval(this.randomDetuneInterval);
+        this.clearRandomRunner(this.volRandomRunner);
+        this.clearRandomRunner(this.panRandomRunner);
+        this.clearRandomRunner(this.filterRandomRunner);
+        this.clearRandomRunner(this.detuneRandomRunner);
 
         if (this.sequencePart) {
             this.sequencePart.dispose();
@@ -747,6 +748,8 @@ export class AudioEngine {
                 }
             }
         }
+
+        this.syncRandomLfoTimers();
     }
 
     private scheduleStepNotification(stepIndex: number, playingNotes: string[], time: number) {
@@ -828,6 +831,7 @@ export class AudioEngine {
             this.polySynth.releaseAll();
         }
         this.currentSource = null;
+        this.stopRandomLfos();
     }
 
     public setVolume(volume: number) {
@@ -851,44 +855,170 @@ export class AudioEngine {
         }
     }
 
+    private clearRandomRunner(runner: { timeout: ReturnType<typeof setTimeout> | null; nextAt: number }) {
+        if (runner.timeout !== null) {
+            clearTimeout(runner.timeout);
+            runner.timeout = null;
+            runner.nextAt = 0;
+        }
+    }
+
+    private getRandomIntervalMs(rateSeconds: number): number {
+        const effectiveRate = rateSeconds > 0 ? rateSeconds : 30;
+        return Math.max(50, (effectiveRate / 4) * 1000);
+    }
+
+    private scheduleRandomRunner(
+        runner: { timeout: ReturnType<typeof setTimeout> | null; nextAt: number },
+        active: boolean,
+        getRate: () => number,
+        stepFn: (rampSeconds: number) => void
+    ) {
+        if (!active || this.currentSource === null || this.isDisposed) {
+            this.clearRandomRunner(runner);
+            return;
+        }
+
+        const tick = () => {
+            runner.timeout = null;
+            if (this.isDisposed || this.currentSource === null) return;
+            const currentIntervalMs = this.getRandomIntervalMs(getRate());
+            const rampSeconds = (currentIntervalMs / 1000) * 0.8;
+            stepFn(rampSeconds);
+            runner.nextAt = performance.now() + currentIntervalMs;
+            runner.timeout = setTimeout(tick, currentIntervalMs);
+        };
+
+        const intervalMs = this.getRandomIntervalMs(getRate());
+        if (runner.timeout !== null) {
+            // Already running: only pull timer in if Cycle was shortened below remaining wait
+            const remainingMs = runner.nextAt - performance.now();
+            if (remainingMs <= intervalMs) {
+                return;
+            }
+            clearTimeout(runner.timeout);
+            runner.nextAt = performance.now() + intervalMs;
+            runner.timeout = setTimeout(tick, intervalMs);
+            return;
+        }
+
+        tick();
+    }
+
+    private syncVolRandomTimer() {
+        this.scheduleRandomRunner(
+            this.volRandomRunner,
+            this.currentVolLfoType === 'random' && this.volRandomParams.depth > 0.001,
+            () => this.volRandomParams.rate,
+            (rampSeconds) => {
+                const randomVal = 1 - Math.random() * this.volRandomParams.depth;
+                this.volLfoGain.gain.rampTo(randomVal, rampSeconds);
+            }
+        );
+    }
+
+    private syncPanRandomTimer() {
+        this.scheduleRandomRunner(
+            this.panRandomRunner,
+            this.currentPanLfoType === 'random' && this.panRandomParams.depth > 0.001,
+            () => this.panRandomParams.rate,
+            (rampSeconds) => {
+                const randomVal = (Math.random() * 2 - 1) * this.panRandomParams.depth;
+                this.randomPanSignal.rampTo(randomVal, rampSeconds);
+            }
+        );
+    }
+
+    private syncFilterRandomTimer() {
+        this.scheduleRandomRunner(
+            this.filterRandomRunner,
+            this.currentFilterLfoType === 'random' && this.filterRandomParams.octaves > 0.001,
+            () => this.filterRandomParams.rate,
+            (rampSeconds) => {
+                const randomOctaves = Math.random() * this.filterRandomParams.octaves;
+                const randomFreq = Math.min(20000, this.filterRandomParams.minFreq * Math.pow(2, randomOctaves));
+                this.autoFilter.filter.frequency.rampTo(randomFreq, rampSeconds);
+            }
+        );
+    }
+
+    private syncDetuneRandomTimer() {
+        this.scheduleRandomRunner(
+            this.detuneRandomRunner,
+            this.currentDetuneLfoType === 'random' && this.detuneRandomParams.depth > 0.001,
+            () => this.detuneRandomParams.rate,
+            (rampSeconds) => {
+                const MAX_RANDOM_DETUNE_CENTS = 100;
+                this.currentRandomDetuneOffset = (Math.random() * 2 - 1) * this.detuneRandomParams.depth * MAX_RANDOM_DETUNE_CENTS;
+                this.applyEffectiveDetune(rampSeconds);
+            }
+        );
+    }
+
+    private syncRandomLfoTimers() {
+        this.syncVolRandomTimer();
+        this.syncPanRandomTimer();
+        this.syncFilterRandomTimer();
+        this.syncDetuneRandomTimer();
+    }
+
+    private stopRandomLfos() {
+        this.clearRandomRunner(this.volRandomRunner);
+        this.clearRandomRunner(this.panRandomRunner);
+        this.clearRandomRunner(this.filterRandomRunner);
+        this.clearRandomRunner(this.detuneRandomRunner);
+
+        const now = Tone.now();
+        if (this.currentVolLfoType === 'random') {
+            this.volLfoGain.gain.cancelScheduledValues(now);
+            this.volLfoGain.gain.setValueAtTime(1, now);
+        }
+        if (this.currentPanLfoType === 'random') {
+            this.randomPanSignal.cancelScheduledValues(now);
+            this.randomPanSignal.setValueAtTime(0, now);
+        }
+        if (this.currentFilterLfoType === 'random') {
+            this.autoFilter.filter.frequency.cancelScheduledValues(now);
+            this.autoFilter.filter.frequency.setValueAtTime(this.filterRandomParams.minFreq, now);
+        }
+        if (this.currentRandomDetuneOffset !== 0) {
+            this.currentRandomDetuneOffset = 0;
+            this.applyEffectiveDetune(0);
+        }
+    }
+
     public setAutoFilter(rate: number, baseFrequency: number, octaves: number, type: LFOModType = 'sine', phaseOffset: number = 0) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const internalLfo = (this.autoFilter as any)._lfo as Tone.LFO | undefined;
+        const minFreq = Math.max(10, baseFrequency);
+        const effectiveRate = rate > 0 ? rate : 30;
+
         if (type === 'random') {
-            // Mute the internal sine LFO of the AutoFilter and sweep its base frequency manually
-            this.autoFilter.set({ depth: 0 });
-            
             if (this.currentFilterLfoType !== 'random') {
-                this.randomFilterSignal.disconnect();
+                // Disconnect internal LFO so it doesn't inject a +(min+max)/2 DC frequency offset
+                internalLfo?.disconnect();
+                const now = Tone.now();
+                this.autoFilter.filter.frequency.cancelScheduledValues(now);
+                this.autoFilter.filter.frequency.setValueAtTime(minFreq, now);
                 this.currentFilterLfoType = 'random';
             }
-            
-            // Schedule random value changes
-            const minFreq = Math.max(10, baseFrequency);
-            const intervalMs = Math.max(100, (rate / 4) * 1000); // pick new values several times per cycle
-            const rampTime = intervalMs / 1000 * 0.8; // smooth ramp
-            if (this.randomFilterInterval) clearInterval(this.randomFilterInterval);
-            this.randomFilterInterval = setInterval(() => {
-                // Logarithmic frequency sweep up to the specified octaves
-                const randomOctaves = Math.random() * octaves;
-                // Make it oscillate somewhat symmetrically around the octave center or bottom up?
-                // Standard LFOs usually oscillate symmetrically so we can map Math.random() 
-                // between -octaves/2 and +octaves/2, but AutoFilter only sweeps upwards natively.
-                // We'll mimic Tone.AutoFilter which natively sweeps upwards from baseFrequency.
-                const randomFreq = Math.min(20000, minFreq * Math.pow(2, randomOctaves));
-                this.autoFilter.filter.frequency.rampTo(randomFreq, rampTime);
-            }, intervalMs);
+
+            this.filterRandomParams = { rate: effectiveRate, minFreq, octaves };
+            if (octaves <= 0.001) {
+                this.clearRandomRunner(this.filterRandomRunner);
+                this.autoFilter.filter.frequency.rampTo(minFreq, 0.1);
+            } else {
+                this.syncFilterRandomTimer();
+            }
         } else {
-            // Sine mode: use built-in autoFilter
+            this.clearRandomRunner(this.filterRandomRunner);
             if (this.currentFilterLfoType === 'random') {
-                this.randomFilterSignal.disconnect();
-                this.randomFilterSignal.value = 0;
+                // Reconnecting calls connectSignal, zeroing filter.frequency's intrinsic value cleanly
+                internalLfo?.connect(this.autoFilter.filter.frequency);
                 this.currentFilterLfoType = 'sine';
             }
-            if (this.randomFilterInterval) { clearInterval(this.randomFilterInterval); this.randomFilterInterval = null; }
-            this.autoFilter.set({ depth: 1 });
-            const freq = rate > 0 ? 1 / rate : 0.1;
-            this.autoFilter.set({ frequency: freq, baseFrequency: baseFrequency, octaves: octaves, depth: 1 });
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            const internalLfo = (this.autoFilter as any)._lfo;
+            const freq = 1 / effectiveRate;
+            this.autoFilter.set({ frequency: freq, baseFrequency: minFreq, octaves: octaves, depth: 1 });
             if (internalLfo) {
                 internalLfo.phase = (phaseOffset * 360) % 360;
             }
@@ -896,33 +1026,31 @@ export class AudioEngine {
     }
 
     public setVolLFO(rate: number, depth: number, type: LFOModType = 'sine', phaseOffset: number = 0) {
+        const effectiveRate = rate > 0 ? rate : 30;
         if (type === 'random') {
-            // Sine LFO becomes unity passthrough
-            this.volLfo.min = 1;
-            this.volLfo.max = 1;
-            // Connect random signal to volume gain if not already
             if (this.currentVolLfoType !== 'random') {
-                this.randomVolSignal.connect(this.volLfoGain.gain);
+                // Disconnect sine LFO so it doesn't add +1.0 (+6 dB) on top of random gain ramps
+                this.volLfo.disconnect();
+                const now = Tone.now();
+                this.volLfoGain.gain.cancelScheduledValues(now);
+                this.volLfoGain.gain.setValueAtTime(1, now);
                 this.currentVolLfoType = 'random';
             }
-            // Schedule random value changes
-            const intervalMs = Math.max(100, (rate / 4) * 1000);
-            const rampTime = intervalMs / 1000 * 0.8;
-            if (this.randomVolInterval) clearInterval(this.randomVolInterval);
-            this.randomVolInterval = setInterval(() => {
-                // Volume: random between (1-depth) and 1
-                const randomVal = 1 - (Math.random() * depth * 0.8);
-                this.randomVolSignal.rampTo(randomVal, rampTime);
-            }, intervalMs);
+            this.volRandomParams = { rate: effectiveRate, depth };
+            if (depth <= 0.001) {
+                this.clearRandomRunner(this.volRandomRunner);
+                this.volLfoGain.gain.rampTo(1, 0.1);
+            } else {
+                this.syncVolRandomTimer();
+            }
         } else {
-            // Sine mode
+            this.clearRandomRunner(this.volRandomRunner);
             if (this.currentVolLfoType === 'random') {
-                this.randomVolSignal.disconnect();
-                this.randomVolSignal.value = 0;
+                // Reconnecting calls connectSignal, zeroing volLfoGain.gain's intrinsic value cleanly
+                this.volLfo.connect(this.volLfoGain.gain);
                 this.currentVolLfoType = 'sine';
             }
-            if (this.randomVolInterval) { clearInterval(this.randomVolInterval); this.randomVolInterval = null; }
-            const freq = rate > 0 ? 1 / rate : 0.1;
+            const freq = 1 / effectiveRate;
             this.volLfo.frequency.rampTo(freq, 0.1);
             this.volLfo.min = 1 - depth;
             this.volLfo.max = 1;
@@ -931,29 +1059,26 @@ export class AudioEngine {
     }
 
     public setPanLFO(rate: number, depth: number, type: LFOModType = 'sine', phaseOffset: number = 0) {
+        const effectiveRate = rate > 0 ? rate : 30;
         if (type === 'random') {
-            // Sine becomes zero
+            // Zero sine LFO output while keeping randomPanSignal permanently connected
             this.panLfo.min = 0;
             this.panLfo.max = 0;
-            if (this.currentPanLfoType !== 'random') {
-                this.randomPanSignal.connect(this.panner.pan);
-                this.currentPanLfoType = 'random';
+            this.currentPanLfoType = 'random';
+            this.panRandomParams = { rate: effectiveRate, depth };
+            if (depth <= 0.001) {
+                this.clearRandomRunner(this.panRandomRunner);
+                this.randomPanSignal.rampTo(0, 0.1);
+            } else {
+                this.syncPanRandomTimer();
             }
-            const intervalMs = Math.max(100, (rate / 4) * 1000);
-            const rampTime = intervalMs / 1000 * 0.8;
-            if (this.randomPanInterval) clearInterval(this.randomPanInterval);
-            this.randomPanInterval = setInterval(() => {
-                const randomVal = (Math.random() * 2 - 1) * depth;
-                this.randomPanSignal.rampTo(randomVal, rampTime);
-            }, intervalMs);
         } else {
+            this.clearRandomRunner(this.panRandomRunner);
             if (this.currentPanLfoType === 'random') {
-                this.randomPanSignal.disconnect();
-                this.randomPanSignal.value = 0;
+                this.randomPanSignal.rampTo(0, 0.1);
                 this.currentPanLfoType = 'sine';
             }
-            if (this.randomPanInterval) { clearInterval(this.randomPanInterval); this.randomPanInterval = null; }
-            const freq = rate > 0 ? 1 / rate : 0.1;
+            const freq = 1 / effectiveRate;
             this.panLfo.frequency.rampTo(freq, 0.1);
             this.panLfo.min = -depth;
             this.panLfo.max = depth;
@@ -962,25 +1087,32 @@ export class AudioEngine {
     }
 
     public setDetuneLFO(rate: number, depth: number, type: LFOModType = 'sine', phaseOffset: number = 0) {
+        const effectiveRate = rate > 0 ? rate : 30;
         const wanted = depth > 0.001;
-        this.setEffectWanted('vibrato', wanted);
         if (type === 'random') {
-            // Random vibrato: set vibrato to a moderate fixed frequency
-            // and periodically update depth with random values
-            this.vibrato.set({ frequency: 4, depth: 0, wet: 1 });
-            const intervalMs = Math.max(100, (rate / 4) * 1000);
-            if (this.randomDetuneInterval) clearInterval(this.randomDetuneInterval);
-            if (wanted) {
-                this.randomDetuneInterval = setInterval(() => {
-                    const randomDepth = Math.random() * Math.min(depth, 0.8);
-                    this.vibrato.set({ depth: randomDepth });
-                }, intervalMs);
+            // Bypass fixed-frequency Vibrato and smoothly glide synth voice detune (cents) instead
+            this.setEffectWanted('vibrato', false);
+            this.vibrato.set({ depth: 0 });
+            this.currentDetuneLfoType = 'random';
+            this.detuneRandomParams = { rate: effectiveRate, depth };
+            if (!wanted) {
+                this.clearRandomRunner(this.detuneRandomRunner);
+                if (this.currentRandomDetuneOffset !== 0) {
+                    this.currentRandomDetuneOffset = 0;
+                    this.applyEffectiveDetune(0.1);
+                }
             } else {
-                this.randomDetuneInterval = null;
+                this.syncDetuneRandomTimer();
             }
         } else {
-            if (this.randomDetuneInterval) { clearInterval(this.randomDetuneInterval); this.randomDetuneInterval = null; }
-            const freq = rate > 0 ? 1 / rate : 0.1;
+            this.clearRandomRunner(this.detuneRandomRunner);
+            if (this.currentDetuneLfoType === 'random' || this.currentRandomDetuneOffset !== 0) {
+                this.currentDetuneLfoType = 'sine';
+                this.currentRandomDetuneOffset = 0;
+                this.applyEffectiveDetune(0.1);
+            }
+            this.setEffectWanted('vibrato', wanted);
+            const freq = 1 / effectiveRate;
             // Clamp vibrato frequency to avoid sub-audio artifacts
             const vibratoFreq = Math.max(freq, 0.05);
             this.vibrato.set({ frequency: vibratoFreq, depth: depth, wet: 1 });
@@ -1052,12 +1184,37 @@ export class AudioEngine {
 
     private currentDetune = 0;
 
-    public setDetune(cents: number) {
-        this.currentDetune = cents;
+    private applyEffectiveDetune(rampTime = 0) {
+        const targetCents = this.currentDetune + this.currentRandomDetuneOffset;
         if (this.polySynth) {
-            this.polySynth.set({ detune: cents });
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const ps = this.polySynth as any;
+            if (ps.options) {
+                ps.options.detune = targetCents;
+            }
+            if (ps._dummyVoice?.detune) {
+                if (rampTime > 0) ps._dummyVoice.detune.rampTo(targetCents, rampTime);
+                else ps._dummyVoice.detune.value = targetCents;
+            }
+            if (Array.isArray(ps._voices)) {
+                for (const v of ps._voices) {
+                    if (v?.detune) {
+                        if (rampTime > 0) v.detune.rampTo(targetCents, rampTime);
+                        else v.detune.value = targetCents;
+                    }
+                }
+            }
         }
-        this.metalVoices.forEach(voice => voice.set({ detune: cents }));
+        this.metalVoices.forEach(voice => {
+            if (rampTime > 0) voice.detune.rampTo(targetCents, rampTime);
+            else voice.detune.value = targetCents;
+        });
+    }
+
+    public setDetune(cents: number) {
+        if (this.currentDetune === cents) return;
+        this.currentDetune = cents;
+        this.applyEffectiveDetune(0.05);
     }
 
     public setEnvelope(envelope: { attack: number, decay: number, sustain: number, release: number }) {
@@ -1112,9 +1269,10 @@ export class AudioEngine {
                 options.envelope = { ...options.envelope, sustain: 0 };
 
                 const METAL_VOICE_COUNT = 4;
+                const effectiveDetune = this.currentDetune + this.currentRandomDetuneOffset;
                 for (let i = 0; i < METAL_VOICE_COUNT; i++) {
                     const voice = new ContinuousMetalSynth(options);
-                    voice.set({ detune: this.currentDetune });
+                    voice.set({ detune: effectiveDetune });
                     voice.connect(this.channel);
                     this.metalVoices.push(voice);
                 }
@@ -1201,7 +1359,7 @@ export class AudioEngine {
             }
 
             this.polySynth = new Tone.PolySynth(VoiceClass, options);
-            this.polySynth.set({ detune: this.currentDetune });
+            this.polySynth.set({ detune: this.currentDetune + this.currentRandomDetuneOffset });
             this.polySynth.maxPolyphony = 32;
             enableVoiceStealing(this.polySynth);
             this.polySynth.connect(this.channel);

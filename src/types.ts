@@ -275,7 +275,7 @@ export const DEFAULT_SOUND: Omit<SoundState, 'id' | 'name'> = {
     panLfoDepth: 0,
     panLfoPhaseOffset: 0,
     autoFilterType: 'sine',
-    autoFilterRate: 0,
+    autoFilterRate: 30,
     autoFilterScale: 'minute',
     autoFilterBaseFreq: 20000,
     autoFilterOctaves: 0,

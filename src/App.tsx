@@ -826,16 +826,18 @@ const UngroupIcon = () => (
                                   displayValue={formatPercentDisplay(sound.volLfoDepth ?? 0)}
                                 />
                               </div>
-                              <div className="control-row">
-                                <ControlLabel help="VOLUME_LFO.Phase">Phase</ControlLabel>
-                                <Slider
-                                  min="0" max="1" step="0.01"
-                                  value={sound.volLfoPhaseOffset ?? 0}
-                                  onChange={e => update({ volLfoPhaseOffset: parseFloat(e.target.value) })}
-                                  aria-label="Volume LFO Phase Offset"
-                                  displayValue={formatPercentDisplay(sound.volLfoPhaseOffset ?? 0)}
-                                />
-                              </div>
+                              {(sound.volLfoType || 'sine') !== 'random' && (
+                                <div className="control-row">
+                                  <ControlLabel help="VOLUME_LFO.Phase">Phase</ControlLabel>
+                                  <Slider
+                                    min="0" max="1" step="0.01"
+                                    value={sound.volLfoPhaseOffset ?? 0}
+                                    onChange={e => update({ volLfoPhaseOffset: parseFloat(e.target.value) })}
+                                    aria-label="Volume LFO Phase Offset"
+                                    displayValue={formatPercentDisplay(sound.volLfoPhaseOffset ?? 0)}
+                                  />
+                                </div>
+                              )}
                             </>
                           )}
                         </div>
@@ -857,7 +859,7 @@ const UngroupIcon = () => (
                           />
                         </div>
 
-                        <div className={`sub - panel ${collapsedPanels['PAN_LFO'] ? 'collapsed' : ''}`} style={{ marginTop: '12px', border: '1px solid var(--border-color)', borderRadius: '8px', padding: '12px' }}>
+                        <div className={`sub-panel ${collapsedPanels['PAN_LFO'] ? 'collapsed' : ''}`} style={{ marginTop: '12px', border: '1px solid var(--border-color)', borderRadius: '8px', padding: '12px' }}>
                           <h3 className="panel-title" onClick={() => togglePanel('PAN_LFO')} >LFO</h3>
                           {!collapsedPanels['PAN_LFO'] && (
                             <>
@@ -874,7 +876,7 @@ const UngroupIcon = () => (
                               </div>
                               <div className="control-row" style={{ marginTop: '5px' }}>
                                 <ControlLabel help="PAN_LFO.Cycle">Cycle</ControlLabel>
-                                <RateSlider value={sound.panLfoRate || 1} onChange={v => update({ panLfoRate: v })} aria-label="Pan LFO Rate" />
+                                <RateSlider value={sound.panLfoRate || 30} onChange={v => update({ panLfoRate: v })} aria-label="Pan LFO Rate" />
                               </div>
                               <div className="control-row">
                                 <ControlLabel help="PAN_LFO.Depth">Depth</ControlLabel>
@@ -886,16 +888,18 @@ const UngroupIcon = () => (
                                   displayValue={formatPercentDisplay(sound.panLfoDepth || 0)}
                                 />
                               </div>
-                              <div className="control-row">
-                                <ControlLabel help="PAN_LFO.Phase">Phase</ControlLabel>
-                                <Slider
-                                  min="0" max="1" step="0.01"
-                                  value={sound.panLfoPhaseOffset ?? 0}
-                                  onChange={e => update({ panLfoPhaseOffset: parseFloat(e.target.value) })}
-                                  aria-label="Pan LFO Phase Offset"
-                                  displayValue={formatPercentDisplay(sound.panLfoPhaseOffset ?? 0)}
-                                />
-                              </div>
+                              {(sound.panLfoType || 'sine') !== 'random' && (
+                                <div className="control-row">
+                                  <ControlLabel help="PAN_LFO.Phase">Phase</ControlLabel>
+                                  <Slider
+                                    min="0" max="1" step="0.01"
+                                    value={sound.panLfoPhaseOffset ?? 0}
+                                    onChange={e => update({ panLfoPhaseOffset: parseFloat(e.target.value) })}
+                                    aria-label="Pan LFO Phase Offset"
+                                    displayValue={formatPercentDisplay(sound.panLfoPhaseOffset ?? 0)}
+                                  />
+                                </div>
+                              )}
                             </>
                           )}
                         </div>
@@ -917,7 +921,7 @@ const UngroupIcon = () => (
                           />
                         </div>
 
-                        <div className={`sub - panel ${collapsedPanels['FILTER_LFO'] ? 'collapsed' : ''}`} style={{ marginTop: '12px', border: '1px solid var(--border-color)', borderRadius: '8px', padding: '12px' }}>
+                        <div className={`sub-panel ${collapsedPanels['FILTER_LFO'] ? 'collapsed' : ''}`} style={{ marginTop: '12px', border: '1px solid var(--border-color)', borderRadius: '8px', padding: '12px' }}>
                           <h3 className="panel-title" onClick={() => togglePanel('FILTER_LFO')} >LFO</h3>
                           {!collapsedPanels['FILTER_LFO'] && (
                             <>
@@ -934,28 +938,30 @@ const UngroupIcon = () => (
                               </div>
                               <div className="control-row" style={{ marginTop: '5px' }}>
                                 <ControlLabel help="FILTER_LFO.Cycle">Cycle</ControlLabel>
-                                <RateSlider value={sound.autoFilterRate || 1} onChange={v => update({ autoFilterRate: v })} aria-label="Filter LFO Rate" />
+                                <RateSlider value={sound.autoFilterRate || 30} onChange={v => update({ autoFilterRate: v })} aria-label="Filter LFO Rate" />
                               </div>
                               <div className="control-row">
                                 <ControlLabel help="FILTER_LFO.Depth">Depth</ControlLabel>
                                 <Slider
-                                  min="0.01" max="1" step="0.01"
-                                  value={(sound.autoFilterOctaves || 4) / 10}
+                                  min="0" max="1" step="0.01"
+                                  value={(sound.autoFilterOctaves ?? 0) / 10}
                                   onChange={e => update({ autoFilterOctaves: Math.round(parseFloat(e.target.value) * 100) / 10 })}
                                   aria-label="Filter LFO Depth"
-                                  displayValue={formatPercentDisplay((sound.autoFilterOctaves || 4) / 10)}
+                                  displayValue={formatPercentDisplay((sound.autoFilterOctaves ?? 0) / 10)}
                                 />
                               </div>
-                              <div className="control-row">
-                                <ControlLabel help="FILTER_LFO.Phase">Phase</ControlLabel>
-                                <Slider
-                                  min="0" max="1" step="0.01"
-                                  value={sound.autoFilterPhaseOffset ?? 0}
-                                  onChange={e => update({ autoFilterPhaseOffset: parseFloat(e.target.value) })}
-                                  aria-label="Filter LFO Phase Offset"
-                                  displayValue={formatPercentDisplay(sound.autoFilterPhaseOffset ?? 0)}
-                                />
-                              </div>
+                              {(sound.autoFilterType || 'sine') !== 'random' && (
+                                <div className="control-row">
+                                  <ControlLabel help="FILTER_LFO.Phase">Phase</ControlLabel>
+                                  <Slider
+                                    min="0" max="1" step="0.01"
+                                    value={sound.autoFilterPhaseOffset ?? 0}
+                                    onChange={e => update({ autoFilterPhaseOffset: parseFloat(e.target.value) })}
+                                    aria-label="Filter LFO Phase Offset"
+                                    displayValue={formatPercentDisplay(sound.autoFilterPhaseOffset ?? 0)}
+                                  />
+                                </div>
+                              )}
                             </>
                           )}
                         </div>
@@ -1075,7 +1081,7 @@ const UngroupIcon = () => (
                           />
                         </div>
 
-                        <div className={`sub - panel ${collapsedPanels['DETUNE_LFO'] ? 'collapsed' : ''}`} style={{ marginTop: '12px', border: '1px solid var(--border-color)', borderRadius: '8px', padding: '12px' }}>
+                        <div className={`sub-panel ${collapsedPanels['DETUNE_LFO'] ? 'collapsed' : ''}`} style={{ marginTop: '12px', border: '1px solid var(--border-color)', borderRadius: '8px', padding: '12px' }}>
                           <h3 className="panel-title" onClick={() => togglePanel('DETUNE_LFO')} >LFO</h3>
                           {!collapsedPanels['DETUNE_LFO'] && (
                             <>
@@ -1104,16 +1110,18 @@ const UngroupIcon = () => (
                                   displayValue={formatPercentDisplay(sound.detuneLfoDepth ?? 0)}
                                 />
                               </div>
-                              <div className="control-row">
-                                <ControlLabel help="DETUNE_LFO.Phase">Phase</ControlLabel>
-                                <Slider
-                                  min="0" max="1" step="0.01"
-                                  value={sound.detuneLfoPhaseOffset ?? 0}
-                                  onChange={e => update({ detuneLfoPhaseOffset: parseFloat(e.target.value) })}
-                                  aria-label="Detune LFO Phase Offset"
-                                  displayValue={formatPercentDisplay(sound.detuneLfoPhaseOffset ?? 0)}
-                                />
-                              </div>
+                              {(sound.detuneLfoType || 'sine') !== 'random' && (
+                                <div className="control-row">
+                                  <ControlLabel help="DETUNE_LFO.Phase">Phase</ControlLabel>
+                                  <Slider
+                                    min="0" max="1" step="0.01"
+                                    value={sound.detuneLfoPhaseOffset ?? 0}
+                                    onChange={e => update({ detuneLfoPhaseOffset: parseFloat(e.target.value) })}
+                                    aria-label="Detune LFO Phase Offset"
+                                    displayValue={formatPercentDisplay(sound.detuneLfoPhaseOffset ?? 0)}
+                                  />
+                                </div>
+                              )}
                             </>
                           )}
                         </div>
