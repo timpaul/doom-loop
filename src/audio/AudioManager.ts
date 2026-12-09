@@ -509,6 +509,8 @@ export class TrackBus {
     }
 }
 
+const MASTER_GAIN_DB = 6;
+
 class AudioManager {
     private static instance: AudioManager;
 
@@ -526,7 +528,7 @@ class AudioManager {
     private isInitialized = false;
 
     private constructor() {
-        this.masterChannel = new Tone.Volume(-4);
+        this.masterChannel = new Tone.Volume(MASTER_GAIN_DB);
         this.masterLimiter = new Tone.Limiter(-0.3);
     }
 
@@ -1034,7 +1036,7 @@ class AudioManager {
         if (volume <= 0.01) {
             this.masterChannel.volume.rampTo(-Infinity, 0.1);
         } else {
-            const db = Tone.gainToDb(volume) - 4;
+            const db = Tone.gainToDb(volume) + MASTER_GAIN_DB;
             this.masterChannel.volume.rampTo(db, 0.1);
         }
     }
