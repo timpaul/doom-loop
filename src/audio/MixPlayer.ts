@@ -545,9 +545,7 @@ export class MixPlayer {
                         isGroupStandby = true;
                     }
                 }
-                const prob = sound.probability ?? 1.0;
-                const isProbMuted = prob < 1.0 && (prob <= 0 || Math.random() >= prob);
-                const effectiveSound = (isGroupMuted || isProbMuted) ? { ...sound, isMuted: true } : sound;
+                const effectiveSound = isGroupMuted ? { ...sound, isMuted: true } : sound;
                 audioManager.syncSoundState(effectiveSound, true, item.mixItemId, isGroupStandby);
             });
         };

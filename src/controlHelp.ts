@@ -50,7 +50,6 @@ export const CONTROL_HELP: Record<string, string> = {
 
   // Volume
   'VOLUME.Level': 'Output level of the sound.',
-  'VOLUME.Probability': 'Chance that the sound will play each time the track starts.',
 
   // LFOs
   'VOLUME_LFO.Type': LFO_HELP('volume').Type,
