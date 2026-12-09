@@ -145,7 +145,6 @@ header {
 .sound-group-panel {
     border: 1px solid var(--border-color);
     border-radius: var(--border-radius);
-    background-color: #1b1b1b;
     padding: 16px;
     display: flex;
     flex-direction: column;
@@ -224,6 +223,7 @@ header {
     .sound-group-panel .ungroup-btn {
         opacity: 0;
     }
+
     .sound-group-header:hover .ungroup-btn {
         opacity: 1;
     }

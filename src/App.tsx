@@ -1228,7 +1228,6 @@ function SoundGroupPanel({
       </div>
       {isExpanded && (
         <div className="sound-group-content">
-          {children}
           <section
             className={`panel-group group-settings-panel ${!isSettingsExpanded ? 'collapsed' : ''}`}
             draggable={false}
@@ -1288,6 +1287,7 @@ function SoundGroupPanel({
               </div>
             )}
           </section>
+          {children}
         </div>
       )}
     </div>
@@ -2043,9 +2043,17 @@ const useAudioActions = () => {
         dropTargetRef.current = target;
         setDropTarget(target);
       } else {
-        const target: DropTargetState = { kind: 'empty-group', groupId: group.id };
-        dropTargetRef.current = target;
-        setDropTarget(target);
+        const groupItem = trackItems.find(it => it.type === 'group' && it.group.id === group.id);
+        const isGroupExpanded = !collapsedGroupIds.has(group.id);
+        if (isGroupExpanded && groupItem && groupItem.type === 'group' && groupItem.sounds.length > 0 && yRatio < 0.5) {
+          const target: DropTargetState = { kind: 'group-sound-slot', groupId: group.id, soundIndexInGroup: 0, position: 'above' };
+          dropTargetRef.current = target;
+          setDropTarget(target);
+        } else {
+          const target: DropTargetState = { kind: 'empty-group', groupId: group.id };
+          dropTargetRef.current = target;
+          setDropTarget(target);
+        }
       }
     }
   };
