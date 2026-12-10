@@ -542,9 +542,14 @@ class AudioManager {
     private isInitialized = false;
     private isPlaybackActive = false;
     private lifecycleBound = false;
+    private contextStateListenerBound: AudioContext | null = null;
     private lookAheadDrainTimer: ReturnType<typeof setInterval> | null = null;
     private autoResumeTimer: ReturnType<typeof setTimeout> | null = null;
+    private frozenCheckTimer: ReturnType<typeof setTimeout> | null = null;
+    private isResettingContext = false;
+    private lastContextResetAt = 0;
     private highWaterNow = 0;
+    private currentMasterVolume = 1;
 
     private constructor() {
         this.masterChannel = new Tone.Volume(MASTER_GAIN_DB);
@@ -571,7 +576,27 @@ class AudioManager {
         }
     }
 
+    private bindContextStateListener() {
+        try {
+            const rawCtx = Tone.context.rawContext as AudioContext;
+            if (!rawCtx || this.contextStateListenerBound === rawCtx) return;
+            this.contextStateListenerBound = rawCtx;
+            rawCtx.addEventListener('statechange', () => {
+                if (!this.isPlaybackActive || this.isResettingContext) return;
+                // Ignore stale listeners from a previously closed context
+                if (Tone.context.rawContext !== rawCtx) return;
+                const state = rawCtx.state as string;
+                if (state === 'suspended' || state === 'interrupted') {
+                    this.scheduleAutoResume(300);
+                }
+            });
+        } catch {
+            // Ignore if rawContext doesn't support addEventListener
+        }
+    }
+
     private bindLifecycleListeners() {
+        this.bindContextStateListener();
         if (this.lifecycleBound || typeof document === 'undefined') return;
         this.lifecycleBound = true;
 
@@ -585,27 +610,121 @@ class AudioManager {
             } else {
                 this.exitBackgroundScheduling();
                 this.attemptAutoResume();
+                this.scheduleFrozenContextCheck();
             }
         });
-
-        try {
-            const rawCtx = Tone.context.rawContext as AudioContext;
-            rawCtx.addEventListener('statechange', () => {
-                if (!this.isPlaybackActive) return;
-                const state = rawCtx.state as string;
-                if (state === 'suspended' || state === 'interrupted') {
-                    this.scheduleAutoResume(300);
-                }
-            });
-        } catch {
-            // Ignore if rawContext doesn't support addEventListener
-        }
     }
 
     private clearLookAheadDrain() {
         if (this.lookAheadDrainTimer !== null) {
             clearInterval(this.lookAheadDrainTimer);
             this.lookAheadDrainTimer = null;
+        }
+    }
+
+    private clearFrozenCheck() {
+        if (this.frozenCheckTimer !== null) {
+            clearTimeout(this.frozenCheckTimer);
+            this.frozenCheckTimer = null;
+        }
+    }
+
+    /**
+     * Detects the iOS WebKit "zombie AudioContext" bug where state reports "running"
+     * (or refuses to leave "interrupted"/"suspended") after returning from background,
+     * yet currentTime is completely frozen and no audio reaches the speakers.
+     */
+    private scheduleFrozenContextCheck() {
+        this.clearFrozenCheck();
+        if (!this.isPlaybackActive || this.isResettingContext) return;
+        if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+
+        const startClock = Tone.immediate();
+        this.frozenCheckTimer = setTimeout(() => {
+            this.frozenCheckTimer = null;
+            if (!this.isPlaybackActive || this.isResettingContext) return;
+            if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+
+            const endClock = Tone.immediate();
+            const rawState = Tone.context.state as string;
+            if (endClock <= startClock + 0.001 || rawState !== 'running') {
+                void this.resetAudioContext();
+            }
+        }, 400);
+    }
+
+    private async resumeWithTimeout(timeoutMs = 1200): Promise<boolean> {
+        const rawState = Tone.context.state as string;
+        if (rawState === 'running') return true;
+        if (rawState === 'closed') return false;
+
+        try {
+            const result = await Promise.race([
+                Tone.start().then(() => (Tone.context.state as string) === 'running'),
+                new Promise<boolean>(resolve => setTimeout(() => resolve(false), timeoutMs))
+            ]);
+            return result;
+        } catch {
+            return false;
+        }
+    }
+
+    /**
+     * Tears down a wedged/zombie AudioContext and builds a fresh Tone.Context in place,
+     * then notifies AppContext to re-sync active playback so the user doesn't need to
+     * reload the page or restart the Home Screen app.
+     */
+    public async resetAudioContext(): Promise<void> {
+        if (this.isResettingContext) return;
+        const nowMs = Date.now();
+        if (nowMs - this.lastContextResetAt < 4000) return;
+
+        this.isResettingContext = true;
+        this.lastContextResetAt = nowMs;
+        this.clearFrozenCheck();
+        this.clearLookAheadDrain();
+
+        try {
+            this.clearAll();
+            try { this.masterChannel.dispose(); } catch { /* ignore */ }
+            try { this.masterLimiter.dispose(); } catch { /* ignore */ }
+
+            const oldCtx = Tone.context;
+            try {
+                if ((oldCtx.state as string) !== 'closed') {
+                    await Promise.race([
+                        oldCtx.dispose(),
+                        new Promise(resolve => setTimeout(resolve, 300))
+                    ]);
+                }
+            } catch { /* ignore */ }
+
+            AudioEngine.resetSharedReverb();
+            this.setAudioSessionType('playback');
+
+            const newCtx = new Tone.Context({
+                lookAhead: FOREGROUND_LOOKAHEAD,
+                updateInterval: FOREGROUND_UPDATE_INTERVAL
+            });
+            Tone.setContext(newCtx);
+
+            this.masterChannel = new Tone.Volume(MASTER_GAIN_DB);
+            this.masterLimiter = new Tone.Limiter(-0.3);
+            this.masterChannel.chain(this.masterLimiter, Tone.Destination);
+            this.setMasterVolume(this.currentMasterVolume);
+
+            this.isInitialized = true;
+            this.contextStateListenerBound = null;
+            this.bindContextStateListener();
+
+            await this.resumeWithTimeout(1200);
+            AudioEngine.warmSharedReverb();
+
+            if (typeof window !== 'undefined') {
+                window.dispatchEvent(new CustomEvent('audio-context-reset'));
+            }
+        } finally {
+            this.isResettingContext = false;
         }
     }
 
@@ -665,7 +784,7 @@ class AudioManager {
     }
 
     private attemptAutoResume() {
-        if (!this.isPlaybackActive) return;
+        if (!this.isPlaybackActive || this.isResettingContext) return;
         const rawState = Tone.context.state as string;
         if (rawState !== 'running' && rawState !== 'closed') {
             this.setAudioSessionType('playback');
@@ -682,8 +801,11 @@ class AudioManager {
             this.bindLifecycleListeners();
             if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
                 this.enterBackgroundScheduling();
+            } else {
+                this.scheduleFrozenContextCheck();
             }
         } else {
+            this.clearFrozenCheck();
             if (this.autoResumeTimer !== null) {
                 clearTimeout(this.autoResumeTimer);
                 this.autoResumeTimer = null;
@@ -696,8 +818,19 @@ class AudioManager {
     public async initialize() {
         // Set playback audio session synchronously inside the user gesture for iOS
         this.setAudioSessionType('playback');
-        if (this.isInitialized) return;
-        await Tone.start();
+        if (this.isInitialized) {
+            // Always resume inside the user gesture in case iOS suspended/interrupted the context
+            const resumed = await this.resumeWithTimeout(1200);
+            if (!resumed && (Tone.context.state as string) !== 'running') {
+                await this.resetAudioContext();
+            }
+            return;
+        }
+        const started = await this.resumeWithTimeout(1500);
+        if (!started && (Tone.context.state as string) !== 'running') {
+            await this.resetAudioContext();
+            return;
+        }
         this.masterChannel.chain(this.masterLimiter, Tone.Destination);
         this.isInitialized = true;
         this.bindLifecycleListeners();
@@ -707,7 +840,7 @@ class AudioManager {
     public async resumeContext() {
         this.setAudioSessionType('playback');
         if ((Tone.context.state as string) !== 'running') {
-            await Tone.start();
+            await this.resumeWithTimeout(1200);
         }
     }
 
@@ -1191,6 +1324,7 @@ class AudioManager {
     }
 
     public setMasterVolume(volume: number) {
+        this.currentMasterVolume = volume;
         if (volume <= 0.01) {
             this.masterChannel.volume.rampTo(-Infinity, 0.1);
         } else {

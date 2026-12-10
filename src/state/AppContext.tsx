@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useReducer, useEffect, useRef } from 'react';
+import React, { createContext, useContext, useReducer, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { DEFAULT_SOUND, migrateSound, getTrackItems, flattenTrackItems, getTrackGranulatorParams } from '../types';
 import type { SoundState, TrackState, SoundGroupState, TrackItem, GroupPlayMode } from '../types';
@@ -1027,6 +1027,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     const prevPlaybackModeRef = useRef(state.playbackMode);
     const prevIsPlayingRef = useRef(state.isPlaying);
     const hasPlayedRef = useRef(false);
+    const [audioRecoveryCount, setAudioRecoveryCount] = useState(0);
 
     // LocalStorage Syncing
     useEffect(() => { localStorage.setItem('noisemaker_listMode', state.listMode); }, [state.listMode]);
@@ -1055,11 +1056,23 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
             }
         };
         const handleMixEnded = () => dispatch({ type: 'STOP_PLAYBACK' });
+        const handleAudioContextReset = () => {
+            if (!stateRef.current.isPlaying) return;
+            if (stateRef.current.playbackMode === 'mix') {
+                mixPlayer.pause();
+                prevIsPlayingRef.current = false;
+            } else {
+                prevTrackIdRef.current = '';
+            }
+            setAudioRecoveryCount(c => c + 1);
+        };
         window.addEventListener('mix-repeat', handleMixRepeat);
         window.addEventListener('mix-ended', handleMixEnded);
+        window.addEventListener('audio-context-reset', handleAudioContextReset);
         return () => {
             window.removeEventListener('mix-repeat', handleMixRepeat);
             window.removeEventListener('mix-ended', handleMixEnded);
+            window.removeEventListener('audio-context-reset', handleAudioContextReset);
         };
     }, []);
 
@@ -1348,7 +1361,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
             mixPlayer.pause();
             prevIsPlayingRef.current = false;
         }
-    }, [state.isPlaying, state.playbackMode, state.currentTrackId, state.currentMixId, state.sounds, state.soundGroups, state.activeGroupSoundIds, state.activeTrackGroupId, state.savedTracks, state.savedMixes, state.communityTracks, state.communityMixes]);
+    }, [state.isPlaying, state.playbackMode, state.currentTrackId, state.currentMixId, state.sounds, state.soundGroups, state.activeGroupSoundIds, state.activeTrackGroupId, state.savedTracks, state.savedMixes, state.communityTracks, state.communityMixes, audioRecoveryCount]);
 
     return (
         <AppContext.Provider value={{ state, dispatch }}>

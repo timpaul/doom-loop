@@ -1680,12 +1680,13 @@ function SoundGroupPanel({
                           <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flex: 1, minWidth: 0 }}>
                             <button
                               className={`track-play-btn ${isTrackPlaying ? 'active' : ''}`}
-                              onClick={(e) => {
+                              onClick={async (e) => {
                                 e.stopPropagation();
                                 if (isTrackPlaying || (isMixLoaded && mixPlayer.isTrackPaused(item.id))) {
                                   // Playing -> pause; paused -> resume from where it was paused
                                   togglePlay();
                                 } else {
+                                  await audioManager.initialize();
                                   mixPlayer.pendingSeekItemId = item.id;
                                   if (!isMixLoaded) mixPlayer.stop(); // outside track playing: start fresh
                                   if (!state.isPlaying || !isMixLoaded) {
@@ -3180,12 +3181,13 @@ const useAudioActions = () => {
                               <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flex: 1, minWidth: 0 }}>
                                 <button
                                   className={`track-play-btn ${isTrackPlaying ? 'active' : ''}`}
-                                  onClick={(e) => {
+                                  onClick={async (e) => {
                                     e.stopPropagation();
                                     if (isTrackPlaying || (isMixLoaded && mixPlayer.isTrackPaused(item.id))) {
                                       // Playing -> pause; paused -> resume from where it was paused
                                       togglePlay();
                                     } else {
+                                      await audioManager.initialize();
                                       mixPlayer.pendingSeekItemId = item.id;
                                       if (!isMixLoaded) mixPlayer.stop(); // outside track playing: start fresh
                                       if (!state.isPlaying || !isMixLoaded) {

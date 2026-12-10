@@ -307,6 +307,11 @@ export class AudioEngine {
     public static sharedReverbBuffer: AudioBuffer | null = null;
     private static sharedReverbPromise: Promise<AudioBuffer | null> | null = null;
 
+    public static resetSharedReverb() {
+        AudioEngine.sharedReverbBuffer = null;
+        AudioEngine.sharedReverbPromise = null;
+    }
+
     public static async warmSharedReverb(): Promise<AudioBuffer | null> {
         if (AudioEngine.sharedReverbBuffer) return AudioEngine.sharedReverbBuffer;
         if (!AudioEngine.sharedReverbPromise) {
