@@ -980,13 +980,16 @@ const appReducer = (state: AppState, action: Action): AppState => {
     // AUTO-SAVE LOGIC
     if (newState.currentTrackId && (action.type === 'UPDATE_SOUND' || action.type === 'ADD_SOUND' || action.type === 'DELETE_SOUND' || action.type === 'DUPLICATE_SOUND' || action.type === 'REORDER_SOUNDS' || action.type === 'GROUP_SOUNDS' || action.type === 'UNGROUP_SOUNDS' || action.type === 'TOGGLE_MUTE_SOUND_GROUP' || action.type === 'UPDATE_SOUND_GROUP' || action.type === 'MOVE_SOUND_TO_GROUP' || action.type === 'MOVE_SOUND_TO_TOP_LEVEL' || action.type === 'REORDER_TOP_LEVEL_GROUP' || action.type === 'SET_TRACK_NAME' || action.type === 'CREATE_TRACK' || action.type === 'LOAD_TRACK' || action.type === 'LOAD_AND_PLAY_TRACK' || action.type === 'DUPLICATE_TRACK')) {
         const existingIdx = newState.savedTracks.findIndex(s => s.id === newState.currentTrackId);
-        const updatedTracks = [...newState.savedTracks];
+        const isUnsavedCommunityTrack = existingIdx < 0 && newState.communityTracks.some(ct => ct.id === newState.currentTrackId);
         if (existingIdx >= 0) {
+            const updatedTracks = [...newState.savedTracks];
             updatedTracks[existingIdx] = { ...updatedTracks[existingIdx], id: newState.currentTrackId, name: newState.currentTrackName, sounds: newState.sounds, soundGroups: newState.soundGroups };
-        } else {
+            newState.savedTracks = updatedTracks;
+        } else if (!isUnsavedCommunityTrack) {
+            const updatedTracks = [...newState.savedTracks];
             updatedTracks.push({ id: newState.currentTrackId, name: newState.currentTrackName, sounds: newState.sounds, soundGroups: newState.soundGroups });
+            newState.savedTracks = updatedTracks;
         }
-        newState.savedTracks = updatedTracks;
     }
 
     // Update activeGroupSoundIds and activeTrackGroupId

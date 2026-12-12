@@ -2976,15 +2976,39 @@ function SectionTabs({ activeTab }: { activeTab: 'library' | 'community' }) {
 
 
 
-                  function CommunityListScreen() {
+                  function CommunityListScreen({listMode}: {listMode: 'tracks' | 'mixes' }) {
   const {state, dispatch} = useAppState();
                   const navigate = useNavigate();
-                  const [isSubmitMixOpen, setIsSubmitMixOpen] = useState(false);
-                  const [selectedMixToSubmit, setSelectedMixToSubmit] = useState<string | null>(null);
+                  const [isSubmitOpen, setIsSubmitOpen] = useState(false);
+                  const [selectedItemToSubmit, setSelectedItemToSubmit] = useState<string | null>(null);
+
+  const handleSubmitTrack = () => {
+    if (!selectedItemToSubmit) return;
+    const track = state.savedTracks.find(t => t.id === selectedItemToSubmit);
+                  if (!track) return;
+
+                  const {id, name, author, notes, ...rest } = track;
+                  const ordered = {id, name, author: author || '', notes: notes || '', ...rest };
+                  const jsonStr = JSON.stringify(ordered, null, 2);
+
+                  navigator.clipboard.writeText(jsonStr)
+      .then(() => {
+                    dispatch({ type: 'SET_TOAST', payload: "Track copied to clipboard! Please paste into the issue body." });
+      })
+      .catch(err => console.error("Clipboard failed", err));
+
+                  const title = encodeURIComponent(`Track Submission: ${track.name}`);
+                  const body = encodeURIComponent(`Please review my track submission!\n\n*(Your track JSON has been copied to your clipboard. Please paste it below!)*\n\n\`\`\`json\n[ PASTE JSON HERE ]\n\`\`\``);
+                  const issueUrl = `https://github.com/timpaul/doom-loop/issues/new?title=${title}&body=${body}`;
+                  window.open(issueUrl, '_blank');
+
+                  setIsSubmitOpen(false);
+                  setSelectedItemToSubmit(null);
+  };
 
   const handleSubmitMix = () => {
-    if (!selectedMixToSubmit) return;
-    const mix = state.savedMixes.find(m => m.id === selectedMixToSubmit);
+    if (!selectedItemToSubmit) return;
+    const mix = state.savedMixes.find(m => m.id === selectedItemToSubmit);
                   if (!mix) return;
 
     const trackIdsInMix = new Set(mix.items.map(item => item.trackId));
@@ -3003,8 +3027,20 @@ function SectionTabs({ activeTab }: { activeTab: 'library' | 'community' }) {
                   const issueUrl = `https://github.com/timpaul/doom-loop/issues/new?title=${title}&body=${body}`;
                   window.open(issueUrl, '_blank');
 
-                  setIsSubmitMixOpen(false);
-                  setSelectedMixToSubmit(null);
+                  setIsSubmitOpen(false);
+                  setSelectedItemToSubmit(null);
+  };
+
+  const handleTrackListTogglePlay = async (e: React.MouseEvent, track: TrackState) => {
+                    e.stopPropagation();
+                  await audioManager.initialize();
+
+                  const isTrackPlaying = state.isPlaying && state.playbackMode === 'track' && state.currentTrackId === track.id;
+                  if (isTrackPlaying) {
+                    dispatch({ type: 'TOGGLE_PLAY' });
+    } else {
+                    dispatch({ type: 'LOAD_AND_PLAY_TRACK', payload: track });
+    }
   };
 
   const handleMixListTogglePlay = async (e: React.MouseEvent, mix: MixState) => {
@@ -3019,78 +3055,141 @@ function SectionTabs({ activeTab }: { activeTab: 'library' | 'community' }) {
     }
   };
 
+                  const submittableItems = listMode === 'tracks' ? state.savedTracks : state.savedMixes;
+
                   return (
                   <div className="app-container load-screen">
                     <img src={`${import.meta.env.BASE_URL}doom-logo.png`} alt="Doom Loop Logo" className="doom-logo-img" />
                     <SectionTabs activeTab="community" />
 
+                    <div className="segmented-control">
+                      <button
+                        className={`segment-btn ${listMode === 'tracks' ? 'active' : ''}`}
+                        onClick={() => navigate('/community/tracks')}
+                      >
+                        Tracks
+                      </button>
+                      <button
+                        className={`segment-btn ${listMode === 'mixes' ? 'active' : ''}`}
+                        onClick={() => navigate('/community/mixes')}
+                      >
+                        Mixes
+                      </button>
+                    </div>
+
                     <div className="quick-create-panel">
                       <span className="quick-create-count">
-                        {state.communityMixes.length} {state.communityMixes.length === 1 ? 'mix' : 'mixes'}
+                        {listMode === 'tracks'
+                          ? `${state.communityTracks.length} ${state.communityTracks.length === 1 ? 'track' : 'tracks'}`
+                          : `${state.communityMixes.length} ${state.communityMixes.length === 1 ? 'mix' : 'mixes'}`
+                        }
                       </span>
                       <button
                         className="quick-create-btn"
                         onClick={() => {
-                          setSelectedMixToSubmit(null);
-                          setIsSubmitMixOpen(true);
+                          setSelectedItemToSubmit(null);
+                          setIsSubmitOpen(true);
                         }}
                       >
-                        Submit mix
+                        {listMode === 'tracks' ? 'Submit track' : 'Submit mix'}
                       </button>
                     </div>
 
                     <main className="main-content">
-                      <div className="track-list">
-                        {state.communityMixes.length === 0 ? (
-                          <p className="empty-state">No community mixes yet.</p>
-                        ) : (
-                          state.communityMixes.map(mix => {
-                            const isMixPlaying = state.isPlaying && state.playbackMode === 'mix' && state.currentMixId === mix.id;
+                      {listMode === 'tracks' ? (
+                        <div className="track-list">
+                          {state.communityTracks.length === 0 ? (
+                            <p className="empty-state">No community tracks yet.</p>
+                          ) : (
+                            state.communityTracks.map(track => {
+                              const isTrackPlaying = state.isPlaying && state.playbackMode === 'track' && state.currentTrackId === track.id;
 
-                            return (
-                              <div key={mix.id} className="track-list-item" onClick={() => navigate(`/community/mixes/${mix.id}`)}>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flex: 1, minWidth: 0 }}>
-                                  <button
-                                    className={`track-play-btn ${isMixPlaying ? 'active' : ''}`}
-                                    onClick={(e) => handleMixListTogglePlay(e, mix)}
-                                    aria-label={isMixPlaying ? "Pause Mix" : "Play Mix"}
-                                  >
-                                    <div className="track-play-icon-circle">
-                                      {isMixPlaying ? <PauseIcon /> : <PlayIcon />}
+                              return (
+                                <div key={track.id} className="track-list-item" onClick={(e) => handleTrackListTogglePlay(e, track)}>
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flex: 1, minWidth: 0 }}>
+                                    <button
+                                      className={`track-play-btn ${isTrackPlaying ? 'active' : ''}`}
+                                      onClick={(e) => handleTrackListTogglePlay(e, track)}
+                                      aria-label={isTrackPlaying ? "Pause Track" : "Play Track"}
+                                    >
+                                      <div className="track-play-icon-circle">
+                                        {isTrackPlaying ? <PauseIcon /> : <PlayIcon />}
+                                      </div>
+                                    </button>
+                                    <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+                                      <span className="track-item-name" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{track.name}</span>
+                                      {track.author && (
+                                        <span style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', opacity: 0.8, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                          by {track.author}
+                                        </span>
+                                      )}
                                     </div>
-                                  </button>
-                                  <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-                                    <span className="track-item-name" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{mix.name}</span>
-                                    {mix.items.length > 0 && (
-                                      <span style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', opacity: 0.8, fontVariantNumeric: 'tabular-nums' }}>
-                                        {mix.items.length} track{mix.items.length !== 1 ? 's' : ''} &middot; {formatLengthFullWords(mix.lengthMinutes + (mix.items.length > 1 ? (mix.items.length - 1) * mix.crossFadeMinutes : 0))}
-                                      </span>
-                                    )}
+                                  </div>
+                                  <div className="track-list-item-actions">
+                                    <button className="add-library-btn" onClick={(e) => { e.stopPropagation(); dispatch({ type: 'ADD_COMMUNITY_TRACK', payload: track.id }); }}>
+                                      Add to library
+                                    </button>
                                   </div>
                                 </div>
-                                <div className="track-list-item-actions">
-                                  <button className="add-library-btn" onClick={(e) => { e.stopPropagation(); dispatch({ type: 'ADD_COMMUNITY_MIX', payload: mix.id }); }}>
-                                    Add to library
-                                  </button>
+                              );
+                            })
+                          )}
+                        </div>
+                      ) : (
+                        <div className="track-list">
+                          {state.communityMixes.length === 0 ? (
+                            <p className="empty-state">No community mixes yet.</p>
+                          ) : (
+                            state.communityMixes.map(mix => {
+                              const isMixPlaying = state.isPlaying && state.playbackMode === 'mix' && state.currentMixId === mix.id;
+
+                              return (
+                                <div key={mix.id} className="track-list-item" onClick={() => navigate(`/community/mixes/${mix.id}`)}>
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flex: 1, minWidth: 0 }}>
+                                    <button
+                                      className={`track-play-btn ${isMixPlaying ? 'active' : ''}`}
+                                      onClick={(e) => handleMixListTogglePlay(e, mix)}
+                                      aria-label={isMixPlaying ? "Pause Mix" : "Play Mix"}
+                                    >
+                                      <div className="track-play-icon-circle">
+                                        {isMixPlaying ? <PauseIcon /> : <PlayIcon />}
+                                      </div>
+                                    </button>
+                                    <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+                                      <span className="track-item-name" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{mix.name}</span>
+                                      {mix.items.length > 0 && (
+                                        <span style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', opacity: 0.8, fontVariantNumeric: 'tabular-nums' }}>
+                                          {mix.items.length} track{mix.items.length !== 1 ? 's' : ''} &middot; {formatLengthFullWords(mix.lengthMinutes + (mix.items.length > 1 ? (mix.items.length - 1) * mix.crossFadeMinutes : 0))}
+                                        </span>
+                                      )}
+                                    </div>
+                                  </div>
+                                  <div className="track-list-item-actions">
+                                    <button className="add-library-btn" onClick={(e) => { e.stopPropagation(); dispatch({ type: 'ADD_COMMUNITY_MIX', payload: mix.id }); }}>
+                                      Add to library
+                                    </button>
+                                  </div>
+                                  <PlaybackProgressBar visible={isMixPlaying} />
                                 </div>
-                                <PlaybackProgressBar visible={isMixPlaying} />
-                              </div>
-                            );
-                          })
-                        )}
-                      </div>
+                              );
+                            })
+                          )}
+                        </div>
+                      )}
                       <div className="create-track-container" style={{ marginTop: '20px' }}>
                         <button className="import-track-link" onClick={() => navigate(state.listMode === 'mixes' ? '/mixes' : '/tracks')}>Back to my library</button>
                       </div>
                     </main>
 
-                    {isSubmitMixOpen && (
+                    {isSubmitOpen && (
                       <div className="modal-overlay">
                         <div className="modal-track-list">
                           <div className="modal-header">
                             <div style={{ width: '40px' }} />
-                            <h2 className="modal-title">Select mix to submit via GitHub</h2>
-                            <button className="modal-close-btn" onClick={() => setIsSubmitMixOpen(false)} aria-label="Close modal">
+                            <h2 className="modal-title">
+                              {listMode === 'tracks' ? 'Select track to submit via GitHub' : 'Select mix to submit via GitHub'}
+                            </h2>
+                            <button className="modal-close-btn" onClick={() => setIsSubmitOpen(false)} aria-label="Close modal">
                               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round">
                                 <line x1="18" y1="6" x2="6" y2="18"></line>
                                 <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -3098,19 +3197,21 @@ function SectionTabs({ activeTab }: { activeTab: 'library' | 'community' }) {
                             </button>
                           </div>
 
-                          {state.savedMixes.length === 0 ? (
-                            <p className="empty-state" style={{ padding: '20px', color: '#888' }}>No saved mixes to submit.</p>
+                          {submittableItems.length === 0 ? (
+                            <p className="empty-state" style={{ padding: '20px', color: '#888' }}>
+                              {listMode === 'tracks' ? 'No saved tracks to submit.' : 'No saved mixes to submit.'}
+                            </p>
                           ) : (
-                            state.savedMixes.map(m => {
-                              const isSelected = selectedMixToSubmit === m.id;
+                            submittableItems.map(item => {
+                              const isSelected = selectedItemToSubmit === item.id;
                               return (
                                 <div
-                                  key={m.id}
+                                  key={item.id}
                                   className={`modal-track-item ${isSelected ? 'selected' : ''}`}
-                                  onClick={() => setSelectedMixToSubmit(isSelected ? null : m.id)}
+                                  onClick={() => setSelectedItemToSubmit(isSelected ? null : item.id)}
                                 >
                                   <div className="custom-checkbox" />
-                                  <span style={{ fontSize: '1.1rem' }}>{m.name}</span>
+                                  <span style={{ fontSize: '1.1rem' }}>{item.name}</span>
                                 </div>
                               );
                             })
@@ -3119,9 +3220,9 @@ function SectionTabs({ activeTab }: { activeTab: 'library' | 'community' }) {
                           <div className="modal-actions">
                             <button
                               className="create-track-btn"
-                              onClick={handleSubmitMix}
-                              disabled={!selectedMixToSubmit}
-                              style={{ opacity: !selectedMixToSubmit ? 0.5 : 1 }}
+                              onClick={listMode === 'tracks' ? handleSubmitTrack : handleSubmitMix}
+                              disabled={!selectedItemToSubmit}
+                              style={{ opacity: !selectedItemToSubmit ? 0.5 : 1 }}
                             >
                               Create submission request
                             </button>
@@ -3351,7 +3452,8 @@ function SectionTabs({ activeTab }: { activeTab: 'library' | 'community' }) {
                       <Route path="/mixes/:id" element={<MixDetailScreen />} />
 
                       <Route path="/community" element={<Navigate to="/community/mixes" replace />} />
-                      <Route path="/community/mixes" element={<CommunityListScreen />} />
+                      <Route path="/community/tracks" element={<CommunityListScreen listMode="tracks" />} />
+                      <Route path="/community/mixes" element={<CommunityListScreen listMode="mixes" />} />
                       <Route path="/community/mixes/:id" element={<CommunityMixDetailScreen />} />
 
                       <Route path="/about" element={<AboutScreen />} />
