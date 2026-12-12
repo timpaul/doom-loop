@@ -794,7 +794,7 @@ input[type="range"]:focus-visible::-webkit-slider-thumb {
 /* Doom Logo */
 .doom-logo-img {
     display: block;
-    margin: 100px auto 0;
+    margin: 60px auto 0;
     max-width: 100%;
     width: 280px;
     height: auto;

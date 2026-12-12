@@ -3103,6 +3103,7 @@ function SectionTabs({ activeTab }: { activeTab: 'library' | 'community' }) {
                           ) : (
                             state.communityTracks.map(track => {
                               const isTrackPlaying = state.isPlaying && state.playbackMode === 'track' && state.currentTrackId === track.id;
+                              const isInLibrary = state.savedTracks.some(t => t.id === track.id);
 
                               return (
                                 <div key={track.id} className="track-list-item" onClick={(e) => handleTrackListTogglePlay(e, track)}>
@@ -3126,9 +3127,15 @@ function SectionTabs({ activeTab }: { activeTab: 'library' | 'community' }) {
                                     </div>
                                   </div>
                                   <div className="track-list-item-actions">
-                                    <button className="add-library-btn" onClick={(e) => { e.stopPropagation(); dispatch({ type: 'ADD_COMMUNITY_TRACK', payload: track.id }); }}>
-                                      Add to library
-                                    </button>
+                                    {isInLibrary ? (
+                                      <button className="add-library-btn" onClick={(e) => { e.stopPropagation(); navigate(`/tracks/${track.id}`); }}>
+                                        Edit in library
+                                      </button>
+                                    ) : (
+                                      <button className="add-library-btn" onClick={(e) => { e.stopPropagation(); dispatch({ type: 'ADD_COMMUNITY_TRACK', payload: track.id }); }}>
+                                        Add to library
+                                      </button>
+                                    )}
                                   </div>
                                 </div>
                               );
@@ -3142,6 +3149,7 @@ function SectionTabs({ activeTab }: { activeTab: 'library' | 'community' }) {
                           ) : (
                             state.communityMixes.map(mix => {
                               const isMixPlaying = state.isPlaying && state.playbackMode === 'mix' && state.currentMixId === mix.id;
+                              const isInLibrary = state.savedMixes.some(m => m.id === mix.id);
 
                               return (
                                 <div key={mix.id} className="track-list-item" onClick={() => navigate(`/community/mixes/${mix.id}`)}>
@@ -3165,9 +3173,15 @@ function SectionTabs({ activeTab }: { activeTab: 'library' | 'community' }) {
                                     </div>
                                   </div>
                                   <div className="track-list-item-actions">
-                                    <button className="add-library-btn" onClick={(e) => { e.stopPropagation(); dispatch({ type: 'ADD_COMMUNITY_MIX', payload: mix.id }); }}>
-                                      Add to library
-                                    </button>
+                                    {isInLibrary ? (
+                                      <button className="add-library-btn" onClick={(e) => { e.stopPropagation(); navigate(`/mixes/${mix.id}`); }}>
+                                        Edit in library
+                                      </button>
+                                    ) : (
+                                      <button className="add-library-btn" onClick={(e) => { e.stopPropagation(); dispatch({ type: 'ADD_COMMUNITY_MIX', payload: mix.id }); }}>
+                                        Add to library
+                                      </button>
+                                    )}
                                   </div>
                                   <PlaybackProgressBar visible={isMixPlaying} />
                                 </div>
@@ -3299,9 +3313,15 @@ function SectionTabs({ activeTab }: { activeTab: 'library' | 'community' }) {
                         {mix.items.length} track{mix.items.length !== 1 ? 's' : ''}
                         {mix.items.length > 0 && ` · ${formatLengthFullWords(mix.lengthMinutes + (mix.items.length > 1 ? (mix.items.length - 1) * mix.crossFadeMinutes : 0))}`}
                       </div>
-                      <button className="quick-create-btn" style={{ marginTop: '12px' }} onClick={(e) => { e.stopPropagation(); dispatch({ type: 'ADD_COMMUNITY_MIX', payload: mix.id }); }}>
-                        Add mix to library
-                      </button>
+                      {state.savedMixes.some(m => m.id === mix.id) ? (
+                        <button className="quick-create-btn" style={{ marginTop: '12px' }} onClick={(e) => { e.stopPropagation(); navigate(`/mixes/${mix.id}`); }}>
+                          Edit in library
+                        </button>
+                      ) : (
+                        <button className="quick-create-btn" style={{ marginTop: '12px' }} onClick={(e) => { e.stopPropagation(); dispatch({ type: 'ADD_COMMUNITY_MIX', payload: mix.id }); }}>
+                          Add mix to library
+                        </button>
+                      )}
                     </header>
 
                     <main className="main-content">
