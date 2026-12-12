@@ -2625,6 +2625,32 @@ const useAudioActions = () => {
               );
 }
 
+function SectionTabs({ activeTab }: { activeTab: 'library' | 'community' }) {
+  const { state } = useAppState();
+  const navigate = useNavigate();
+
+  return (
+    <nav className="section-tabs" role="tablist" aria-label="Primary sections">
+      <button
+        role="tab"
+        aria-selected={activeTab === 'library'}
+        className={`section-tab ${activeTab === 'library' ? 'active' : ''}`}
+        onClick={() => navigate(state.listMode === 'mixes' ? '/mixes' : '/tracks')}
+      >
+        Library
+      </button>
+      <button
+        role="tab"
+        aria-selected={activeTab === 'community'}
+        className={`section-tab ${activeTab === 'community' ? 'active' : ''}`}
+        onClick={() => navigate('/community/mixes')}
+      >
+        Community
+      </button>
+    </nav>
+  );
+}
+
               function ListScreen({listMode}: {listMode: 'tracks' | 'mixes' }) {
   const {state, dispatch} = useAppState();
               const navigate = useNavigate();
@@ -2723,10 +2749,42 @@ const useAudioActions = () => {
                   downloadAnchorNode.remove();
   };
 
+  const isLibraryEmpty = state.savedTracks.length === 0 && state.savedMixes.length === 0;
+
                   return (
                   <div className="app-container load-screen">
                     <img src={`${import.meta.env.BASE_URL}doom-logo.png`} alt="Doom Loop Logo" className="doom-logo-img" />
-                    <button className="alpha-sticker" onClick={() => navigate('/about')}>alpha</button>
+                    <SectionTabs activeTab="library" />
+
+                    {isLibraryEmpty ? (
+                      <main className="main-content">
+                        <section className="welcome-panel">
+                          <h1 className="welcome-title">Welcome to Doom Loop</h1>
+                          <p className="welcome-subtitle">
+                            Build evolving ambient tracks from scratch, or explore mixes crafted by the community.
+                          </p>
+                          <div className="welcome-actions">
+                            <button className="create-track-btn" onClick={handleCreateNewTrack}>
+                              Create new track
+                            </button>
+                            <button className="welcome-secondary-btn" onClick={() => navigate('/community/mixes')}>
+                              Browse community mixes
+                            </button>
+                          </div>
+                          <button className="import-track-link welcome-import-link" onClick={handleImportClick}>
+                            Or import an existing track or mix
+                          </button>
+                          <input
+                            type="file"
+                            accept=".json"
+                            style={{ display: 'none' }}
+                            ref={fileInputRef}
+                            onChange={handleFileChange}
+                          />
+                        </section>
+                      </main>
+                    ) : (
+                      <>
                     <div className="segmented-control">
                       <button
                         className={`segment-btn ${listMode === 'tracks' ? 'active' : ''}`}
@@ -2910,6 +2968,8 @@ const useAudioActions = () => {
                         </>
                       )}
                     </main>
+                      </>
+                    )}
                   </div>
                   );
 }
@@ -2947,12 +3007,6 @@ const useAudioActions = () => {
                   setSelectedMixToSubmit(null);
   };
 
-  useEffect(() => {
-    if (state.listMode !== 'mixes') {
-                    dispatch({ type: 'SET_LIST_MODE', payload: 'mixes' });
-    }
-  }, [state.listMode, dispatch]);
-
   const handleMixListTogglePlay = async (e: React.MouseEvent, mix: MixState) => {
                     e.stopPropagation();
                   await audioManager.initialize();
@@ -2966,13 +3020,13 @@ const useAudioActions = () => {
   };
 
                   return (
-                  <div className="app-container load-screen community-mode">
-                    <img src={`${import.meta.env.BASE_URL}doom-logo-community.png`} alt="Doom Loop Logo" className="doom-logo-img community-logo" />
-                    <span className="community-pill">community mixes</span>
+                  <div className="app-container load-screen">
+                    <img src={`${import.meta.env.BASE_URL}doom-logo.png`} alt="Doom Loop Logo" className="doom-logo-img" />
+                    <SectionTabs activeTab="community" />
 
-                    <div className="quick-create-panel community-quick-panel">
-                      <span className="quick-create-count" style={{ color: '#000', fontWeight: 500 }}>
-                        {state.communityMixes.length} mixes
+                    <div className="quick-create-panel">
+                      <span className="quick-create-count">
+                        {state.communityMixes.length} {state.communityMixes.length === 1 ? 'mix' : 'mixes'}
                       </span>
                       <button
                         className="quick-create-btn"
@@ -2988,13 +3042,13 @@ const useAudioActions = () => {
                     <main className="main-content">
                       <div className="track-list">
                         {state.communityMixes.length === 0 ? (
-                          <p className="empty-state" style={{ color: '#111' }}>No community mixes yet.</p>
+                          <p className="empty-state">No community mixes yet.</p>
                         ) : (
                           state.communityMixes.map(mix => {
                             const isMixPlaying = state.isPlaying && state.playbackMode === 'mix' && state.currentMixId === mix.id;
 
                             return (
-                              <div key={mix.id} className="track-list-item community-list-item" onClick={() => navigate(`/community/mixes/${mix.id}`)}>
+                              <div key={mix.id} className="track-list-item" onClick={() => navigate(`/community/mixes/${mix.id}`)}>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flex: 1, minWidth: 0 }}>
                                   <button
                                     className={`track-play-btn ${isMixPlaying ? 'active' : ''}`}
@@ -3008,7 +3062,7 @@ const useAudioActions = () => {
                                   <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
                                     <span className="track-item-name" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{mix.name}</span>
                                     {mix.items.length > 0 && (
-                                      <span style={{ fontSize: '0.9rem', color: '#888888', opacity: 0.8, fontVariantNumeric: 'tabular-nums' }}>
+                                      <span style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', opacity: 0.8, fontVariantNumeric: 'tabular-nums' }}>
                                         {mix.items.length} track{mix.items.length !== 1 ? 's' : ''} &middot; {formatLengthFullWords(mix.lengthMinutes + (mix.items.length > 1 ? (mix.items.length - 1) * mix.crossFadeMinutes : 0))}
                                       </span>
                                     )}
@@ -3026,7 +3080,7 @@ const useAudioActions = () => {
                         )}
                       </div>
                       <div className="create-track-container" style={{ marginTop: '20px' }}>
-                        <button className="quick-create-btn" onClick={() => navigate('/mixes')}>Back to my library</button>
+                        <button className="import-track-link" onClick={() => navigate(state.listMode === 'mixes' ? '/mixes' : '/tracks')}>Back to my library</button>
                       </div>
                     </main>
 
@@ -3118,14 +3172,14 @@ const useAudioActions = () => {
                   if (!mix) return <NotFoundScreen type="Mix" />;
 
                   return (
-                  <div className="app-container community-mode">
+                  <div className="app-container">
                     <div className="top-play-area">
                       <button
                         className="tracks-nav-btn"
                         onClick={() => navigate('/community/mixes')}
                         aria-label="Back to Community"
                       >
-                        <img src={`${import.meta.env.BASE_URL}grid-icon-community.png`} alt="Back to mixes" className="grid-icon-img community-logo" />
+                        <img src={`${import.meta.env.BASE_URL}grid-icon.png`} alt="Back to mixes" className="grid-icon-img" />
                       </button>
                       <button
                         className="play-button"
@@ -3137,14 +3191,14 @@ const useAudioActions = () => {
                     </div>
 
                     <header className="track-header" style={{ marginBottom: '24px', flexDirection: 'column', gap: '8px', position: 'relative' }}>
-                      <div style={{ fontSize: '2rem', fontWeight: 500, textAlign: 'center', color: '#111', marginBottom: '8px', letterSpacing: '-0.5px' }}>
+                      <div style={{ fontSize: '2rem', fontWeight: 500, textAlign: 'center', color: 'var(--text-primary)', marginBottom: '8px', letterSpacing: '-0.5px' }}>
                         {mix.name}
                       </div>
-                      <div style={{ fontSize: '0.9rem', color: '#333', opacity: 0.8, letterSpacing: '0.5px' }}>
+                      <div style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', opacity: 0.8, letterSpacing: '0.5px' }}>
                         {mix.items.length} track{mix.items.length !== 1 ? 's' : ''}
                         {mix.items.length > 0 && ` · ${formatLengthFullWords(mix.lengthMinutes + (mix.items.length > 1 ? (mix.items.length - 1) * mix.crossFadeMinutes : 0))}`}
                       </div>
-                      <button className="add-library-btn" style={{ marginTop: '16px', backgroundColor: '#333', color: '#eee' }} onClick={(e) => { e.stopPropagation(); dispatch({ type: 'ADD_COMMUNITY_MIX', payload: mix.id }); }}>
+                      <button className="quick-create-btn" style={{ marginTop: '12px' }} onClick={(e) => { e.stopPropagation(); dispatch({ type: 'ADD_COMMUNITY_MIX', payload: mix.id }); }}>
                         Add mix to library
                       </button>
                     </header>
@@ -3176,7 +3230,7 @@ const useAudioActions = () => {
                           return (
                             <div
                               key={item.id}
-                              className="track-list-item community-list-item"
+                              className="track-list-item"
                             >
                               <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flex: 1, minWidth: 0 }}>
                                 <button
@@ -3207,7 +3261,7 @@ const useAudioActions = () => {
                                 </button>
                                 <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0, gap: '4px' }}>
                                   <span className="track-item-name" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{track.name}</span>
-                                  <span style={{ fontSize: '0.85rem', color: '#888888', fontVariantNumeric: 'tabular-nums' }}>{itemTimeString}</span>
+                                  <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', fontVariantNumeric: 'tabular-nums' }}>{itemTimeString}</span>
                                 </div>
                               </div>
                               <PlaybackProgressBar visible={isTrackPlaying} mixItemId={item.id} />

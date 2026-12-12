@@ -791,40 +791,108 @@ input[type="range"]:focus-visible::-webkit-slider-thumb {
     transform: scale(1.05);
 }
 
-.community-mode .play-button {
-    background: #000;
-    color: var(--accent-color);
-}
-
-
 /* Doom Logo */
 .doom-logo-img {
     display: block;
-    margin: 100px auto 10px;
+    margin: 100px auto 0;
     max-width: 100%;
     width: 280px;
     height: auto;
 }
 
-.alpha-sticker {
-    font-family: 'Questrial', 'Century Gothic', 'Futura', sans-serif;
-    background: #252525;
-    color: var(--accent-color);
-    border-radius: 100px;
-    padding: 5px 14px;
-    font-size: 0.95rem;
-    font-weight: 500;
-    width: 105px;
-    margin: -40px auto 0;
-    letter-spacing: 0.5px;
-    transition: all 0.2s ease;
-    opacity: 0.8;
+/* Section Tabs (Library / Community) */
+.section-tabs {
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    width: 100%;
+    border-bottom: 1px solid var(--border-color);
 }
 
-.alpha-sticker:hover {
-    background: #333;
-    opacity: 1;
-    transform: scale(1.05);
+.section-tab {
+    position: relative;
+    min-width: 156px;
+    padding: 10px 32px;
+    font-size: 1rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+    background: transparent;
+    border: 1px solid transparent;
+    border-bottom: none;
+    border-radius: 12px 12px 0 0;
+    margin-bottom: -1px;
+    transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.section-tab:hover {
+    color: var(--text-primary);
+}
+
+.section-tab.active {
+    color: var(--text-primary);
+    background-color: var(--bg-color);
+    border-color: var(--border-color);
+    border-bottom: 1px solid var(--bg-color);
+}
+
+/* First-time Visitor Welcome Panel */
+.welcome-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    background-color: #161616;
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius);
+    padding: 40px 28px 36px;
+    gap: 16px;
+}
+
+.welcome-title {
+    font-size: 1.5rem;
+    font-weight: 500;
+    color: var(--text-primary);
+    letter-spacing: -0.3px;
+    margin: 0;
+}
+
+.welcome-subtitle {
+    font-size: 1rem;
+    color: var(--text-secondary);
+    line-height: 1.6;
+    max-width: 400px;
+    margin: 0;
+}
+
+.welcome-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 8px;
+    width: 100%;
+}
+
+.welcome-secondary-btn {
+    background-color: #252525;
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+    padding: 14px 28px;
+    border-radius: 30px;
+    font-size: 1.05rem;
+    font-weight: 500;
+    transition: all 0.2s ease;
+}
+
+.welcome-secondary-btn:hover {
+    background-color: #303030;
+    border-color: #4a4a4a;
+    transform: scale(1.02);
+}
+
+.welcome-import-link {
+    margin-top: 8px;
+    font-size: 0.95rem;
 }
 
 /* Load Screen */
@@ -1382,6 +1450,24 @@ body:has(.modal-overlay) {
         width: 80%;
     }
 
+    .section-tab {
+        min-width: 130px;
+        padding: 10px 20px;
+    }
+
+    .welcome-panel {
+        padding: 32px 20px 28px;
+    }
+
+    .welcome-actions {
+        flex-direction: column;
+    }
+
+    .welcome-actions .create-track-btn,
+    .welcome-actions .welcome-secondary-btn {
+        width: 100%;
+    }
+
     .track-item-time-desktop {
         display: none;
     }
@@ -1410,60 +1496,7 @@ body:has(.modal-overlay) {
     }
 }
 
-/* Community Mode Styles */
-body:has(.community-mode) {
-    background-color: #5EB4A5;
-}
-
-.community-mode {
-    background-color: transparent;
-}
-
-.community-logo {
-    /* Removed filter: invert(1) per user request to use the native new image */
-}
-
-.community-pill {
-    font-family: 'Questrial', 'Century Gothic', 'Futura', sans-serif;
-    background: #333333;
-    color: #5EB4A5;
-    border-radius: 100px;
-    padding: 5px 14px;
-    font-size: 0.95rem;
-    font-weight: 500;
-    width: 180px;
-    margin: -40px auto 0 auto;
-    letter-spacing: 0.5px;
-    display: inline-block;
-    text-align: center;
-}
-
-.community-segmented-control {
-    background-color: #333333;
-}
-
-.community-segmented-control .segment-btn {
-    color: #ffffff;
-}
-
-.community-segmented-control .segment-btn.active {
-    background-color: #5EB4A5;
-    color: #000;
-}
-
-.community-quick-panel {
-    background-color: #333333;
-    border: none;
-}
-
-.community-quick-panel .quick-create-count {
-    color: #ffffff !important;
-}
-
-.community-quick-panel .quick-create-btn {
-    background-color: #000 !important;
-}
-
+/* Community Actions */
 .add-library-btn {
     background-color: #333333;
     color: var(--text-primary);
@@ -1479,20 +1512,6 @@ body:has(.community-mode) {
 
 .add-library-btn:hover {
     background-color: #444444;
-}
-
-.community-list-item {
-    background-color: #171717;
-    border-color: #171717;
-}
-
-.community-list-item:hover {
-    background-color: #222222;
-    border-color: #222222;
-}
-
-.community-list-item .track-play-icon-circle {
-    background-color: #333;
 }
 
 /* Control label help tooltips */

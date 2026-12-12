@@ -239,8 +239,8 @@ const getInitialState = (): AppState => {
             soundGroups = firstTrack.soundGroups ? [...firstTrack.soundGroups] : [];
             expandedId = sounds.length > 0 ? sounds[0].id : '';
         } else {
-            currentTrackId = 'track-1';
-            currentTrackName = 'Track 1';
+            currentTrackId = '';
+            currentTrackName = '';
             sounds = [];
             soundGroups = [];
             expandedId = '';
@@ -252,14 +252,12 @@ const getInitialState = (): AppState => {
         localStorage.setItem('noisemaker_tracks', JSON.stringify(initialTracks));
         localStorage.setItem('noisemaker_mixes', JSON.stringify(DEFAULT_MIXES));
     } else {
-        // Normal initialization from localStorage or backup
-        initialTracks = parseJSON('noisemaker_tracks', parseJSON('noisemaker_scenes', [
-            { id: 'track-1', name: 'Track 1', sounds: [{ id: '1', name: 'Sound 1', ...DEFAULT_SOUND }] }
-        ]));
+        // Normal initialization from localStorage or empty library for first-time visitors
+        initialTracks = parseJSON('noisemaker_tracks', parseJSON('noisemaker_scenes', []));
 
-        currentTrackId = localStorage.getItem('noisemaker_currentTrackId') || localStorage.getItem('noisemaker_currentSceneId') || 'track-1';
-        currentTrackName = localStorage.getItem('noisemaker_currentTrackName') || localStorage.getItem('noisemaker_currentSceneName') || 'Track 1';
-        sounds = parseJSON('noisemaker_sounds', [{ id: '1', name: 'Sound 1', ...DEFAULT_SOUND }]);
+        currentTrackId = localStorage.getItem('noisemaker_currentTrackId') || localStorage.getItem('noisemaker_currentSceneId') || '';
+        currentTrackName = localStorage.getItem('noisemaker_currentTrackName') || localStorage.getItem('noisemaker_currentSceneName') || '';
+        sounds = parseJSON('noisemaker_sounds', []);
         const currentSavedTrack = initialTracks.find(t => t.id === currentTrackId);
         // If noisemaker_tracks migrated a legacy granulatorMix onto the active track's sounds, carry it to the live sounds list too.
         if (currentSavedTrack && sounds.every(s => (s.granulatorAmount ?? 0) === 0) && currentSavedTrack.sounds.some(s => (s.granulatorAmount ?? 0) > 0)) {
@@ -267,7 +265,7 @@ const getInitialState = (): AppState => {
             sounds = sounds.map(s => byId.has(s.id) ? { ...s, granulatorAmount: byId.get(s.id) } : s);
         }
         soundGroups = currentSavedTrack?.soundGroups ? [...currentSavedTrack.soundGroups] : parseJSON('noisemaker_soundGroups', []);
-        expandedId = localStorage.getItem('noisemaker_expandedId') || '1';
+        expandedId = localStorage.getItem('noisemaker_expandedId') || '';
     }
 
     const savedMixes = parseJSON('noisemaker_mixes', []);
@@ -980,7 +978,7 @@ const appReducer = (state: AppState, action: Action): AppState => {
     }
 
     // AUTO-SAVE LOGIC
-    if (action.type === 'UPDATE_SOUND' || action.type === 'ADD_SOUND' || action.type === 'DELETE_SOUND' || action.type === 'DUPLICATE_SOUND' || action.type === 'REORDER_SOUNDS' || action.type === 'GROUP_SOUNDS' || action.type === 'UNGROUP_SOUNDS' || action.type === 'TOGGLE_MUTE_SOUND_GROUP' || action.type === 'UPDATE_SOUND_GROUP' || action.type === 'MOVE_SOUND_TO_GROUP' || action.type === 'MOVE_SOUND_TO_TOP_LEVEL' || action.type === 'REORDER_TOP_LEVEL_GROUP' || action.type === 'SET_TRACK_NAME' || action.type === 'CREATE_TRACK' || action.type === 'LOAD_TRACK' || action.type === 'LOAD_AND_PLAY_TRACK' || action.type === 'DUPLICATE_TRACK') {
+    if (newState.currentTrackId && (action.type === 'UPDATE_SOUND' || action.type === 'ADD_SOUND' || action.type === 'DELETE_SOUND' || action.type === 'DUPLICATE_SOUND' || action.type === 'REORDER_SOUNDS' || action.type === 'GROUP_SOUNDS' || action.type === 'UNGROUP_SOUNDS' || action.type === 'TOGGLE_MUTE_SOUND_GROUP' || action.type === 'UPDATE_SOUND_GROUP' || action.type === 'MOVE_SOUND_TO_GROUP' || action.type === 'MOVE_SOUND_TO_TOP_LEVEL' || action.type === 'REORDER_TOP_LEVEL_GROUP' || action.type === 'SET_TRACK_NAME' || action.type === 'CREATE_TRACK' || action.type === 'LOAD_TRACK' || action.type === 'LOAD_AND_PLAY_TRACK' || action.type === 'DUPLICATE_TRACK')) {
         const existingIdx = newState.savedTracks.findIndex(s => s.id === newState.currentTrackId);
         const updatedTracks = [...newState.savedTracks];
         if (existingIdx >= 0) {
