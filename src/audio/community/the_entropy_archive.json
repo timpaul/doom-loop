@@ -4,38 +4,44 @@
     "id": "mix-1773136591690-839",
     "name": "The Entropy Archive",
     "author": "Gemini",
-    "notes": "Six movements tracing slow thermodynamic and magnetic decay — from eroding tape loops and beating modular partials to subterranean machinery, corroded telemetry, and final thermal equilibrium. Shared C-minor / F-minor / Ab-major harmonic gravity binds the archive into a single continuous arc.",
-    "lengthMinutes": 60,
+    "notes": "I asked Gemini for something in the style of William Basinski, Eliane Radigue, Aphex Twin and Iron Cthulhu Apocalypse. Gemini's description of it's response: \"Six movements tracing slow thermodynamic and magnetic decay — from eroding tape loops and beating modular partials to subterranean machinery, corroded telemetry, and final thermal equilibrium. Shared C-minor / F-minor / Ab-major harmonic gravity binds the archive into a single continuous arc\". I muted a few sounds and tweaked volumes, mostly to avoid app overload. Aside from that it's all Gemini (and it's training data).",
+    "lengthMinutes": 27.477043692881306,
     "shuffle": false,
     "repeat": true,
     "fadeInMinutes": 2,
     "fadeOutMinutes": 5,
-    "crossFadeMinutes": 5,
-    "spread": 0,
+    "crossFadeMinutes": 2.4166666666666665,
+    "spread": 0.09,
     "items": [
       {
         "id": "item-1",
-        "trackId": "track-ghost-tape"
+        "trackId": "track-ghost-tape",
+        "weight": 1.0300958860831968
       },
       {
         "id": "item-2",
-        "trackId": "track-radigue-pulse"
+        "trackId": "track-radigue-pulse",
+        "weight": 1.420690401323672
       },
       {
         "id": "item-3",
-        "trackId": "track-rhubarb-echo"
+        "trackId": "track-rhubarb-echo",
+        "weight": 1.2578127706041187
       },
       {
         "id": "item-4",
-        "trackId": "track-abyssal-engine"
+        "trackId": "track-abyssal-engine",
+        "weight": 1.322395717213045
       },
       {
         "id": "item-5",
-        "trackId": "track-corroded-signal"
+        "trackId": "track-corroded-signal",
+        "weight": 1.7328183828192865
       },
       {
         "id": "item-6",
-        "trackId": "track-thermal-death"
+        "trackId": "track-thermal-death",
+        "weight": 1.2031347945752013
       }
     ]
   },
