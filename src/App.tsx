@@ -3287,6 +3287,8 @@ function SectionTabs({ activeTab }: { activeTab: 'library' | 'community' }) {
                   const navigate = useNavigate();
 
                   const [, setTick] = useState(0);
+                  const [expandedMixInfoId, setExpandedMixInfoId] = useState<string | null>(null);
+                  const isMixInfoExpanded = expandedMixInfoId === id;
 
   useEffect(() => {
     const interval = setInterval(() => setTick(t => t + 1), 500);
@@ -3357,6 +3359,52 @@ function SectionTabs({ activeTab }: { activeTab: 'library' | 'community' }) {
                     </header>
 
                     <main className="main-content">
+                      <section className={`panel-group ${!isMixInfoExpanded ? 'collapsed' : ''}`} style={{ marginBottom: '24px' }}>
+                        <h2
+                          className="panel-title"
+                          onClick={() => setExpandedMixInfoId(isMixInfoExpanded ? null : (id ?? null))}
+                          style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: 0 }}
+                        >
+                          MIX INFO
+                          <div className="icon-btn" style={{ width: '20px', height: '20px', marginLeft: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                            <ChevronRightIcon isExpanded={isMixInfoExpanded} />
+                          </div>
+                        </h2>
+                        {isMixInfoExpanded && (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '16px' }}>
+                            <div className="control-row" style={{ marginTop: '0', minHeight: '36px' }}>
+                              <ControlLabel help="MIX.Author">Author</ControlLabel>
+                              <div
+                                style={{
+                                  flex: 1,
+                                  fontSize: '0.95rem',
+                                  lineHeight: '1.5',
+                                  color: mix.author ? 'var(--text-primary)' : 'var(--text-secondary)',
+                                  opacity: mix.author ? 1 : 0.6,
+                                }}
+                              >
+                                {mix.author || '—'}
+                              </div>
+                            </div>
+                            <div className="control-row" style={{ alignItems: 'flex-start', minHeight: '36px', paddingTop: '4px' }}>
+                              <ControlLabel help="MIX.Notes" style={{ paddingTop: '2px' }}>Notes</ControlLabel>
+                              <div
+                                style={{
+                                  flex: 1,
+                                  fontSize: '0.95rem',
+                                  lineHeight: '1.5',
+                                  whiteSpace: 'pre-wrap',
+                                  color: mix.notes ? 'var(--text-primary)' : 'var(--text-secondary)',
+                                  opacity: mix.notes ? 1 : 0.6,
+                                }}
+                              >
+                                {mix.notes || '—'}
+                              </div>
+                            </div>
+                          </div>
+                        )}
+                      </section>
+
                       <div className="track-list" style={{ marginTop: '0' }}>
                         {mix.items.map((item) => {
                           const track = state.communityTracks.find(t => t.id === item.trackId) || state.savedTracks.find(t => t.id === item.trackId);
