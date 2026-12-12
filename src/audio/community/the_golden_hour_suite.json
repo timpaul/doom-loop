@@ -100,7 +100,8 @@
           "envSustain": 0.1,
           "delayAmount": 0.4
         }
-      ]
+      ],
+      "ai": "all"
     },
     {
       "id": "track-luminous-ripples",
@@ -172,7 +173,8 @@
           "envSustain": 0,
           "delayAmount": 0.5
         }
-      ]
+      ],
+      "ai": "all"
     },
     {
       "id": "track-crystalline-dust",
@@ -239,7 +241,8 @@
           "delayAmount": 0.7,
           "chorusAmount": 0.8
         }
-      ]
+      ],
+      "ai": "all"
     },
     {
       "id": "track-dusk-glow",
@@ -298,7 +301,8 @@
           "envSustain": 0.5,
           "reverbAmount": 0.6
         }
-      ]
+      ],
+      "ai": "all"
     }
   ]
 }

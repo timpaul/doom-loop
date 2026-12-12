@@ -970,7 +970,8 @@
       "spatialize": 1.45,
       "drift": 0,
       "fripp": 0.22,
-      "granulatorShimmer": 0.16
+      "granulatorShimmer": 0.16,
+      "ai": "none"
     },
     {
       "id": "track-1794866638801",
@@ -2028,7 +2029,8 @@
       "drift": 0.28,
       "fripp": 0.2,
       "author": "Tim Paul",
-      "notes": "Playing around with the new Groups feature - in the style of those generic but kinda lovely ambient sleep videos on Youtube."
+      "notes": "Playing around with the new Groups feature - in the style of those generic but kinda lovely ambient sleep videos on Youtube.",
+      "ai": "none"
     },
     {
       "id": "track-1796551558187",
@@ -2656,7 +2658,8 @@
       "drift": 0,
       "fripp": 0.15,
       "author": "Tim Paul",
-      "notes": "Testing out the new granular synthesis engine."
+      "notes": "Testing out the new granular synthesis engine.",
+      "ai": "none"
     }
   ]
 }

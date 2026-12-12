@@ -19,6 +19,15 @@ function formatPercentDisplay(val: number): string {
   return `${p}%`;
 }
 
+function formatTrackByline(track: Pick<TrackState, 'author' | 'ai'>): string | null {
+  const aiSuffix = track.ai === 'all' ? '(AI)' : track.ai === 'some' ? '(with AI)' : '';
+  const author = track.author?.trim();
+  if (author && aiSuffix) return `${author} ${aiSuffix}`;
+  if (author) return author;
+  if (aiSuffix) return aiSuffix;
+  return null;
+}
+
 function formatSecondsDisplay(sec: number): string {
   const s = sec || 0;
   if (s < 1) return `${+(s.toFixed(2))}s`;
@@ -1711,34 +1720,32 @@ function SoundGroupPanel({
                             </button>
                             <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
                               <span className="track-item-name" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{track.name}</span>
-                              <span className="track-item-time-mobile" style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', opacity: 0.8, fontVariantNumeric: 'tabular-nums' }}>
-                                {itemTimeString}
+                              <span style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', opacity: 0.8, fontVariantNumeric: 'tabular-nums', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                {(() => {
+                                  const byline = formatTrackByline(track);
+                                  return byline ? `${byline} \u00B7 ${itemTimeString}` : itemTimeString;
+                                })()}
                               </span>
                             </div>
                           </div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-                            <div className="track-list-item-actions">
-                              <button
-                                className="icon-btn"
-                                data-tooltip="Edit"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  navigate(`/tracks/${track.id}`);
-                                }}
-                                aria-label="Edit Track"
-                              >
-                                <EditIcon />
-                              </button>
-                              <button className="icon-btn" data-tooltip="Duplicate" onClick={() => dispatch({ type: 'ADD_TRACK_TO_MIX', payload: item.trackId })} aria-label="Duplicate Track">
-                                <DuplicateIcon />
-                              </button>
-                              <button className="icon-btn delete-btn" data-tooltip="Remove" onClick={() => dispatch({ type: 'REMOVE_MIX_ITEM', payload: item.id })} aria-label="Remove Track">
-                                <TrashIcon />
-                              </button>
-                            </div>
-                            <span className="track-item-time-desktop" style={{ fontSize: '0.95rem', color: 'var(--text-secondary)', opacity: 0.8, fontVariantNumeric: 'tabular-nums', paddingRight: '10px' }}>
-                              {itemTimeString}
-                            </span>
+                          <div className="track-list-item-actions">
+                            <button
+                              className="icon-btn"
+                              data-tooltip="Edit"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                navigate(`/tracks/${track.id}`);
+                              }}
+                              aria-label="Edit Track"
+                            >
+                              <EditIcon />
+                            </button>
+                            <button className="icon-btn" data-tooltip="Duplicate" onClick={() => dispatch({ type: 'ADD_TRACK_TO_MIX', payload: item.trackId })} aria-label="Duplicate Track">
+                              <DuplicateIcon />
+                            </button>
+                            <button className="icon-btn delete-btn" data-tooltip="Remove" onClick={() => dispatch({ type: 'REMOVE_MIX_ITEM', payload: item.id })} aria-label="Remove Track">
+                              <TrashIcon />
+                            </button>
                           </div>
                           <PlaybackProgressBar visible={isTrackPlaying} mixItemId={item.id} />
                         </div>
@@ -2512,6 +2519,29 @@ const useAudioActions = () => {
                                   />
                                 </div>
                               </div>
+                              <div className="control-row">
+                                <ControlLabel help="TRACK.AI">AI</ControlLabel>
+                                <div className="segmented-control" style={{ marginTop: 0 }}>
+                                  <button
+                                    className={`segment-btn ${(currentTrack?.ai ?? 'none') === 'none' ? 'active' : ''}`}
+                                    onClick={() => dispatch({ type: 'UPDATE_TRACK_META', payload: { ai: 'none' } })}
+                                  >
+                                    None
+                                  </button>
+                                  <button
+                                    className={`segment-btn ${(currentTrack?.ai ?? 'none') === 'some' ? 'active' : ''}`}
+                                    onClick={() => dispatch({ type: 'UPDATE_TRACK_META', payload: { ai: 'some' } })}
+                                  >
+                                    Some
+                                  </button>
+                                  <button
+                                    className={`segment-btn ${(currentTrack?.ai ?? 'none') === 'all' ? 'active' : ''}`}
+                                    onClick={() => dispatch({ type: 'UPDATE_TRACK_META', payload: { ai: 'all' } })}
+                                  >
+                                    All
+                                  </button>
+                                </div>
+                              </div>
                               <div className="control-row" style={{ alignItems: 'flex-start' }}>
                                 <ControlLabel help="TRACK.Notes" style={{ paddingTop: '10px' }}>Notes</ControlLabel>
                                 <div className="slider-wrapper">
@@ -2830,9 +2860,10 @@ function SectionTabs({ activeTab }: { activeTab: 'library' | 'community' }) {
                             ) : (
                               state.savedTracks.map(track => {
                                 const isTrackPlaying = state.isPlaying && state.playbackMode === 'track' && state.currentTrackId === track.id;
+                                const byline = formatTrackByline(track);
                                 return (
                                   <div key={track.id} className="track-list-item" onClick={() => navigate(`/tracks/${track.id}`)}>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flex: 1, minWidth: 0 }}>
                                       <button
                                         className={`track-play-btn ${isTrackPlaying ? 'active' : ''}`}
                                         onClick={(e) => handleListTogglePlay(e, track)}
@@ -2842,7 +2873,14 @@ function SectionTabs({ activeTab }: { activeTab: 'library' | 'community' }) {
                                           {isTrackPlaying ? <PauseIcon /> : <PlayIcon />}
                                         </div>
                                       </button>
-                                      <span className="track-item-name">{track.name}</span>
+                                      <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+                                        <span className="track-item-name" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{track.name}</span>
+                                        {byline && (
+                                          <span style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', opacity: 0.8, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                            {byline}
+                                          </span>
+                                        )}
+                                      </div>
                                     </div>
                                     <div className="track-list-item-actions">
                                       <button className="icon-btn" data-tooltip="Export" onClick={(e) => handleExportTrack(e, track)} aria-label="Export Track">
@@ -2887,28 +2925,20 @@ function SectionTabs({ activeTab }: { activeTab: 'library' | 'community' }) {
 
                                 const isStopAfterActive = mix.shuffle && !mix.repeat && mix.stopAfter !== undefined && mix.stopAfter < mix.items.length;
                                 const effectiveStopAfter = isStopAfterActive ? Math.max(1, Math.min(mix.stopAfter!, mix.items.length)) : mix.items.length;
-                                let totalLengthMin = mix.lengthMinutes + (mix.items.length > 1 ? (mix.items.length - 1) * mix.crossFadeMinutes : 0);
+                                const effectiveCrossFadeMin = Math.min(mix.crossFadeMinutes, getMaxCrossFadeMinutes(mix));
+                                let totalLengthMin = mix.lengthMinutes + (mix.items.length > 1 ? (mix.items.length - 1) * effectiveCrossFadeMin : 0);
                                 if (isStopAfterActive) {
                                   if (mixPlayer.currentMixId === mix.id && mixPlayer.mixDurationSec > 0) {
                                     totalLengthMin = mixPlayer.mixDurationSec / 60;
                                   } else {
                                     const N = mix.items.length;
-                                    const crossfadeSec = mix.crossFadeMinutes * 60;
+                                    const crossfadeSec = effectiveCrossFadeMin * 60;
                                     const totalLengthSec = mix.lengthMinutes * 60;
                                     const fullTargetDuration = totalLengthSec + (N > 1 ? (N - 1) * crossfadeSec : 0);
                                     const avgItemSec = fullTargetDuration / N;
                                     const estSec = effectiveStopAfter * avgItemSec - (effectiveStopAfter > 1 ? (effectiveStopAfter - 1) * crossfadeSec : 0);
                                     totalLengthMin = estSec / 60;
                                   }
-                                }
-                                const totalLengthSec = totalLengthMin * 60;
-                                let mixTimeString = '';
-                                if (totalLengthSec >= 3600) {
-                                  mixTimeString = formatLength(totalLengthMin);
-                                } else {
-                                  const m = Math.floor(totalLengthSec / 60);
-                                  const s = Math.floor(totalLengthSec % 60).toString().padStart(2, '0');
-                                  mixTimeString = `${m}:${s}`;
                                 }
 
                                 return (
@@ -2926,29 +2956,24 @@ function SectionTabs({ activeTab }: { activeTab: 'library' | 'community' }) {
                                       <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
                                         <span className="track-item-name" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{mix.name}</span>
                                         {mix.items.length > 0 && (
-                                          <span className="track-item-time-mobile" style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', opacity: 0.8, fontVariantNumeric: 'tabular-nums' }}>
-                                            {mixTimeString}
+                                          <span style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', opacity: 0.8, fontVariantNumeric: 'tabular-nums' }}>
+                                            {isStopAfterActive && effectiveStopAfter < mix.items.length
+                                              ? `${effectiveStopAfter} of ${mix.items.length} tracks`
+                                              : `${mix.items.length} track${mix.items.length !== 1 ? 's' : ''}`} &middot; {formatLengthFullWords(totalLengthMin)}
                                           </span>
                                         )}
                                       </div>
                                     </div>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-                                      <div className="track-list-item-actions">
-                                        <button className="icon-btn" data-tooltip="Export" onClick={(e) => handleExportMix(e, mix)} aria-label="Export Mix">
-                                          <ExportIcon />
-                                        </button>
-                                        <button className="icon-btn" data-tooltip="Duplicate" onClick={(e) => { e.stopPropagation(); dispatch({ type: 'DUPLICATE_MIX', payload: mix.id }); }} aria-label="Duplicate Mix">
-                                          <DuplicateIcon />
-                                        </button>
-                                        <button className="icon-btn delete-btn" data-tooltip="Delete" onClick={(e) => { e.stopPropagation(); dispatch({ type: 'DELETE_MIX', payload: mix.id }); }} aria-label="Delete Mix">
-                                          <TrashIcon />
-                                        </button>
-                                      </div>
-                                      {mix.items.length > 0 && (
-                                        <span className="track-item-time-desktop" style={{ fontSize: '0.95rem', color: 'var(--text-secondary)', opacity: 0.8, fontVariantNumeric: 'tabular-nums', paddingRight: '10px' }}>
-                                          {mixTimeString}
-                                        </span>
-                                      )}
+                                    <div className="track-list-item-actions">
+                                      <button className="icon-btn" data-tooltip="Export" onClick={(e) => handleExportMix(e, mix)} aria-label="Export Mix">
+                                        <ExportIcon />
+                                      </button>
+                                      <button className="icon-btn" data-tooltip="Duplicate" onClick={(e) => { e.stopPropagation(); dispatch({ type: 'DUPLICATE_MIX', payload: mix.id }); }} aria-label="Duplicate Mix">
+                                        <DuplicateIcon />
+                                      </button>
+                                      <button className="icon-btn delete-btn" data-tooltip="Delete" onClick={(e) => { e.stopPropagation(); dispatch({ type: 'DELETE_MIX', payload: mix.id }); }} aria-label="Delete Mix">
+                                        <TrashIcon />
+                                      </button>
                                     </div>
                                     <PlaybackProgressBar visible={isMixPlaying} />
                                   </div>
@@ -3110,6 +3135,7 @@ function SectionTabs({ activeTab }: { activeTab: 'library' | 'community' }) {
                             state.communityTracks.map(track => {
                               const isTrackPlaying = state.isPlaying && state.playbackMode === 'track' && state.currentTrackId === track.id;
                               const isInLibrary = state.savedTracks.some(t => t.id === track.id);
+                              const byline = formatTrackByline(track);
 
                               return (
                                 <div key={track.id} className="track-list-item" onClick={(e) => handleTrackListTogglePlay(e, track)}>
@@ -3125,9 +3151,9 @@ function SectionTabs({ activeTab }: { activeTab: 'library' | 'community' }) {
                                     </button>
                                     <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
                                       <span className="track-item-name" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{track.name}</span>
-                                      {track.author && (
+                                      {byline && (
                                         <span style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', opacity: 0.8, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                          by {track.author}
+                                          {byline}
                                         </span>
                                       )}
                                     </div>
@@ -3333,15 +3359,14 @@ function SectionTabs({ activeTab }: { activeTab: 'library' | 'community' }) {
                     <main className="main-content">
                       <div className="track-list" style={{ marginTop: '0' }}>
                         {mix.items.map((item) => {
-                          const allTracks = [...state.savedTracks, ...state.communityTracks];
-                          const track = allTracks.find(t => t.id === item.trackId);
+                          const track = state.communityTracks.find(t => t.id === item.trackId) || state.savedTracks.find(t => t.id === item.trackId);
                           if (!track) return null;
                           const isMixLoaded = state.playbackMode === 'mix' && state.currentMixId === mix.id;
- const isTrackPlaying = isMixLoaded && state.isPlaying && mixPlayer.isTrackPlaying(item.id);
+                          const isTrackPlaying = isMixLoaded && state.isPlaying && mixPlayer.isTrackPlaying(item.id);
 
                           const N = mix.items.length;
                           const totalLengthSec = mix.lengthMinutes * 60;
-                          const crossfadeSec = mix.crossFadeMinutes * 60;
+                          const crossfadeSec = Math.min(mix.crossFadeMinutes, getMaxCrossFadeMinutes(mix)) * 60;
                           const totalTargetDuration = totalLengthSec + (N > 1 ? (N - 1) * crossfadeSec : 0);
                           const totalWeight = mix.items.reduce((sum, it) => sum + (it.weight || 1), 0);
                           const itemWeight = item.weight || 1;
@@ -3354,6 +3379,7 @@ function SectionTabs({ activeTab }: { activeTab: 'library' | 'community' }) {
                             const s = Math.floor(itemLengthSec % 60).toString().padStart(2, '0');
                             itemTimeString = `${m}:${s}`;
                           }
+                          const byline = formatTrackByline(track);
                           return (
                             <div
                               key={item.id}
@@ -3386,9 +3412,11 @@ function SectionTabs({ activeTab }: { activeTab: 'library' | 'community' }) {
                                     {isTrackPlaying ? <PauseIcon /> : <PlayIcon />}
                                   </div>
                                 </button>
-                                <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0, gap: '4px' }}>
+                                <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
                                   <span className="track-item-name" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{track.name}</span>
-                                  <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', fontVariantNumeric: 'tabular-nums' }}>{itemTimeString}</span>
+                                  <span style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', opacity: 0.8, fontVariantNumeric: 'tabular-nums', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                    {byline ? `${byline} \u00B7 ${itemTimeString}` : itemTimeString}
+                                  </span>
                                 </div>
                               </div>
                               <PlaybackProgressBar visible={isTrackPlaying} mixItemId={item.id} />

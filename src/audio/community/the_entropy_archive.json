@@ -1020,7 +1020,8 @@
           "id": "s2",
           "name": "Tape Hiss"
         }
-      ]
+      ],
+      "ai": "all"
     },
     {
       "id": "track-radigue-pulse",
@@ -1922,7 +1923,8 @@
           "id": "ea27",
           "name": "Resin Air"
         }
-      ]
+      ],
+      "ai": "all"
     },
     {
       "id": "track-rhubarb-echo",
@@ -2778,7 +2780,8 @@
           "id": "ea36",
           "name": "Obsidian Pedal"
         }
-      ]
+      ],
+      "ai": "all"
     },
     {
       "id": "track-abyssal-engine",
@@ -3582,7 +3585,8 @@
           "name": "Pressure Lull",
           "groupId": "grp-abyssal-hull"
         }
-      ]
+      ],
+      "ai": "all"
     },
     {
       "id": "track-corroded-signal",
@@ -4419,7 +4423,8 @@
           "id": "ea56",
           "name": "Failing Carrier"
         }
-      ]
+      ],
+      "ai": "all"
     },
     {
       "id": "track-thermal-death",
@@ -5239,7 +5244,8 @@
           "name": "Heat Death",
           "groupId": "grp-thermal-vapor"
         }
-      ]
+      ],
+      "ai": "all"
     }
   ]
 }

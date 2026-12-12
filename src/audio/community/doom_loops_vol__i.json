@@ -486,7 +486,8 @@
         }
       ],
       "author": "Tim Paul",
-      "notes": "Wind resonating through metal dunes."
+      "notes": "Wind resonating through metal dunes.",
+      "ai": "none"
     },
     {
       "id": "track-1773082667389",
@@ -1049,7 +1050,8 @@
         }
       ],
       "author": "Tim Paul",
-      "notes": "An Irish jig played on a modem."
+      "notes": "An Irish jig played on a modem.",
+      "ai": "none"
     },
     {
       "id": "track-1773062013609-697",
@@ -1620,7 +1622,8 @@
         }
       ],
       "author": "Tim Paul",
-      "notes": "A simple, semi-random organ melody"
+      "notes": "A simple, semi-random organ melody",
+      "ai": "none"
     },
     {
       "id": "track-1773062040003-945",
@@ -1762,7 +1765,8 @@
         }
       ],
       "author": "Tim Paul",
-      "notes": "Going for random galeman or steel drum calypso vibes."
+      "notes": "Going for random galeman or steel drum calypso vibes.",
+      "ai": "none"
     },
     {
       "id": "scene-1772391949300",
@@ -2215,7 +2219,8 @@
         }
       ],
       "author": "Tim Paul",
-      "notes": "Tape hiss and drifting tremelo chords that fade in and out."
+      "notes": "Tape hiss and drifting tremelo chords that fade in and out.",
+      "ai": "none"
     },
     {
       "id": "track-1774191113500",
@@ -2916,7 +2921,9 @@
           "id": "5",
           "name": "Hiss"
         }
-      ]
+      ],
+      "author": "Tim Paul",
+      "ai": "none"
     },
     {
       "id": "track-1774199447371",
@@ -3343,7 +3350,9 @@
           "id": "11",
           "name": "Guitar high"
         }
-      ]
+      ],
+      "author": "Tim Paul",
+      "ai": "none"
     }
   ]
 }

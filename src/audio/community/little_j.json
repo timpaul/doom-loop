@@ -38,7 +38,7 @@
     {
       "id": "track-1793552618044-787",
       "name": "Little J - 1.3",
-      "author": "",
+      "author": "Tim Paul",
       "notes": "",
       "sounds": [
         {
@@ -703,12 +703,13 @@
       "fog": 0,
       "drift": 0.3,
       "fripp": 0.3,
-      "soundGroups": []
+      "soundGroups": [],
+      "ai": "none"
     },
     {
       "id": "track-1793552624314-115",
       "name": "Little J - 1.2",
-      "author": "",
+      "author": "Tim Paul",
       "notes": "",
       "sounds": [
         {
@@ -1433,12 +1434,13 @@
       ],
       "glue": 0.3,
       "drift": 0.3,
-      "fripp": 0.3
+      "fripp": 0.3,
+      "ai": "none"
     },
     {
       "id": "track-1793552629563-856",
       "name": "Little J - 1.4",
-      "author": "Tim P",
+      "author": "Tim Paul",
       "notes": "Homage to Laser Guided Melodies era Spiritualized",
       "sounds": [
         {
@@ -2309,12 +2311,13 @@
       "glue": 0.3,
       "fog": 0,
       "drift": 0.3,
-      "fripp": 0.3
+      "fripp": 0.3,
+      "ai": "none"
     },
     {
       "id": "track-1793552635680-724",
       "name": "Little J - 1.1",
-      "author": "",
+      "author": "Tim Paul",
       "notes": "",
       "sounds": [
         {
@@ -3184,7 +3187,8 @@
       ],
       "glue": 0.3,
       "drift": 0.3,
-      "fripp": 0.3
+      "fripp": 0.3,
+      "ai": "none"
     }
   ]
 }

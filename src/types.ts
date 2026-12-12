@@ -80,6 +80,7 @@ export interface SoundState {
 }
 
 export type GroupPlayMode = 'random' | 'all' | 'sequence';
+export type AIUsage = 'none' | 'some' | 'all';
 
 export interface SoundGroupState {
     id: string;
@@ -93,6 +94,7 @@ export interface TrackState {
     id: string;
     name: string;
     author?: string;
+    ai?: AIUsage;
     notes?: string;
     transpose?: number;
     spatialize?: number;
