@@ -903,22 +903,42 @@ const appReducer = (state: AppState, action: Action): AppState => {
             if (mixToAdd) {
                 let mixAdded = false;
                 let newTracksAdded = 0;
-                
-                if (!state.savedMixes.some(m => m.id === mixToAdd.id)) {
-                    newState.savedMixes = [...state.savedMixes, mixToAdd];
-                    mixAdded = true;
-                }
-                
+
                 const trackIdsNeeded = new Set(mixToAdd.items.map(i => i.trackId));
-                const newTracks = state.communityTracks.filter(t => trackIdsNeeded.has(t.id) && !state.savedTracks.some(st => st.id === t.id));
-                
+                const newTracks = state.communityTracks.filter(
+                    t => trackIdsNeeded.has(t.id) && !state.savedTracks.some(st => st.id === t.id)
+                );
+
                 if (newTracks.length > 0) {
                     newState.savedTracks = [...state.savedTracks, ...newTracks];
                     newTracksAdded = newTracks.length;
                 }
-                
-                if (mixAdded || newTracksAdded > 0) {
-                    newState.toastMessage = `Added mix to library${newTracksAdded > 0 ? ` (and ${newTracksAdded} new tracks)` : ''}`;
+
+                const existingMix = state.savedMixes.find(m => m.id === mixToAdd.id);
+                if (!existingMix) {
+                    newState.savedMixes = [...state.savedMixes, mixToAdd];
+                    mixAdded = true;
+                } else if (newTracks.length > 0) {
+                    const newTrackIds = new Set(newTracks.map(t => t.id));
+                    const existingItemTrackIds = new Set(existingMix.items.map(i => i.trackId));
+                    const itemsToRestore = mixToAdd.items.filter(
+                        i => newTrackIds.has(i.trackId) && !existingItemTrackIds.has(i.trackId)
+                    );
+                    if (itemsToRestore.length > 0) {
+                        newState.savedMixes = state.savedMixes.map(m => {
+                            if (m.id !== mixToAdd.id) return m;
+                            const restoredItems = m.items.length === 0
+                                ? mixToAdd.items.filter(i => newState.savedTracks.some(st => st.id === i.trackId))
+                                : [...m.items, ...itemsToRestore];
+                            return { ...m, items: restoredItems };
+                        });
+                    }
+                }
+
+                if (mixAdded) {
+                    newState.toastMessage = `Added mix to library${newTracksAdded > 0 ? ` (and ${newTracksAdded} new track${newTracksAdded === 1 ? '' : 's'})` : ''}`;
+                } else if (newTracksAdded > 0) {
+                    newState.toastMessage = `Restored ${newTracksAdded} missing track${newTracksAdded === 1 ? '' : 's'} to library`;
                 } else {
                     newState.toastMessage = "Mix already in library";
                 }

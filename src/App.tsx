@@ -3192,7 +3192,10 @@ function SectionTabs({ activeTab }: { activeTab: 'library' | 'community' }) {
                           ) : (
                             state.communityMixes.map(mix => {
                               const isMixPlaying = state.isPlaying && state.playbackMode === 'mix' && state.currentMixId === mix.id;
-                              const isInLibrary = state.savedMixes.some(m => m.id === mix.id);
+                              const hasMissingCommunityTracks = mix.items.some(
+                                item => state.communityTracks.some(ct => ct.id === item.trackId) && !state.savedTracks.some(t => t.id === item.trackId)
+                              );
+                              const isInLibrary = state.savedMixes.some(m => m.id === mix.id) && !hasMissingCommunityTracks;
 
                               return (
                                 <div key={mix.id} className="track-list-item" onClick={() => navigate(`/community/mixes/${mix.id}`)}>
@@ -3358,7 +3361,7 @@ function SectionTabs({ activeTab }: { activeTab: 'library' | 'community' }) {
                         {mix.items.length} track{mix.items.length !== 1 ? 's' : ''}
                         {mix.items.length > 0 && ` · ${formatLengthFullWords(mix.lengthMinutes + (mix.items.length > 1 ? (mix.items.length - 1) * mix.crossFadeMinutes : 0))}`}
                       </div>
-                      {state.savedMixes.some(m => m.id === mix.id) ? (
+                      {state.savedMixes.some(m => m.id === mix.id) && !mix.items.some(item => state.communityTracks.some(ct => ct.id === item.trackId) && !state.savedTracks.some(t => t.id === item.trackId)) ? (
                         <button className="quick-create-btn" style={{ marginTop: '12px' }} onClick={(e) => { e.stopPropagation(); navigate(`/mixes/${mix.id}`); }}>
                           Edit in library
                         </button>
