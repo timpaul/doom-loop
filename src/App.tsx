@@ -921,12 +921,23 @@ const UngroupIcon = () => (
                     {!collapsedPanels['FILTER'] && (
                       <>
                         <div className="control-row">
+                          <ControlLabel help="FILTER.High cut">High cut</ControlLabel>
                           <Slider
                             min="0" max="100" step="0.1"
                             value={filterSliderVal}
                             onChange={handleFilterBaseFreqChange}
-                            aria-label="Filter Base Freq"
+                            aria-label="Filter High Cut"
                             displayValue={formatFreqDisplay(sound.autoFilterBaseFreq || 8000)}
+                          />
+                        </div>
+                        <div className="control-row">
+                          <ControlLabel help="FILTER.Low cut">Low cut</ControlLabel>
+                          <Slider
+                            min="20" max="1000" step="10"
+                            value={sound.lowCutFreq ?? 20}
+                            onChange={e => update({ lowCutFreq: parseFloat(e.target.value) })}
+                            aria-label="Filter Low Cut"
+                            displayValue={(sound.lowCutFreq ?? 20) <= 20 ? 'Off' : `${Math.round(sound.lowCutFreq ?? 20)} Hz`}
                           />
                         </div>
 

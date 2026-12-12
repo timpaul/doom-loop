@@ -48,6 +48,7 @@ export interface SoundState {
     filterMaxFreq: number;
     filterFreq: number;
     filterQ: number;
+    lowCutFreq?: number;
     volLfoType?: LFOType;
     volLfoScale: LFOScale;
     volLfoRate: number; // rate is duration in UI confusingly
@@ -290,6 +291,7 @@ export const DEFAULT_SOUND: Omit<SoundState, 'id' | 'name'> = {
     filterMaxFreq: 20000,
     filterFreq: 20000,
     filterQ: 1,
+    lowCutFreq: 20,
     volLfoType: 'sine',
     volLfoScale: 'minute',
     volLfoRate: 30,

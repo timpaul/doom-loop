@@ -108,6 +108,7 @@ export class AudioEngine {
     private metalVoices: ContinuousMetalSynth[] = [];
 
     // Effects
+    private lowCutFilter: Tone.Filter;
     private filter: Tone.Filter;
     private autoFilter: Tone.AutoFilter;
     private volLfoGain: Tone.Gain;
@@ -175,6 +176,7 @@ export class AudioEngine {
         granulatorDestination?: Tone.ToneAudioNode
     ) {
         // Create effects
+        this.lowCutFilter = new Tone.Filter({ type: 'highpass', frequency: 20, rolloff: -12, Q: 0.5 });
         this.filter = new Tone.Filter({ type: 'lowpass', frequency: 20000 }); // open by default so AutoFilter works
         this.autoFilter = new Tone.AutoFilter({ frequency: 1, depth: 1, baseFrequency: 100, octaves: 4, type: 'sine' }).start();
         this.autoFilter.filter.set({ type: 'lowpass' });
@@ -221,7 +223,7 @@ export class AudioEngine {
             slot(this.vibrato, 'vibrato'),
             slot(this.panner, null),
         ];
-        this.channel.chain(this.filter, this.autoFilter, this.volLfoGain);
+        this.channel.chain(this.lowCutFilter, this.filter, this.autoFilter, this.volLfoGain);
         this.panner.connect(this.dryGain);
         this.dryGain.connect(outputDestination);
         this.panner.connect(this.reverbSendGain);
@@ -389,6 +391,7 @@ export class AudioEngine {
             voice.dispose();
         });
         this.metalVoices = [];
+        this.lowCutFilter.dispose();
         this.filter.dispose();
         this.autoFilter.dispose();
         this.volLfoGain.dispose();
@@ -876,6 +879,11 @@ export class AudioEngine {
         } else {
             this.filter.set({ frequency: 20000, type: 'lowpass' });
         }
+    }
+
+    public setLowCut(frequency: number) {
+        const clamped = Math.max(20, Math.min(2000, frequency || 20));
+        this.lowCutFilter.frequency.rampTo(clamped, 0.05);
     }
 
     private clearRandomRunner(runner: { timeout: ReturnType<typeof setTimeout> | null; nextAt: number }) {

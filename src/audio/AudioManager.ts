@@ -30,6 +30,8 @@ export class TrackBus {
     public frippDelayR: Tone.Delay;
     public frippFilterL: Tone.Filter;
     public frippFilterR: Tone.Filter;
+    public frippHighpassL: Tone.Filter;
+    public frippHighpassR: Tone.Filter;
     public frippFeedbackL: Tone.Gain;
     public frippFeedbackR: Tone.Gain;
     public frippCrossL: Tone.Gain;
@@ -159,9 +161,11 @@ export class TrackBus {
         this.frippDelayL = new Tone.Delay({ delayTime: 3.2, maxDelay: 10 });
         this.frippDelayR = new Tone.Delay({ delayTime: 3.8, maxDelay: 10 });
 
-        // Tape head lowpass filtering (4.5 kHz) so each repeat gently warms and softens
+        // Tape head lowpass (4.5 kHz) + gentle highpass (140 Hz) so each repeat warms without low-mid buildup
         this.frippFilterL = new Tone.Filter({ type: 'lowpass', frequency: 4500, rolloff: -12, Q: 0.5 });
         this.frippFilterR = new Tone.Filter({ type: 'lowpass', frequency: 4500, rolloff: -12, Q: 0.5 });
+        this.frippHighpassL = new Tone.Filter({ type: 'highpass', frequency: 140, rolloff: -12, Q: 0.5 });
+        this.frippHighpassR = new Tone.Filter({ type: 'highpass', frequency: 140, rolloff: -12, Q: 0.5 });
 
         // Direct feedback and cross-channel bleed
         this.frippFeedbackL = new Tone.Gain(0.72);
@@ -176,20 +180,22 @@ export class TrackBus {
         // Left tape loop
         this.frippSplit.connect(this.frippDelayL, 0);
         this.frippDelayL.connect(this.frippFilterL);
-        this.frippFilterL.connect(this.frippFeedbackL);
+        this.frippFilterL.connect(this.frippHighpassL);
+        this.frippHighpassL.connect(this.frippFeedbackL);
         this.frippFeedbackL.connect(this.frippDelayL);
-        this.frippFilterL.connect(this.frippCrossL);
+        this.frippHighpassL.connect(this.frippCrossL);
         this.frippCrossL.connect(this.frippDelayR);
-        this.frippFilterL.connect(this.frippMerge, 0, 0);
+        this.frippHighpassL.connect(this.frippMerge, 0, 0);
 
         // Right tape loop
         this.frippSplit.connect(this.frippDelayR, 1);
         this.frippDelayR.connect(this.frippFilterR);
-        this.frippFilterR.connect(this.frippFeedbackR);
+        this.frippFilterR.connect(this.frippHighpassR);
+        this.frippHighpassR.connect(this.frippFeedbackR);
         this.frippFeedbackR.connect(this.frippDelayR);
-        this.frippFilterR.connect(this.frippCrossR);
+        this.frippHighpassR.connect(this.frippCrossR);
         this.frippCrossR.connect(this.frippDelayL);
-        this.frippFilterR.connect(this.frippMerge, 0, 1);
+        this.frippHighpassR.connect(this.frippMerge, 0, 1);
 
         // Return: frippMerge -> frippReturnGain -> midSideSplit
         this.frippMerge.connect(this.frippReturnGain);
@@ -500,6 +506,8 @@ export class TrackBus {
         this.frippDelayR.dispose();
         this.frippFilterL.dispose();
         this.frippFilterR.dispose();
+        this.frippHighpassL.dispose();
+        this.frippHighpassR.dispose();
         this.frippFeedbackL.dispose();
         this.frippFeedbackR.dispose();
         this.frippCrossL.dispose();
@@ -1042,6 +1050,7 @@ class AudioManager {
         engine.setVolume(sound.isMuted ? 0 : sound.volume);
         engine.setPan(sound.pan);
         engine.setFilter(sound.filterFreq, sound.filterQ);
+        engine.setLowCut(sound.lowCutFreq ?? 20);
         // Updated calls to use new LFO properties
         engine.setVolLFO(sound.volLfoRate, sound.volLfoDepth, sound.volLfoType || 'sine', sound.volLfoPhaseOffset ?? 0);
         engine.setPanLFO(sound.panLfoRate, sound.panLfoDepth, sound.panLfoType || 'sine', sound.panLfoPhaseOffset ?? 0);

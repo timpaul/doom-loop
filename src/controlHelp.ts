@@ -62,6 +62,8 @@ export const CONTROL_HELP: Record<string, string> = {
   'PAN_LFO.Depth': 'How far the sound swings between the left and right speakers.',
   'PAN_LFO.Phase': LFO_HELP('pan').Phase,
 
+  'FILTER.High cut': 'Rolls off frequencies above this point to make the sound warmer and darker.',
+  'FILTER.Low cut': 'Rolls off low frequencies below this point to reduce muddiness and low-mid boom.',
   'FILTER_LFO.Type': LFO_HELP('filter').Type,
   'FILTER_LFO.Cycle': LFO_HELP('filter').Cycle,
   'FILTER_LFO.Depth': 'How far the filter sweeps up and down, making the sound brighter and darker.',
