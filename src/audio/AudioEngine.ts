@@ -153,6 +153,7 @@ export class AudioEngine {
     private isContinuous = false;
     private sequencePart: Tone.Part | null = null;
     private sequenceEventId: number | null = null;
+    private sequenceEndEventId: number | null = null;
     public onSequenceEnd: (() => void) | null = null;
     public onStep: ((stepIndex: number | null, playingNotes: string[]) => void) | null = null;
     public currentPlayingStep: number | null = null;
@@ -408,6 +409,10 @@ export class AudioEngine {
             Tone.Transport.clear(this.sequenceEventId);
             this.sequenceEventId = null;
         }
+        if (this.sequenceEndEventId !== null) {
+            Tone.Transport.clear(this.sequenceEndEventId);
+            this.sequenceEndEventId = null;
+        }
         this.onSequenceEnd = null;
         this.clearStepTimers();
         this.onStep?.(null, []);
@@ -484,7 +489,8 @@ export class AudioEngine {
                             stepIndex = (stepIndex + 1) % events.length;
 
                             if (isLastStep) {
-                                Tone.Transport.scheduleOnce((endTime) => {
+                                this.sequenceEndEventId = Tone.Transport.scheduleOnce((endTime) => {
+                                    this.sequenceEndEventId = null;
                                     this.scheduleSequenceEnd(endTime);
                                 }, "+" + nextDuration);
                             }
@@ -582,7 +588,8 @@ export class AudioEngine {
                             stepIndex = (stepIndex + 1) % events.length;
 
                             if (isLastStep) {
-                                Tone.Transport.scheduleOnce((endTime) => {
+                                this.sequenceEndEventId = Tone.Transport.scheduleOnce((endTime) => {
+                                    this.sequenceEndEventId = null;
                                     this.scheduleSequenceEnd(endTime);
                                 }, "+" + nextDuration);
                             }
@@ -685,7 +692,8 @@ export class AudioEngine {
                             stepIndex = (stepIndex + 1) % events.length;
 
                             if (isLastStep) {
-                                Tone.Transport.scheduleOnce((endTime) => {
+                                this.sequenceEndEventId = Tone.Transport.scheduleOnce((endTime) => {
+                                    this.sequenceEndEventId = null;
                                     this.scheduleSequenceEnd(endTime);
                                 }, "+" + nextDuration);
                             }
@@ -792,6 +800,10 @@ export class AudioEngine {
             Tone.Transport.clear(this.sequenceEventId);
             this.sequenceEventId = null;
         }
+        if (this.sequenceEndEventId !== null) {
+            Tone.Transport.clear(this.sequenceEndEventId);
+            this.sequenceEndEventId = null;
+        }
         this.onSequenceEnd = null;
         this.clearStepTimers();
         this.onStep?.(null, []);
@@ -819,6 +831,10 @@ export class AudioEngine {
         if (this.sequenceEventId !== null) {
             Tone.Transport.clear(this.sequenceEventId);
             this.sequenceEventId = null;
+        }
+        if (this.sequenceEndEventId !== null) {
+            Tone.Transport.clear(this.sequenceEndEventId);
+            this.sequenceEndEventId = null;
         }
         this.onSequenceEnd = null;
         this.clearStepTimers();
@@ -1002,8 +1018,12 @@ export class AudioEngine {
 
         if (type === 'random') {
             if (this.currentFilterLfoType !== 'random') {
-                // Disconnect internal LFO so it doesn't inject a +(min+max)/2 DC frequency offset
+                // Disconnect internal LFO so it doesn't inject a +(min+max)/2 DC frequency offset,
+                // and clear Tone.Signal's `overridden` flag (set by connectSignal in AutoFilter's
+                // constructor) so direct scheduling isn't forced to 0 Hz (which also throws a
+                // RangeError in exponentialRampToValueAtTime -> assertRange([0, 0])).
                 internalLfo?.disconnect();
+                this.autoFilter.filter.frequency.overridden = false;
                 const now = Tone.now();
                 this.autoFilter.filter.frequency.cancelScheduledValues(now);
                 this.autoFilter.filter.frequency.setValueAtTime(minFreq, now);

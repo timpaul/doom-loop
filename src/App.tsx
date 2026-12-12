@@ -7,7 +7,7 @@ import { useAppState } from './state/AppContext'
 import { audioManager } from './audio/AudioManager'
 import { mixPlayer } from './audio/MixPlayer'
 import type { SoundState, TrackState, LFOType, MixState, SoundGroupState } from './types'
-import { getTrackItems, getTrackGranulatorParams } from './types'
+import { getTrackItems, getTrackGranulatorParams, getMaxCrossFadeMinutes } from './types'
 import type { NoiseColor, OscillatorType } from './audio/AudioEngine'
 import { aboutMarkdown } from './AboutContent'
 import { Slider } from './components/Slider'
@@ -1591,12 +1591,18 @@ function SoundGroupPanel({
                         </div>
                         <div className="control-row">
                           <ControlLabel help="MIX.X fade">X fade</ControlLabel>
-                          <Slider
-                            min="0" max="600" step="5"
-                            value={Math.round(mix.crossFadeMinutes * 60)}
-                            onChange={e => updateSettings({ crossFadeMinutes: parseInt(e.target.value) / 60 })}
-                            displayValue={formatSecondsDisplay(mix.crossFadeMinutes * 60)}
-                          />
+                          {(() => {
+                            const maxCrossFadeSec = Math.round(getMaxCrossFadeMinutes(mix) * 60);
+                            const currentCrossFadeSec = Math.min(Math.round(mix.crossFadeMinutes * 60), maxCrossFadeSec);
+                            return (
+                              <Slider
+                                min="0" max={maxCrossFadeSec} step="5"
+                                value={currentCrossFadeSec}
+                                onChange={e => updateSettings({ crossFadeMinutes: parseInt(e.target.value, 10) / 60 })}
+                                displayValue={formatSecondsDisplay(currentCrossFadeSec)}
+                              />
+                            );
+                          })()}
                         </div>
                         <div className={`sub - panel ${!isMixInfoExpanded ? 'collapsed' : ''}`} style={{ marginTop: '4px', border: '1px solid var(--border-color)', borderRadius: '8px', padding: '12px' }}>
                           <h3 className="panel-title" onClick={() => setIsMixInfoExpanded(!isMixInfoExpanded)}>MIX INFO</h3>
@@ -1647,7 +1653,7 @@ function SoundGroupPanel({
 
                       const N = mix.items.length;
                       const totalLengthSec = mix.lengthMinutes * 60;
-                      const crossfadeSec = mix.crossFadeMinutes * 60;
+                      const crossfadeSec = Math.min(mix.crossFadeMinutes, getMaxCrossFadeMinutes(mix)) * 60;
                       const totalTargetDuration = totalLengthSec + (N > 1 ? (N - 1) * crossfadeSec : 0);
                       const totalWeight = mix.items.reduce((sum, it) => sum + (it.weight || 1), 0);
                       const itemWeight = item.weight || 1;

@@ -224,6 +224,29 @@ export const DEFAULT_MIX: Omit<MixState, 'id' | 'name' | 'items'> = {
     spread: 0
 };
 
+/**
+ * Maximum crossfade duration (in minutes) that guarantees at most 2 tracks
+ * ever overlap simultaneously, accounting for track count and item weights.
+ * Capped at the UI maximum of 10 minutes (600s) and snapped down to 5s steps.
+ */
+export function getMaxCrossFadeMinutes(mix: Pick<MixState, 'items' | 'lengthMinutes'>): number {
+    const N = mix.items.length;
+    if (N <= 1) return 0;
+
+    const weights = mix.items.map(item => item.weight || 1);
+    const totalWeight = weights.reduce((a, b) => a + b, 0);
+    if (totalWeight <= 0) return 0;
+
+    const minFraction = Math.min(...weights) / totalWeight;
+    const minFactor = N === 2 ? 1 : 2;
+    const denom = minFactor - minFraction * (N - 1);
+    if (denom <= 0) return 10;
+
+    const rawMaxMinutes = (minFraction * mix.lengthMinutes) / denom;
+    const snappedSeconds = Math.floor(Math.min(600, Math.max(0, rawMaxMinutes * 60)) / 5) * 5;
+    return snappedSeconds / 60;
+}
+
 
 export const DEFAULT_SOUND: Omit<SoundState, 'id' | 'name'> = {
     sourceType: 'tone',

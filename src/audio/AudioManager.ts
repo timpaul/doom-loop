@@ -1218,12 +1218,16 @@ class AudioManager {
                     existing.engine.dispose();
                 }
 
-                const timer = setTimeout(() => {
+                if (delayMs <= 0) {
                     engine.dispose();
-                    this.pendingDisposalEngines.delete(id);
-                }, delayMs);
+                } else {
+                    const timer = setTimeout(() => {
+                        engine.dispose();
+                        this.pendingDisposalEngines.delete(id);
+                    }, delayMs);
 
-                this.pendingDisposalEngines.set(id, { engine, timer });
+                    this.pendingDisposalEngines.set(id, { engine, timer });
+                }
             }
         }
     }
@@ -1302,8 +1306,18 @@ class AudioManager {
         const activeSet = new Set(activeMixItemIds);
         for (const [id, bus] of this.trackBuses.entries()) {
             if (!activeSet.has(id)) {
+                const prefix = `${id}-`;
+                for (const [engineId, engine] of this.engines.entries()) {
+                    if (engineId.startsWith(prefix)) {
+                        this.engines.delete(engineId);
+                        this.soundStates.delete(engineId);
+                        this.previousSources.delete(engineId);
+                        engine.stop();
+                        engine.dispose();
+                    }
+                }
                 for (const [engineId, pending] of this.pendingDisposalEngines.entries()) {
-                    if (engineId.startsWith(`${id}-`)) {
+                    if (engineId.startsWith(prefix)) {
                         clearTimeout(pending.timer);
                         pending.engine.dispose();
                         this.pendingDisposalEngines.delete(engineId);

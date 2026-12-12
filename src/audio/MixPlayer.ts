@@ -1,6 +1,6 @@
 import { audioManager } from './AudioManager';
 import type { MixState, TrackState, MixItem, SoundGroupState, SoundState } from '../types';
-import { getTrackGranulatorParams } from '../types';
+import { getTrackGranulatorParams, getMaxCrossFadeMinutes } from '../types';
 import * as Tone from 'tone';
 
 export interface MixScheduleItem {
@@ -218,7 +218,8 @@ export class MixPlayer {
 
         const N_full = this.mix.items.length;
         const totalLengthSec = this.mix.lengthMinutes * 60;
-        const crossfadeSec = this.mix.crossFadeMinutes * 60;
+        const maxCrossfadeSec = getMaxCrossFadeMinutes(this.mix) * 60;
+        const crossfadeSec = Math.min(this.mix.crossFadeMinutes * 60, maxCrossfadeSec);
 
         const allWeights = this.mix.items.map(item => item.weight || 1);
         const totalWeight = allWeights.reduce((a, b) => a + b, 0);
@@ -323,18 +324,28 @@ export class MixPlayer {
 
             this.schedule.forEach((i) => {
                 if (i.fadeState !== 'idle' && i.fadeState !== 'done') {
+                    audioManager.setTrackVolume(i.mixItemId, 0);
                     this.stopTrackSync(i);
                     i.fadeState = 'idle';
                 }
-
-                // We no longer need this block, we will handle suppression in tick() dynamically.
             });
+            // Dispose old tracks' engines and TrackBuses (ConvolverNodes + Granulators)
+            // BEFORE allocating the new track so the audio render thread is never overloaded.
+            this.cleanupUnusedEngines(true);
+
+            // Suppress any other track whose schedule window overlaps our seek point
+            // so tick() never resurrects a previous track during a manual switch.
             this._currentTime = item.startTime;
-            // Also flag the sought track so it doesn't fade-in artificially
+            for (const other of this.schedule) {
+                if (other.mixItemId !== item.mixItemId && this._currentTime >= other.startTime && this._currentTime < other.endTime) {
+                    this.ignoredOverlapItems.add(other.mixItemId);
+                }
+            }
+
+            // Flag the sought track so it doesn't fade-in artificially
             item.fadeState = 'playing';
             this.startTrackSync(item);
             audioManager.setTrackVolume(item.mixItemId, 1);
-            this.cleanupUnusedEngines();
 
             // Next tick will continue the audio sync natively
         }
@@ -664,10 +675,12 @@ export class MixPlayer {
         audioManager.stopTrack(item.mixItemId);
     }
 
-    private cleanupUnusedEngines() {
+    private cleanupUnusedEngines(immediate = false) {
         const activeSoundIds: string[] = [];
+        const activeMixItemIds: string[] = [];
         for (const item of this.schedule) {
             if (item.fadeState !== 'idle' && item.fadeState !== 'done') {
+                activeMixItemIds.push(item.mixItemId);
                 const track = this.tracks.get(item.trackId);
                 if (track) {
                     this.getAudibleSounds(track).forEach(sound => {
@@ -676,8 +689,8 @@ export class MixPlayer {
                 }
             }
         }
-        audioManager.cleanupEngines(activeSoundIds);
-        audioManager.cleanupTrackGains(this.schedule.map(i => i.mixItemId));
+        audioManager.cleanupEngines(activeSoundIds, immediate ? 0 : 1000);
+        audioManager.cleanupTrackGains(activeMixItemIds);
     }
 }
 

@@ -61,7 +61,7 @@ communityTracksList.forEach(t => commTrackMap.set(t.id, t));
 const COMMUNITY_TRACKS: TrackState[] = Array.from(commTrackMap.values()).sort((a, b) => a.name.localeCompare(b.name));
 
 
-import { DEFAULT_MIX } from '../types';
+import { DEFAULT_MIX, getMaxCrossFadeMinutes } from '../types';
 import type { MixState, MixItem } from '../types';
 
 export interface AppState {
@@ -878,6 +878,10 @@ const appReducer = (state: AppState, action: Action): AppState => {
                                 weight: 1 + Math.random() * (9 * action.payload.spread!)
                             }));
                         }
+                        const maxCrossFade = getMaxCrossFadeMinutes(newSettings);
+                        if (newSettings.crossFadeMinutes > maxCrossFade) {
+                            newSettings.crossFadeMinutes = maxCrossFade;
+                        }
                         return newSettings;
                     }
                     return m;
@@ -927,9 +931,15 @@ const appReducer = (state: AppState, action: Action): AppState => {
                     id: `item-${Date.now()}-${Math.random().toString(36).substring(7)}`,
                     trackId: action.payload
                 };
-                newState.savedMixes = state.savedMixes.map(m =>
-                    m.id === state.currentMixId ? { ...m, items: [...m.items, newMixItem] } : m
-                );
+                newState.savedMixes = state.savedMixes.map(m => {
+                    if (m.id !== state.currentMixId) return m;
+                    const updated = { ...m, items: [...m.items, newMixItem] };
+                    const maxCrossFade = getMaxCrossFadeMinutes(updated);
+                    if (updated.crossFadeMinutes > maxCrossFade) {
+                        updated.crossFadeMinutes = maxCrossFade;
+                    }
+                    return updated;
+                });
             }
             break;
         case 'REMOVE_MIX_ITEM':
@@ -961,13 +971,18 @@ const appReducer = (state: AppState, action: Action): AppState => {
         case 'REROLL_MIX_WEIGHTS':
             newState.savedMixes = state.savedMixes.map(m => {
                 if (m.id === action.payload) {
-                    return {
+                    const updated = {
                         ...m,
                         items: m.items.map(item => ({
                             ...item,
                             weight: 1 + Math.random() * (9 * (m.spread || 0))
                         }))
                     };
+                    const maxCrossFade = getMaxCrossFadeMinutes(updated);
+                    if (updated.crossFadeMinutes > maxCrossFade) {
+                        updated.crossFadeMinutes = maxCrossFade;
+                    }
+                    return updated;
                 }
                 return m;
             });
