@@ -61,7 +61,7 @@ communityTracksList.forEach(t => commTrackMap.set(t.id, t));
 const COMMUNITY_TRACKS: TrackState[] = Array.from(commTrackMap.values()).sort((a, b) => a.name.localeCompare(b.name));
 
 
-import { DEFAULT_MIX, getMaxCrossFadeMinutes } from '../types';
+import { DEFAULT_MIX, getMaxCrossFadeMinutes, rebalanceMixWeights } from '../types';
 import type { MixState, MixItem } from '../types';
 
 export interface AppState {
@@ -122,6 +122,7 @@ export type Action =
     | { type: 'ADD_COMMUNITY_TRACK'; payload: string }
     | { type: 'ADD_COMMUNITY_MIX'; payload: string }
     | { type: 'UPDATE_MIX_SETTINGS'; payload: Partial<MixState> }
+    | { type: 'UPDATE_MIX_ITEM_WEIGHT'; payload: { itemId: string; fraction: number } }
     | { type: 'ADD_TRACK_TO_MIX'; payload: string }
     | { type: 'REMOVE_MIX_ITEM'; payload: string }
     | { type: 'REORDER_MIX_ITEMS'; payload: { sourceIndex: number, destIndex: number } }
@@ -874,8 +875,23 @@ const appReducer = (state: AppState, action: Action): AppState => {
             if (state.currentMixId) {
                 newState.savedMixes = state.savedMixes.map(m => {
                     if (m.id === state.currentMixId) {
+                        const prevVariance = m.lengthVariance ?? 'random';
                         const newSettings = { ...m, ...action.payload };
-                        if (action.payload.spread !== undefined && action.payload.spread !== m.spread) {
+                        const nextVariance = newSettings.lengthVariance ?? 'random';
+
+                        if (nextVariance === 'ratios' && prevVariance !== 'ratios') {
+                            const equalWeight = m.items.length > 0 ? 1 / m.items.length : 1;
+                            newSettings.items = m.items.map(item => ({
+                                ...item,
+                                weight: equalWeight
+                            }));
+                        } else if (nextVariance === 'random' && prevVariance !== 'random') {
+                            const spread = newSettings.spread || 0;
+                            newSettings.items = m.items.map(item => ({
+                                ...item,
+                                weight: 1 + Math.random() * (9 * spread)
+                            }));
+                        } else if (action.payload.spread !== undefined && action.payload.spread !== m.spread) {
                             newSettings.items = m.items.map(item => ({
                                 ...item,
                                 weight: 1 + Math.random() * (9 * action.payload.spread!)
@@ -888,6 +904,22 @@ const appReducer = (state: AppState, action: Action): AppState => {
                         return newSettings;
                     }
                     return m;
+                });
+            }
+            break;
+        case 'UPDATE_MIX_ITEM_WEIGHT':
+            if (state.currentMixId) {
+                newState.savedMixes = state.savedMixes.map(m => {
+                    if (m.id !== state.currentMixId) return m;
+                    const updated: MixState = {
+                        ...m,
+                        items: rebalanceMixWeights(m.items, action.payload.itemId, action.payload.fraction)
+                    };
+                    const maxCrossFade = getMaxCrossFadeMinutes(updated);
+                    if (updated.crossFadeMinutes > maxCrossFade) {
+                        updated.crossFadeMinutes = maxCrossFade;
+                    }
+                    return updated;
                 });
             }
             break;
@@ -950,12 +982,24 @@ const appReducer = (state: AppState, action: Action): AppState => {
         }
         case 'ADD_TRACK_TO_MIX':
             if (state.currentMixId) {
-                const newMixItem: MixItem = {
-                    id: `item-${Date.now()}-${Math.random().toString(36).substring(7)}`,
-                    trackId: action.payload
-                };
                 newState.savedMixes = state.savedMixes.map(m => {
                     if (m.id !== state.currentMixId) return m;
+                    let weight: number | undefined;
+                    if ((m.lengthVariance ?? 'random') === 'ratios') {
+                        if (m.items.length > 0) {
+                            const totalWeight = m.items.reduce((sum, it) => sum + (it.weight || 1), 0);
+                            weight = totalWeight / m.items.length;
+                        } else {
+                            weight = 1;
+                        }
+                    } else if ((m.spread || 0) > 0) {
+                        weight = 1 + Math.random() * (9 * (m.spread || 0));
+                    }
+                    const newMixItem: MixItem = {
+                        id: `item-${Date.now()}-${Math.random().toString(36).substring(7)}`,
+                        trackId: action.payload,
+                        ...(weight !== undefined ? { weight } : {})
+                    };
                     const updated = { ...m, items: [...m.items, newMixItem] };
                     const maxCrossFade = getMaxCrossFadeMinutes(updated);
                     if (updated.crossFadeMinutes > maxCrossFade) {
@@ -971,7 +1015,12 @@ const appReducer = (state: AppState, action: Action): AppState => {
                     if (m.id === state.currentMixId) {
                         const newItems = m.items.filter(item => item.id !== action.payload);
                         const newStopAfter = m.stopAfter !== undefined ? Math.min(m.stopAfter, Math.max(1, newItems.length)) : undefined;
-                        return { ...m, items: newItems, stopAfter: newStopAfter };
+                        const updated = { ...m, items: newItems, stopAfter: newStopAfter };
+                        const maxCrossFade = getMaxCrossFadeMinutes(updated);
+                        if (updated.crossFadeMinutes > maxCrossFade) {
+                            updated.crossFadeMinutes = maxCrossFade;
+                        }
+                        return updated;
                     }
                     return m;
                 });
@@ -993,7 +1042,7 @@ const appReducer = (state: AppState, action: Action): AppState => {
             break;
         case 'REROLL_MIX_WEIGHTS':
             newState.savedMixes = state.savedMixes.map(m => {
-                if (m.id === action.payload) {
+                if (m.id === action.payload && (m.lengthVariance ?? 'random') === 'random') {
                     const updated = {
                         ...m,
                         items: m.items.map(item => ({

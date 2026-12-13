@@ -400,6 +400,32 @@ header {
     text-align: left;
 }
 
+.track-length-row {
+    gap: 12px;
+}
+
+.track-length-label {
+    width: 140px;
+    flex-shrink: 0;
+    font-size: 0.9rem;
+    color: #eeeeee;
+    font-weight: 400;
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.track-length-row .slider-wrapper {
+    min-width: 0;
+}
+
+@media (max-width: 480px) {
+    .track-length-label {
+        width: 110px;
+    }
+}
+
 /* Segmented Control */
 .segmented-control {
     display: flex;

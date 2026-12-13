@@ -1336,6 +1336,7 @@ function SoundGroupPanel({
             const navigate = useNavigate();
 
             const [isSettingsExpanded, setIsSettingsExpanded] = useState(false);
+            const [isTrackLengthsExpanded, setIsTrackLengthsExpanded] = useState(false);
             const [isMixInfoExpanded, setIsMixInfoExpanded] = useState(false);
             const [isAddTrackOpen, setIsAddTrackOpen] = useState(false);
             const [selectedTracksToAdd, setSelectedTracksToAdd] = useState<string[]>([]);
@@ -1540,8 +1541,118 @@ function SoundGroupPanel({
                     </h2>
                     {isSettingsExpanded && (
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '16px' }}>
-                        <div className="control-row" style={{ marginTop: '0' }}>
-                          <ControlLabel help="MIX.Length">Length</ControlLabel>
+                        <div className={`sub-panel ${!isMixInfoExpanded ? 'collapsed' : ''}`} style={{ border: '1px solid var(--border-color)', borderRadius: '8px', padding: '12px' }}>
+                          <h3 className="panel-title" onClick={() => setIsMixInfoExpanded(!isMixInfoExpanded)} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: 0, cursor: 'pointer' }}>
+                            MIX INFO
+                            <div className="icon-btn" style={{ width: '20px', height: '20px', marginLeft: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                              <ChevronRightIcon isExpanded={isMixInfoExpanded} />
+                            </div>
+                          </h3>
+                          {isMixInfoExpanded && (
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '16px' }}>
+                              <div className="control-row" style={{ marginTop: '0' }}>
+                                <ControlLabel help="MIX.Author">Author</ControlLabel>
+                                <div className="slider-wrapper">
+                                  <input
+                                    type="text"
+                                    style={{ width: '100%', height: '36px', backgroundColor: '#111111', border: '1px solid transparent', borderRadius: '16px', color: 'var(--text-primary)', fontSize: '0.95rem', fontWeight: 500, padding: '0 14px', textAlign: 'left', transition: 'all 0.2s ease', boxSizing: 'border-box', fontFamily: 'inherit' }}
+                                    value={mix.author || ''}
+                                    onChange={e => updateSettings({ author: e.target.value })}
+                                    aria-label="Mix Author"
+                                  />
+                                </div>
+                              </div>
+                              <div className="control-row" style={{ alignItems: 'flex-start' }}>
+                                <ControlLabel help="MIX.Notes" style={{ paddingTop: '10px' }}>Notes</ControlLabel>
+                                <div className="slider-wrapper">
+                                  <textarea
+                                    style={{ width: '100%', backgroundColor: '#111111', border: '1px solid transparent', borderRadius: '16px', color: 'var(--text-primary)', fontSize: '0.95rem', fontWeight: 500, padding: '10px 14px', textAlign: 'left', minHeight: '120px', resize: 'vertical', lineHeight: '1.5', transition: 'all 0.2s ease', boxSizing: 'border-box', fontFamily: 'inherit' }}
+                                    value={mix.notes || ''}
+                                    onChange={e => updateSettings({ notes: e.target.value })}
+                                    aria-label="Mix Notes"
+                                  />
+                                </div>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                        <div className={`sub-panel ${!isTrackLengthsExpanded ? 'collapsed' : ''}`} style={{ border: '1px solid var(--border-color)', borderRadius: '8px', padding: '12px' }}>
+                          <h3 className="panel-title" onClick={() => setIsTrackLengthsExpanded(!isTrackLengthsExpanded)} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: 0, cursor: 'pointer' }}>
+                            TRACK LENGTHS
+                            <div className="icon-btn" style={{ width: '20px', height: '20px', marginLeft: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                              <ChevronRightIcon isExpanded={isTrackLengthsExpanded} />
+                            </div>
+                          </h3>
+                          {isTrackLengthsExpanded && (() => {
+                            const lengthVariance = mix.lengthVariance ?? 'random';
+                            const totalWeight = mix.items.reduce((sum, it) => sum + (it.weight || 1), 0);
+                            return (
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '16px' }}>
+                                <div className="control-row" style={{ marginTop: '0' }}>
+                                  <ControlLabel help="MIX.Variance">Variance</ControlLabel>
+                                  <div className="segmented-control" style={{ marginTop: 0 }}>
+                                    <button
+                                      className={`segment-btn ${lengthVariance === 'random' ? 'active' : ''}`}
+                                      onClick={() => updateSettings({ lengthVariance: 'random' })}
+                                    >
+                                      Random
+                                    </button>
+                                    <button
+                                      className={`segment-btn ${lengthVariance === 'ratios' ? 'active' : ''}`}
+                                      onClick={() => updateSettings({ lengthVariance: 'ratios' })}
+                                    >
+                                      Ratios
+                                    </button>
+                                  </div>
+                                </div>
+                                {lengthVariance === 'random' ? (
+                                  <div className="control-row">
+                                    <ControlLabel help="MIX.VarianceAmount">Amount</ControlLabel>
+                                    <Slider
+                                      min="0"
+                                      max="1"
+                                      step="0.01"
+                                      value={mix.spread || 0}
+                                      onChange={e => updateSettings({ spread: parseFloat(e.target.value) })}
+                                      aria-label="Variance amount"
+                                      displayValue={formatPercentDisplay(mix.spread || 0)}
+                                    />
+                                  </div>
+                                ) : mix.items.length === 0 ? (
+                                  <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', padding: '8px 0' }}>
+                                    Add tracks to the mix to adjust their length ratios.
+                                  </div>
+                                ) : (
+                                  mix.items.map(item => {
+                                    const track = state.savedTracks.find(t => t.id === item.trackId) || state.communityTracks.find(t => t.id === item.trackId);
+                                    const trackName = track?.name || 'Unknown Track';
+                                    const fraction = totalWeight > 0 ? (item.weight || 1) / totalWeight : 1 / mix.items.length;
+                                    return (
+                                      <div key={item.id} className="control-row track-length-row">
+                                        <span className="track-length-label" title={trackName}>{trackName}</span>
+                                        <Slider
+                                          min="0"
+                                          max="1"
+                                          step="0.005"
+                                          value={fraction}
+                                          disabled={mix.items.length <= 1}
+                                          onChange={e => dispatch({
+                                            type: 'UPDATE_MIX_ITEM_WEIGHT',
+                                            payload: { itemId: item.id, fraction: parseFloat(e.target.value) }
+                                          })}
+                                          aria-label={`${trackName} length ratio`}
+                                          displayValue={`${Math.round(fraction * 100)}%`}
+                                        />
+                                      </div>
+                                    );
+                                  })
+                                )}
+                              </div>
+                            );
+                          })()}
+                        </div>
+                        <div className="control-row">
+                          <ControlLabel help="MIX.Length">Mix length</ControlLabel>
                           <Slider
                             min={Math.log10(5)}
                             max={Math.log10(480)}
@@ -1549,18 +1660,6 @@ function SoundGroupPanel({
                             value={Math.log10(mix.lengthMinutes)}
                             onChange={e => updateSettings({ lengthMinutes: Math.pow(10, parseFloat(e.target.value)) })}
                             displayValue={formatLength(mix.lengthMinutes + (mix.items.length > 1 ? (mix.items.length - 1) * mix.crossFadeMinutes : 0))}
-                          />
-                        </div>
-                        <div className="control-row">
-                          <ControlLabel help="MIX.Jitter">Jitter</ControlLabel>
-                          <Slider
-                            min="0"
-                            max="1"
-                            step="0.01"
-                            value={mix.spread || 0}
-                            onChange={e => updateSettings({ spread: parseFloat(e.target.value) })}
-                            aria-label="Mix Timing"
-                            displayValue={formatPercentDisplay(mix.spread || 0)}
                           />
                         </div>
                         <div className="control-row">
@@ -1623,36 +1722,6 @@ function SoundGroupPanel({
                               />
                             );
                           })()}
-                        </div>
-                        <div className={`sub - panel ${!isMixInfoExpanded ? 'collapsed' : ''}`} style={{ marginTop: '4px', border: '1px solid var(--border-color)', borderRadius: '8px', padding: '12px' }}>
-                          <h3 className="panel-title" onClick={() => setIsMixInfoExpanded(!isMixInfoExpanded)}>MIX INFO</h3>
-                          {isMixInfoExpanded && (
-                            <>
-                              <div className="control-row">
-                                <ControlLabel help="MIX.Author">Author</ControlLabel>
-                                <div className="slider-wrapper">
-                                  <input
-                                    type="text"
-                                    style={{ width: '100%', height: '36px', backgroundColor: '#111111', border: '1px solid transparent', borderRadius: '16px', color: 'var(--text-primary)', fontSize: '0.95rem', fontWeight: 500, padding: '0 14px', textAlign: 'left', transition: 'all 0.2s ease', boxSizing: 'border-box', fontFamily: 'inherit' }}
-                                    value={mix.author || ''}
-                                    onChange={e => updateSettings({ author: e.target.value })}
-                                    aria-label="Mix Author"
-                                  />
-                                </div>
-                              </div>
-                              <div className="control-row" style={{ alignItems: 'flex-start' }}>
-                                <ControlLabel help="MIX.Notes" style={{ paddingTop: '10px' }}>Notes</ControlLabel>
-                                <div className="slider-wrapper">
-                                  <textarea
-                                    style={{ width: '100%', backgroundColor: '#111111', border: '1px solid transparent', borderRadius: '16px', color: 'var(--text-primary)', fontSize: '0.95rem', fontWeight: 500, padding: '10px 14px', textAlign: 'left', minHeight: '120px', resize: 'vertical', lineHeight: '1.5', transition: 'all 0.2s ease', boxSizing: 'border-box', fontFamily: 'inherit' }}
-                                    value={mix.notes || ''}
-                                    onChange={e => updateSettings({ notes: e.target.value })}
-                                    aria-label="Mix Notes"
-                                  />
-                                </div>
-                              </div>
-                            </>
-                          )}
                         </div>
                       </div>
                     )}

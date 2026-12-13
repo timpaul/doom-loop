@@ -196,6 +196,8 @@ export function flattenTrackItems(items: TrackItem[]): { sounds: SoundState[]; s
     return { sounds, soundGroups };
 }
 
+export type MixLengthVariance = 'random' | 'ratios';
+
 export interface MixItem {
     id: string; // unique ID for this instance in the mix
     trackId: string;
@@ -212,6 +214,7 @@ export interface MixState {
     fadeInMinutes: number;
     fadeOutMinutes: number;
     crossFadeMinutes: number;
+    lengthVariance?: MixLengthVariance;
     spread?: number;
     stopAfter?: number;
     author?: string;
@@ -225,6 +228,7 @@ export const DEFAULT_MIX: Omit<MixState, 'id' | 'name' | 'items'> = {
     fadeInMinutes: 0,
     fadeOutMinutes: 0,
     crossFadeMinutes: 0,
+    lengthVariance: 'random',
     spread: 0
 };
 
@@ -249,6 +253,67 @@ export function getMaxCrossFadeMinutes(mix: Pick<MixState, 'items' | 'lengthMinu
     const rawMaxMinutes = (minFraction * mix.lengthMinutes) / denom;
     const snappedSeconds = Math.floor(Math.min(600, Math.max(0, rawMaxMinutes * 60)) / 5) * 5;
     return snappedSeconds / 60;
+}
+
+/**
+ * Updates one mix item's fractional share of total mix length and proportionally
+ * adjusts all other items so weights remain positive and sum to 1.
+ */
+export function rebalanceMixWeights(items: MixItem[], targetItemId: string, targetFraction: number): MixItem[] {
+    const n = items.length;
+    if (n === 0) return items;
+    if (n === 1) return [{ ...items[0], weight: 1 }];
+
+    const minFraction = Math.min(0.01, 1 / (n * 2));
+    const maxFraction = 1 - (n - 1) * minFraction;
+    const clampedTarget = Math.min(maxFraction, Math.max(minFraction, targetFraction));
+
+    const totalWeight = items.reduce((sum, it) => sum + (it.weight || 1), 0);
+    const currentFractions = items.map(it => (it.weight || 1) / totalWeight);
+
+    const targetIndex = items.findIndex(it => it.id === targetItemId);
+    if (targetIndex === -1) return items;
+
+    const nextFractions = new Array<number>(n).fill(0);
+    nextFractions[targetIndex] = clampedTarget;
+
+    let remainingBudget = 1 - clampedTarget;
+    const freeIndices = new Set<number>();
+    for (let i = 0; i < n; i++) {
+        if (i !== targetIndex) freeIndices.add(i);
+    }
+
+    while (freeIndices.size > 0) {
+        let freeSum = 0;
+        for (const i of freeIndices) freeSum += currentFractions[i];
+
+        let clampedAny = false;
+        for (const i of Array.from(freeIndices)) {
+            const share = freeSum > 0
+                ? remainingBudget * (currentFractions[i] / freeSum)
+                : remainingBudget / freeIndices.size;
+            if (share < minFraction) {
+                nextFractions[i] = minFraction;
+                remainingBudget -= minFraction;
+                freeIndices.delete(i);
+                clampedAny = true;
+            }
+        }
+
+        if (!clampedAny) {
+            for (const i of freeIndices) {
+                nextFractions[i] = freeSum > 0
+                    ? remainingBudget * (currentFractions[i] / freeSum)
+                    : remainingBudget / freeIndices.size;
+            }
+            break;
+        }
+    }
+
+    return items.map((it, i) => ({
+        ...it,
+        weight: nextFractions[i]
+    }));
 }
 
 
