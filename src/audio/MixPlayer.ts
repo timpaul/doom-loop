@@ -503,6 +503,7 @@ export class MixPlayer {
         if (!track) return;
         // Reset track channel volume before starting sounds so they don't blare at previous volume
         audioManager.setTrackVolume(item.mixItemId, 0);
+        audioManager.setTrackGain(track.gain ?? 0, item.mixItemId);
         audioManager.setTrackTranspose(track.transpose ?? 0, item.mixItemId);
         audioManager.setTrackSpatialize(track.spatialize ?? track.stereoWidth ?? 1, item.mixItemId);
         audioManager.setTrackGlue(track.glue ?? 0, item.mixItemId);

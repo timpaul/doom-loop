@@ -75,6 +75,7 @@ export const CONTROL_HELP: Record<string, string> = {
   'DETUNE_LFO.Phase': LFO_HELP('detune').Phase,
 
   // Track settings
+  'TRACK.Gain': 'Adjusts the overall output level of the track in decibels (dB) without changing its effects or internal balance.',
   'TRACK.Transpose': 'Shifts the pitch of all sounds in the track up or down by semitones.',
   'TRACK.Spatialize': 'Adjusts the spatial width from mono (0%) to normal (100%) or ultra-wide (200%).',
   'TRACK.Glue': 'Binds sounds together with gentle bus compression, smoothing peaks and lifting quiet ambient details.',

@@ -2240,6 +2240,16 @@ const useAudioActions = () => {
                           {isTrackEffectsExpanded && (
                             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '16px' }}>
                               <div className="control-row" style={{ marginTop: '0' }}>
+                                <ControlLabel help="TRACK.Gain">Gain</ControlLabel>
+                                <Slider
+                                  min="-12" max="6" step="0.5"
+                                  value={currentTrack?.gain ?? 0}
+                                  onChange={e => dispatch({ type: 'UPDATE_TRACK_META', payload: { gain: parseFloat(e.target.value) } })}
+                                  aria-label="Track gain"
+                                  displayValue={(currentTrack?.gain ?? 0) > 0 ? `+${currentTrack?.gain} dB` : `${currentTrack?.gain ?? 0} dB`}
+                                />
+                              </div>
+                              <div className="control-row">
                                 <ControlLabel help="TRACK.Transpose">Transpose</ControlLabel>
                                 <Slider
                                   min="-12" max="12" step="1"

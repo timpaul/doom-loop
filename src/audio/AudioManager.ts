@@ -22,6 +22,7 @@ export class TrackBus {
     public makeupGain: Tone.Gain;
     public vibrato: Tone.Vibrato;
     public fogFilter: Tone.Filter;
+    public trimGain: Tone.Gain;
     public outputGain: Tone.Gain;
 
     public frippSendGain: Tone.Gain;
@@ -49,6 +50,7 @@ export class TrackBus {
     public drift: number = 0;
     public fog: number = 0;
     public fripp: number = 0;
+    public gainDb: number = 0;
 
     private currentDecay: number;
     private currentPreDelay: number;
@@ -68,10 +70,15 @@ export class TrackBus {
         initialDrift = 0,
         initialFog = 0,
         initialFripp = 0,
-        initialVolume = 1
+        initialVolume = 1,
+        initialGainDb = 0
     ) {
         this.outputGain = new Tone.Gain(initialVolume);
         this.outputGain.connect(destination);
+
+        this.gainDb = initialGainDb;
+        this.trimGain = new Tone.Gain(Tone.dbToGain(initialGainDb));
+        this.trimGain.connect(this.outputGain);
 
         this.transpose = initialTranspose;
         this.spatialize = initialSpatialize;
@@ -116,7 +123,7 @@ export class TrackBus {
             Q: 0.5
         });
         this.vibrato.connect(this.fogFilter);
-        this.fogFilter.connect(this.outputGain);
+        this.fogFilter.connect(this.trimGain);
 
         // Dry bypass path -> Vibrato
         this.midSideMerge.connect(this.glueBypassGain);
@@ -471,6 +478,17 @@ export class TrackBus {
         this.outputGain.gain.rampTo(volume, rampTime);
     }
 
+    public setGain(gainDb: number, rampTime = 0.05) {
+        const clamped = Math.max(-24, Math.min(12, gainDb));
+        this.gainDb = clamped;
+        const linear = Tone.dbToGain(clamped);
+        if (rampTime > 0) {
+            this.trimGain.gain.rampTo(linear, rampTime);
+        } else {
+            this.trimGain.gain.value = linear;
+        }
+    }
+
     public dispose() {
         this.isDisposed = true;
         if (this.regenerateTimer) {
@@ -513,6 +531,7 @@ export class TrackBus {
         this.frippCrossL.dispose();
         this.frippCrossR.dispose();
         this.dryGain.dispose();
+        this.trimGain.dispose();
         this.outputGain.dispose();
     }
 }
@@ -867,18 +886,19 @@ class AudioManager {
         glue = 0,
         drift = 0,
         fog = 0,
-        fripp = 0
+        fripp = 0,
+        gainDb = 0
     ): TrackBus {
         if (mixItemId) {
             let bus = this.trackBuses.get(mixItemId);
             if (!bus) {
-                bus = new TrackBus(this.masterChannel, decay, preDelay, lowCut, highCut, spatialize, transpose, glue, drift, fog, fripp, 0);
+                bus = new TrackBus(this.masterChannel, decay, preDelay, lowCut, highCut, spatialize, transpose, glue, drift, fog, fripp, 0, gainDb);
                 this.trackBuses.set(mixItemId, bus);
             }
             return bus;
         }
         if (!this.mainTrackBus) {
-            this.mainTrackBus = new TrackBus(this.masterChannel, decay, preDelay, lowCut, highCut, spatialize, transpose, glue, drift, fog, fripp, 1);
+            this.mainTrackBus = new TrackBus(this.masterChannel, decay, preDelay, lowCut, highCut, spatialize, transpose, glue, drift, fog, fripp, 1, gainDb);
         }
         return this.mainTrackBus;
     }
@@ -970,6 +990,15 @@ class AudioManager {
             bus.setFripp(fripp);
         } else {
             this.getTrackBus(mixItemId).setFripp(fripp);
+        }
+    }
+
+    public setTrackGain(gainDb: number, mixItemId?: string) {
+        const bus = mixItemId ? this.trackBuses.get(mixItemId) : this.mainTrackBus;
+        if (bus) {
+            bus.setGain(gainDb);
+        } else {
+            this.getTrackBus(mixItemId).setGain(gainDb);
         }
     }
 

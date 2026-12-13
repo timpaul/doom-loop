@@ -97,6 +97,7 @@ export interface TrackState {
     author?: string;
     ai?: AIUsage;
     notes?: string;
+    gain?: number;
     transpose?: number;
     spatialize?: number;
     stereoWidth?: number;

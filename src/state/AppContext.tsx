@@ -556,6 +556,7 @@ const appReducer = (state: AppState, action: Action): AppState => {
                 newState.savedTracks = [...state.savedTracks, {
                     id: state.currentTrackId,
                     name: state.currentTrackName,
+                    gain: 0,
                     transpose: 0,
                     spatialize: 1,
                     glue: 0,
@@ -668,6 +669,7 @@ const appReducer = (state: AppState, action: Action): AppState => {
                 name: newName,
                 author: trackToDuplicate.author,
                 notes: trackToDuplicate.notes,
+                gain: trackToDuplicate.gain ?? 0,
                 transpose: trackToDuplicate.transpose ?? 0,
                 spatialize: trackToDuplicate.spatialize ?? trackToDuplicate.stereoWidth ?? 1,
                 glue: trackToDuplicate.glue ?? 0,
@@ -723,6 +725,7 @@ const appReducer = (state: AppState, action: Action): AppState => {
                     name: importData.name || `Imported Track ${state.savedTracks.length + 1}`,
                     author: importData.author,
                     notes: importData.notes,
+                    gain: typeof importData.gain === 'number' ? importData.gain : 0,
                     transpose: typeof importData.transpose === 'number' ? importData.transpose : 0,
                     spatialize: typeof importData.spatialize === 'number' ? importData.spatialize : (typeof importData.stereoWidth === 'number' ? importData.stereoWidth : 1),
                     glue: typeof importData.glue === 'number' ? importData.glue : 0,
@@ -1233,6 +1236,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
 
                     const currentTrack = state.savedTracks.find(t => t.id === state.currentTrackId) || state.communityTracks.find(t => t.id === state.currentTrackId);
                     const trackGroupPlayMode = currentTrack?.groupPlayMode ?? 'all';
+                    audioManager.setTrackGain(currentTrack?.gain ?? 0);
                     audioManager.setTrackTranspose(currentTrack?.transpose ?? 0);
                     audioManager.setTrackSpatialize(currentTrack?.spatialize ?? currentTrack?.stereoWidth ?? 1);
                     audioManager.setTrackGlue(currentTrack?.glue ?? 0);
