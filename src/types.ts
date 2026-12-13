@@ -32,6 +32,7 @@ export interface SoundState {
     slack?: number;
     playMode: PlayMode;
     isMuted?: boolean;
+    skipCrossfades?: boolean;
     groupId?: string;
     // Legacy properties maintained for backwards compatibility loading
     activeNotes?: string[];

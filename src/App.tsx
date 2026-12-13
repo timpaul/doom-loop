@@ -1148,6 +1148,29 @@ const UngroupIcon = () => (
                       </>
                     )}
                   </section>
+
+                  <section className={`panel-group ${collapsedPanels['MIXES'] ? 'collapsed' : ''}`}>
+                    <h2 className="panel-title" onClick={() => togglePanel('MIXES')}>MIXES</h2>
+                    {!collapsedPanels['MIXES'] && (
+                      <div className="control-row">
+                        <ControlLabel help="MIXES.Crossfades">Crossfades</ControlLabel>
+                        <div className="segmented-control">
+                          <button
+                            className={`segment-btn ${!sound.skipCrossfades ? 'active' : ''}`}
+                            onClick={() => update({ skipCrossfades: false })}
+                          >
+                            Play
+                          </button>
+                          <button
+                            className={`segment-btn ${sound.skipCrossfades ? 'active' : ''}`}
+                            onClick={() => update({ skipCrossfades: true })}
+                          >
+                            Skip
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </section>
                 </div>
               )}
             </div>

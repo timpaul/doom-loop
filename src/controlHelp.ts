@@ -74,6 +74,9 @@ export const CONTROL_HELP: Record<string, string> = {
   'DETUNE_LFO.Depth': 'How far the pitch drifts sharp and flat.',
   'DETUNE_LFO.Phase': LFO_HELP('detune').Phase,
 
+  // Mixes (per-sound)
+  'MIXES.Crossfades': 'When set to Skip, this sound waits until its track is playing solo before starting, and stops triggering new notes once the next track begins fading in.',
+
   // Track settings
   'TRACK.Gain': 'Adjusts the overall output level of the track in decibels (dB) without changing its effects or internal balance.',
   'TRACK.Transpose': 'Shifts the pitch of all sounds in the track up or down by semitones.',

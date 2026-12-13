@@ -39,6 +39,12 @@ export class MixPlayer {
     private ignoredOverlapItems = new Set<string>();
     public pendingSeekItemId: string | null = null;
     private pausedItemIds = new Set<string>();
+    private trackRunners: Map<string, {
+        isSolo: boolean;
+        soloTimer: ReturnType<typeof setTimeout> | null;
+        sync: () => void;
+        setupListeners: () => void;
+    }> = new Map();
 
     private constructor() { }
 
@@ -291,6 +297,7 @@ export class MixPlayer {
                 item.fadeState = 'idle'; // force it to re-evaluate on resume
             }
         }
+        this.clearAllTrackRunners();
         this.cleanupUnusedEngines();
     }
 
@@ -494,7 +501,64 @@ export class MixPlayer {
             }
         }
 
+        this.updateSoloStates();
+
         this.timerId = setTimeout(this.tick, 100);
+    }
+
+    private isItemSolo(mixItemId: string): boolean {
+        for (const other of this.schedule) {
+            if (other.mixItemId !== mixItemId && other.fadeState !== 'idle' && other.fadeState !== 'done') {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private clearAllTrackRunners() {
+        for (const runner of this.trackRunners.values()) {
+            if (runner.soloTimer) {
+                clearTimeout(runner.soloTimer);
+                runner.soloTimer = null;
+            }
+        }
+        this.trackRunners.clear();
+    }
+
+    private updateSoloStates() {
+        let activeCount = 0;
+        for (const item of this.schedule) {
+            if (item.fadeState !== 'idle' && item.fadeState !== 'done') {
+                activeCount++;
+            }
+        }
+        const nowSolo = activeCount <= 1;
+
+        for (const [mixItemId, runner] of this.trackRunners.entries()) {
+            if (runner.isSolo && !nowSolo) {
+                // Another track just entered a crossfade: immediately put skipCrossfades
+                // sounds on standby so they stop scheduling new notes (letting tails decay).
+                if (runner.soloTimer) {
+                    clearTimeout(runner.soloTimer);
+                    runner.soloTimer = null;
+                }
+                runner.isSolo = false;
+                runner.sync();
+            } else if (!runner.isSolo && nowSolo) {
+                // Outgoing track finished & was cleaned up: wait 250ms before starting
+                // skipCrossfades sounds so disposal and instantiation don't land on the same tick.
+                if (!runner.soloTimer) {
+                    runner.soloTimer = setTimeout(() => {
+                        runner.soloTimer = null;
+                        const current = this.trackRunners.get(mixItemId);
+                        if (!current || !this.isPlaying || !this.isItemSolo(mixItemId)) return;
+                        current.isSolo = true;
+                        current.sync();
+                        current.setupListeners();
+                    }, 250);
+                }
+            }
+        }
     }
 
     // Muted sounds are inaudible in a mix, but a running AudioEngine still costs full
@@ -552,6 +616,18 @@ export class MixPlayer {
             }
         }
 
+        const existingRunner = this.trackRunners.get(item.mixItemId);
+        if (existingRunner?.soloTimer) {
+            clearTimeout(existingRunner.soloTimer);
+        }
+
+        const runner = {
+            isSolo: this.isItemSolo(item.mixItemId),
+            soloTimer: null as ReturnType<typeof setTimeout> | null,
+            sync: () => { /* populated below */ },
+            setupListeners: () => { /* populated below */ }
+        };
+
         const syncTrackSounds = () => {
             this.getAudibleSounds(track).forEach(sound => {
                 let isGroupMuted = false;
@@ -566,8 +642,9 @@ export class MixPlayer {
                         isGroupStandby = true;
                     }
                 }
+                const isCrossfadeHold = Boolean(sound.skipCrossfades && !runner.isSolo);
                 const effectiveSound = isGroupMuted ? { ...sound, isMuted: true } : sound;
-                audioManager.syncSoundState(effectiveSound, true, item.mixItemId, isGroupStandby);
+                audioManager.syncSoundState(effectiveSound, true, item.mixItemId, isGroupStandby || isCrossfadeHold);
             });
         };
 
@@ -671,10 +748,22 @@ export class MixPlayer {
             }
         };
 
+        runner.sync = syncTrackSounds;
+        runner.setupListeners = setupTrackGroupListeners;
+        this.trackRunners.set(item.mixItemId, runner);
+
         setupTrackGroupListeners();
     }
 
     private stopTrackSync(item: MixScheduleItem) {
+        const runner = this.trackRunners.get(item.mixItemId);
+        if (runner) {
+            if (runner.soloTimer) {
+                clearTimeout(runner.soloTimer);
+                runner.soloTimer = null;
+            }
+            this.trackRunners.delete(item.mixItemId);
+        }
         const track = this.tracks.get(item.trackId);
         if (!track) return;
         // Skipping muted sounds avoids creating engines just to stop them; any engine

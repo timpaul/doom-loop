@@ -1368,8 +1368,16 @@ export class AudioEngine {
         const oscType = sound.oscillatorType as OscillatorType || 'sine';
         
         if (sourceType === 'metal') {
+            const maxChordNotes = Array.isArray(sound.stepConfigs)
+                ? sound.stepConfigs.reduce(
+                    (max: number, cfg: { activeNotes?: string[] }) => Math.max(max, cfg?.activeNotes?.length ?? 0),
+                    1
+                )
+                : 4;
+            const targetVoiceCount = sound.playMode === 'random' ? 1 : Math.min(4, Math.max(1, maxChordNotes));
+
             let shouldRecreate = false;
-            if (this.currentSynthVoice !== 'metal' || this.metalVoices.length === 0) {
+            if (this.currentSynthVoice !== 'metal' || this.metalVoices.length !== targetVoiceCount) {
                 shouldRecreate = true;
                 this.currentSynthVoice = 'metal';
             }
@@ -1397,9 +1405,8 @@ export class AudioEngine {
                 // MetalSynth is inherently percussive (decay to zero): clamp sustain to 0
                 options.envelope = { ...options.envelope, sustain: 0 };
 
-                const METAL_VOICE_COUNT = 4;
                 const effectiveDetune = this.currentDetune + this.currentRandomDetuneOffset;
-                for (let i = 0; i < METAL_VOICE_COUNT; i++) {
+                for (let i = 0; i < targetVoiceCount; i++) {
                     const voice = new ContinuousMetalSynth(options);
                     voice.set({ detune: effectiveDetune });
                     voice.connect(this.channel);
@@ -1445,10 +1452,12 @@ export class AudioEngine {
                 this.polySynth.dispose();
             }
 
+            // Fat oscillators run 3 oscillators per voice; cap polyphony to avoid oscillator pile-up on long releases.
+            const maxPolyphony = (sourceType === 'tone' && oscType.startsWith('fat')) ? 12 : 32;
             let VoiceClass: any = Tone.Synth;
             const options: any = {
                 volume: -6,
-                maxPolyphony: 32
+                maxPolyphony
             };
             
             // Apply current envelope to new synth instantiation
@@ -1489,7 +1498,7 @@ export class AudioEngine {
 
             this.polySynth = new Tone.PolySynth(VoiceClass, options);
             this.polySynth.set({ detune: this.currentDetune + this.currentRandomDetuneOffset });
-            this.polySynth.maxPolyphony = 32;
+            this.polySynth.maxPolyphony = maxPolyphony;
             enableVoiceStealing(this.polySynth);
             this.polySynth.connect(this.channel);
             return true;
