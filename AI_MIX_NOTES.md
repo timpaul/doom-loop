@@ -1,0 +1,153 @@
+# AI-Composed Mixes: Compositional & Sound-Design Notes
+
+This document records the musical reasoning, synthesis architecture, and mixing decisions behind the three community mixes composed by Gemini for **Doom Loop**:
+
+1. [**The Entropy Archive**](#1-the-entropy-archive) (`src/audio/community/the_entropy_archive.json`) — Dark ambient, tape decay, and drone
+2. [**The Golden Hour Suite**](#2-the-golden-hour-suite) (`src/audio/community/the_golden_hour_suite.json`) — Warm, pastoral, sunlit-to-twilight ambient
+3. [**Kinetica**](#3-kinetica) (`src/audio/community/kinetica.json`) — Modern classical, minimalist, electroacoustic chamber music
+
+Across all three mixes, the same Doom Loop audio engine is pushed into three sharply different aesthetic territories. In each case, a few human post-generation tweaks were made (primarily muting a handful of voices and trimming volumes or total mix duration); the underlying harmonic plans, sequencer structures, synthesis patches, and track-bus architectures are documented below.
+
+---
+
+## Shared Compositional Principles
+
+Before diving into each suite, four recurring techniques tie all three works together:
+
+- **Common-Tone Crossfade Architecture**: Because `MixPlayer` overlaps adjacent tracks during crossfades, key centers are chosen so neighboring movements share 5–7 diatonic pitches. Transitions sound like continuous modal pivots rather than jarring key changes, and the final movement of each suite resolves back toward the opening tonal gravity.
+- **Spectral Stratification**: Every voice occupies a dedicated frequency band (`lowCutFreq`, `autoFilterBaseFreq`, and octave register) and stereo position (`pan` / `panLfo`) so 5–8 simultaneous engines remain transparent without triggering the `-0.3 dB` master limiter.
+- **Sound Groups for Long-Form Form**: `soundGroups` (with `random` or `sequence` switching) turn static loops into evolving arrangements—either cycling through progressively altered variations, trading timbres in a call-and-response, or inserting dedicated rest-only voices (`stepRatios: ["-"]`) so high-register textures naturally breathe and disappear.
+- **Track Bus as the Acoustic Space**: Rather than treating `reverbDecay`, `reverbLowCut`/`reverbHighCut`, `fripp`, `fog`, `drift`, and the track-level `granulator` as afterthoughts, each movement's track bus is sculpted to define its physical environment—from a 19.5-second abyssal cavern to a tight 2.8-second concert hall.
+
+---
+
+## 1. The Entropy Archive
+
+- **File**: [`src/audio/community/the_entropy_archive.json`](src/audio/community/the_entropy_archive.json)
+- **Prompt / Aesthetic**: Inspired by William Basinski, Éliane Radigue, Aphex Twin (*Selected Ambient Works Vol. II*), and Iron Cthulhu Apocalypse.
+- **Structure**: 6 continuous movements (~27.5 minutes), with slow 2-minute fade-in, 145-second crossfades, and a 5-minute fade-out.
+- **Harmonic Arc**: `C Minor → F Minor (F2/C3 fifths) → Ab Major 7 / F Minor 9 → C1 Tritone Abyss → C–Db–Gb–Bb Telemetry → C Minor Thermal Equilibrium`.
+
+### Core Reasoning
+
+*The Entropy Archive* models **thermodynamic and magnetic decay** as a single unbroken descent. Rather than writing six unrelated dark-ambient pieces, every movement shares a gravitational pull toward **C minor / F minor / Ab major** (`C, D, Eb, F, G, Ab, Bb`), allowing 2.5-minute crossfades to feel like one slow physical transformation. A recurring structural device throughout the archive is placing a silent rest-only voice (`Tape Silence`, `Stillness`, `Quiet Breath`, `Pressure Lull`, `Signal Dropout`, `Heat Death`) inside probabilistic `soundGroups`—ensuring that melodic or textural events surface unpredictably out of emptiness rather than droning continuously.
+
+### Movement-by-Movement Breakdown
+
+1. **I. Ghost in the Magnetic Tape** *(C Minor — William Basinski)*
+   - **Sequential Degradation**: A `sequence`-mode sound group (`Tape Loop Decay`) steps through three progressively damaged versions of the same melancholic C-minor chord loop (`Cm9 → Abmaj7 → Fm7 → Gsus4`):
+     1. *Degraded Piano (Intact)* (`fattriangle`, `32s`, ratios `[3,3,2,2]`, moderate granulator `0.24`).
+     2. *Degraded Piano (Frayed)* (`triangle`, `34s`, dropouts inserted via `"-"` rests, heavier granulator `0.46`).
+     3. *Oxide Dropout* (`sine`, `28s`, `playMode: "random"`, sparse rests `[2,-,-,3,-,1,-,-]`, `0.70` granulator).
+   - **Tape Aging Bus**: High `drift` (`0.48`), warm `fog` (`0.32`), `fripp` (`0.34`), `11.5s` dark reverb (`reverbHighCut: 3600 Hz`), and `68%` reversed granular oxide dust over a continuous `C2` `fatsine` floor and brown-noise tape hiss.
+
+2. **II. Occam’s Resin** *(F2 / C3 — Éliane Radigue)*
+   - **Acoustic Beating**: Instead of sequencer rhythms, motion emerges from slow phase interference between two continuous `F2` sawtooth oscillators (*ARP Core* panned `-0.15` and *Beating Twin* panned `+0.15`) beneath a steady `C3` `fatsine` fifth overtone.
+   - **Emerging Partials**: A `random` sound group (*Harmonic Partials*) occasionally brings in upper 9th/5th FM partials (`G+C+F4`) or a minor-third shadow (`G#+Eb4`) alongside a *Stillness* rest voice, lifted by an octave-up (`granulatorPitch: +12`) granular halo with long `1.15s` grains and wide stereo (`spatialize: 1.6`).
+
+3. **III. Rhubarb and Obsidian** *(Ab Major 7 / F Minor 9 — Aphex Twin)*
+   - **Bittersweet Drift**: Two lush, slightly asymmetric pad progressions (*Distant Pad A* at `48s` and *Distant Pad B* at `54s`) alternate randomly over a continuous `G#2` (`Ab2`) sine pedal, smeared through heavy Frippertronics (`0.38`) and a cavernous `16.5s` reverb.
+   - **Granular Mist**: A second group (*Obsidian Glass*) alternates between fragile high-register FM *Glass Droplets* (octave 5), a `95%`-wet *Granular Mist* voice (`granulatorAmount: 0.95`, `reverse: 0.72`, `shimmer: 0.32`), and *Quiet Breath* silence.
+
+4. **IV. The Abyssal Engine** *(C1 / F#2 Tritone — Iron Cthulhu Apocalypse)*
+   - **Subterranean Dread**: The harmonic warmth of Ab major collapses into a submerged `C1` pressure floor (`brown` noise) and a continuous `C+F#2` **tritone FM reactor**—the most unstable interval in Western harmony, slowed to a menacing crawl.
+   - **Octave-Down Granulator**: Unlike every other movement, the track granulator is pitched **down an octave** (`granulatorPitch: -12`, `grainSize: 1.35s`, `reverbDecay: 18s`, `reverbHighCut: 2400 Hz`, `fog: 0.46`). Sparse metallic *Abyssal Bulkhead* groans (`C, C#, F#, Bb`) and *Deep Piston* `kick` thuds trigger inside a random `Hull Events` group and plunge into sub-bass darkness.
+
+5. **V. Corroded Signal Logic** *(C–Db–Gb–Bb Pitch Set — Failing Telemetry)*
+   - **Fractured Pointillism**: Contrast is created by tightening the reverb (`9.5s`, bright `7500 Hz` high-cut), shrinking grain size to crisp shards (`0.14s`, high `spray: 0.85`), and using a stark, symmetrical **tritone + semitone pitch set** (`C, C#, F#, Bb`).
+   - **Intermittent Transmitters**: A `Signal Transmitters` group alternates between high-octave `metal` pings (*Random Wire*), short `fm` bursts (*Corroded Telemetry*), and `pluck` transients (*Dead Wire Pluck*) with prime-like delay times (`0.37s`, `0.29s`, `0.43s`) so echoes never lock into a predictable grid, punctuated by `blue`-noise *Carrier Bursts*.
+
+6. **VI. Thermal Death Phase** *(C Minor — Equilibrium)*
+   - **Dissolution into Noise**: The reverb stretches to its maximum (`19.5s`), `spatialize` widens to `1.85`, `fripp` rises to `0.42`, and `granulatorReverse` hits `0.85` with `1.5s` grains. Layered `pink` and `brown` noise strata breathe continuously while *Harmonic Vapor* (`C+G+Eb4`) and *High Frost* (`G+C+D5`) surface briefly through `85%–90%` reverb and granulator sends before vanishing into *Heat Death* silence.
+
+---
+
+## 2. The Golden Hour Suite
+
+- **File**: [`src/audio/community/the_golden_hour_suite.json`](src/audio/community/the_golden_hour_suite.json)
+- **Prompt / Aesthetic**: A warm, fuzzy, luminous ambient suite.
+- **Structure**: 4 continuous movements (~17.3 minutes), 20-second fade-in, 60-second crossfades, 60-second fade-out.
+- **Harmonic Arc**: `C Major 9 → F Major / F Lydian → G Major / E Minor 9 → E Minor / G Major → (resolves back to Cmaj9)`.
+
+### Core Reasoning
+
+*The Golden Hour Suite* translates the **color temperature of late-afternoon light** directly into audio parameters. As the suite progresses from golden afternoon to bright water reflections, suspended dust motes, and finally deep twilight, the **reverb high-cut filter, fog, drift, grain size, and register** trace the exact arc of the sun:
+
+- **I. Amber Horizons**: Warm amber (`reverbHighCut: 5200 Hz`, `fog: 0.18`, `grainSize: 0.65s`)
+- **II. Luminous Ripples**: Sunlit sparkle (`reverbHighCut: 7800 Hz`, `fog: 0.12`, crisp `grainSize: 0.24s`)
+- **III. Crystalline Dust**: High-altitude radiance (`reverbHighCut: 11000 Hz`, `fog: 0.08`, `shimmer: 0.58`)
+- **IV. Dusk Glow**: Deep, fuzzy twilight (`reverbHighCut: 3200 Hz`, `fog: 0.38`, `drift: 0.34`, `grainSize: 1.15s`, `reverse: 0.75`)
+
+Harmonically, the suite stays strictly inside **diatonic and Lydian major-9th / minor-9th voicings** (`Cmaj9`, `Am9`, `Fmaj9`, `Gmaj7`, `Em9`), avoiding harsh dominant-7th tension so every voice floats effortlessly across 60-second crossfades.
+
+### Movement-by-Movement Breakdown
+
+1. **I. Amber Horizons** *(C Major 9 / C Lydian)*
+   - **Dual Alternating Groups**: `Horizon Harmonies` alternates between a pastoral `triangle` pad (`Cmaj9 → Am7 → Fmaj7 → G`, `42s`, `[4,3,4,3]`) and a brighter `sine` Lydian drift (`Em7 → G → Dmaj7/F# → Em`, `48s`, `[5,3,4,4]`), while `Chime & Mallet Voices` alternates between soft `fm` mallets (`11s`) and gentle `pluck` chimes (`15s`).
+   - **Warm Foundation**: A continuous `C2` sine sub-pedal and heavily reverberated (`0.72`) `pink`-noise horizon breeze ground the upper voicings without muddying the midrange (`reverbLowCut: 320 Hz`).
+
+2. **II. Luminous Ripples** *(F Major / F Lydian)*
+   - **Polymetric Water Shimmer**: To evoke sunlight glancing off moving water, faster non-integer-related loop lengths (`7.5s` FM *Water Marimba* with `0.33s` delay, `9.2s` *Sunlit Plucks*, and `13.5s` *Tidal Bells* with `0.62s` delay) cycle in `playMode: "random"` over a slow `34s` `triangle` pad (`Fmaj7 → Dm7 → Am → F`) and continuous `F2` `fatsine` current.
+   - **Tighter Space**: Shortening `reverbDecay` to `9.5s` and `granulatorGrainSize` to `0.24s` (with `shimmer: 0.35`) gives the droplets definition and sparkle.
+
+3. **III. Crystalline Dust** *(G Major / E Minor 9)*
+   - **Weightless High Register**: The bass pedal is intentionally dropped out! The harmonic floor rises to octave 3 (*Halo Choir* alternating `G` and `Em` in `54s`) and octave 4 (*Sky Pad* `fatsine` cycling `Gmaj7 → Em9 → Cmaj7 → D6` in `46s`).
+   - **Suspended Transients**: A `Crystalline Transients` group trades between octave-5/6 `sine` *Dust Pings* (`12s`), `fm` *Crystal Harmonics* (`16s`), and whisper-soft `metal` *Glass Motes* (`18s`), all fed heavily into a `16s` bright reverb (`11 kHz` high-cut) and high-shimmer (`0.58`) reverse granulator.
+
+4. **IV. Dusk Glow** *(E Minor / G Major)*
+   - **Settling into Warmth**: After the weightlessness of Movement III, a rich `fatsawtooth` *Low Resonator* (`E+G+B2`) and `brown`-noise *Evening Hum* (`E2`) re-anchor the low end.
+   - **Fuzzy Tape Twilight**: Heavy `fog` (`0.38`), `drift` (`0.34`), `glue` (`0.48`), `fripp` (`0.40`), and a dark `17.5s` reverb (`reverbHighCut: 3200 Hz`) wrap *Final Embers*, *Twilight Swell*, and *Distant Hearth* in a warm analog haze. Ending on `Cmaj7` (`C+E+G+B`) inside both *Final Embers* and *Distant Hearth* creates a natural pivot straight back into Movement I's `Cmaj9` if the mix is repeated.
+
+---
+
+## 3. Kinetica
+
+- **File**: [`src/audio/community/kinetica.json`](src/audio/community/kinetica.json)
+- **Prompt / Aesthetic**: Modern classical, minimal, electroacoustic piece with fast arpeggios, interlocking loops, syncopated time signatures and tempos—harmonious and coherent while evoking the bewildering pace of modern life.
+- **Structure**: 4 continuous movements (~10 minutes), 10-second fade-in, 30-second crossfades, 30-second fade-out.
+- **Harmonic Arc**: `D Dorian → F Lydian → G Minor / C Dorian → D Minor 9 / D Dorian`.
+
+### Core Reasoning
+
+*Kinetica* deliberately **inverts** the ambient formula used in the first two mixes:
+
+1. **Articulation Over Wash**: Instead of 12–19 second reverbs and high `fog`/`fripp`, Movements I–III use tight concert-hall reverbs (`2.8s–4.2s`, `reverbLowCut: 320–380 Hz`), minimal `fog`/`drift`/`fripp` (`0.03–0.08`), short staccato ADSR envelopes (`envAttack: 0.004–0.008s`, `noteLengthRatio: 0.42–0.52`), and `slack: 0` so `Tone.Part` locks interlocking loops sample-accurately to `Tone.Transport`.
+2. **Pandiatonic & Pentatonic Counterpoint**: When `5/16`, `7/16`, `8/16`, `9/8`, `11/8`, and `3:4` polytempo loops run simultaneously, *every note in Loop A will eventually align vertically with every note in Loop B*. To guarantee that every vertical alignment sounds lush and purposeful rather than muddy, all interlocking fast voices within a movement draw from a **clash-free modal subset** (no minor seconds in the same register), while a slower cello/bass ostinato shifts the root underneath to reharmonize the invariant upper motor (a classic Philip Glass / Steve Reich technique).
+3. **Octave-Locked Electroacoustic Granulation**: The track granulator is tuned strictly to `granulatorPitch: +12` (pure octave shimmer) with crisp grains (`0.10–0.18s`), ensuring the electroacoustic cloud never injects out-of-key fifths or chromatic clashes into fast modal arpeggios.
+
+### Movement-by-Movement Breakdown
+
+1. **I. Clockwork Rush** *(D Dorian — 140 ms base pulse, ~107 BPM 16ths)*
+   - **Interlocking Polymeter**:
+     - `5/16` FM *Marimba* (`0.70s`, left `-0.58`) with dotted-3-pulse delay (`0.42s`).
+     - `7/16` `pluck` *Pizzicato* (`0.98s`, right `+0.58`)—5 against 7 creates a 35-pulse (`4.9s`) rotating accent cycle.
+     - `8/16` syncopated `triangle` *Piano* (`1.12s`, ratios `[2,1,2,1,2]`).
+     - `11/16` `metal` *Clockwork Woodblock* (`1.54s`, ratios `[2,-,2,1,2,-,3]`) and `6/16` bandpass-filtered `pink`-noise *Transit Pulse Air* (`0.84s`).
+   - **Common-Tone Reharmonization**: All upper arpeggios use `{D, E, G, A, C}`. Underneath, a low-passed `fatsawtooth` *Cello Bass Anchor* cycles `D2 → F2 → G2 → A1` in asymmetric ratios `[3,2,3,2]` (`11.2s`), transforming the exact same arpeggios into **Dm11 → Fmaj13 → G6/9sus4 → Am11** with zero dissonance.
+
+2. **II. Cross-Traffic** *(F Lydian — Steve Reich Phasing)*
+   - **Seamless Modal Pivot**: Shares all 7 diatonic pitches with Movement I while lifting the center to `F` and foregrounding the radiant Lydian `#4` (`B` natural).
+   - **Exact Phase Math**: Twin 6-note FM glass-piano arpeggios (`F4 → A4 → C4 → E4 → B4 → G4`) run at **`0.90s`** (left) and **`0.915s`** (right). The `15 ms` slip per cycle shifts Voice R by one full 16th note every 10 cycles (`9s`), completing a full 6-note canon rotation every `54s`.
+   - **Cross-Rhythmic Counterpoint**: Cut across by a `7/16` syncopated *Lydian Pluck* (`1.05s`, `[2,1,2,1,1]`), `9/16` *Woody Timpani* (`1.35s`, `[2,-,2,-,2,-]`), `9/8` *Lydian Bass* (`2.70s`, `[2,2,2,3]`), and a `sequence` group of *Bowed Glass Swells*.
+
+3. **III. Overclocked Labyrinth** *(G Minor / C Dorian — 125 ms base pulse, 8 notes/sec)*
+   - **Peak Velocity & True Polytempo**: Accelerates to 120 BPM 16ths (`125 ms`). A `7/16` staccato `sawtooth` *String* arpeggio (`0.875s`, left) collides with a `5/16` FM *Mallet Motor* (`0.625s`, right) and a **3:4 polytempo** `pluck` line (`6` notes in `1.00s` = 6 notes/sec against 8 notes/sec).
+   - **Asymmetric Foundation**: Anchored by an `11/8` (`3+3+2+3`, `2.75s`) `fatsawtooth` *Cello Ostinato* (`G1 → Eb2 → C2 → D2`, turning `{G, A, Bb, C, D, F}` into `Gm11 → Ebmaj13#11 → Cm11 → Dm11`), a `7/8` Aksak *Timpani* (`2+2+3`, `1.75s`), dotted-16th (`0.1875s`) delayed `metal` micro-clicks, and a tight `0.10s`-grain *Granular String Haze*.
+
+4. **IV. Afterimage (Still Point)** *(D Minor 9 / D Dorian — 175 ms base pulse)*
+   - **Deceleration & Emotional Release**: The pulse slows to `175 ms` (~85.7 BPM 16ths) as the city's velocity lingers in a delicate `5/16` FM *Celesta* (`0.875s`, dotted delay `0.525s`) and `7/16` *Harp Echo* (`1.225s`) on `{D, E, G, A, C}`.
+   - **Chamber String Chorale**: Suspended over a 28-second `4+3+4+3` *Deep Cello Pedal* (`D2 → Bb1 → G1 → A1`) and alternating *Chamber String Chorale* voices (`Dm9 → Bbmaj13#11 → G6/9sus4 → Am11`), while the acoustic space opens out to a `7.5s` hall reverb, gentle Frippertronics (`0.18`), and `0.30s` octave-shimmering glass grains—resolving cleanly back to Movement I's D Dorian center.
+
+---
+
+## Side-by-Side Comparison
+
+| Dimension | The Entropy Archive | The Golden Hour Suite | Kinetica |
+| :--- | :--- | :--- | :--- |
+| **Style** | Dark ambient, tape decay, drone | Warm, fuzzy, pastoral ambient | Modern classical, minimal, electroacoustic |
+| **Movements / Crossfade** | 6 movements / 145s crossfades | 4 movements / 60s crossfades | 4 movements / 30s crossfades |
+| **Tonal Arc** | `Cm → Fm → AbMaj7 → C1 tritone → C-Db-Gb-Bb → Cm` | `Cmaj9 → F Lydian → Gmaj7/Em9 → Em/G → Cmaj9` | `D Dorian → F Lydian → Gm/C Dorian → Dm9/D Dorian` |
+| **Rhythmic Engine** | Slow asymmetric loops (`14–64s`), continuous drones, silent rest voices | Slow chord drifts (`32–54s`) + loose polymetric chimes (`7.5–18s`) | Sample-locked fast polymeters (`5/16`, `7/16`, `9/8`, `11/8`), `15 ms` phasing, `3:4` polytempo |
+| **Reverb Decay** | `9.5s – 19.5s` (cavernous) | `9.5s – 17.5s` (lush & wide) | `2.8s – 4.2s` (Movs. I–III), `7.5s` (Mov. IV) |
+| **Fog / Drift / Fripp** | Heavy (`fog` up to `0.46`, `drift` up to `0.48`, `fripp` up to `0.42`) | Moderate–warm (`fog` `0.08–0.38`, `drift` `0.18–0.34`, `fripp` `0.28–0.40`) | Minimal for clarity (`0.03–0.08` in I–III; `0.10–0.18` in IV) |
+| **Granulator Role** | Reversed oxide dust, octave-down (`-12`) abyss, glitch shards | Sunlit shimmer (`0.22–0.58`) and long reversed twilight clouds | Crisp octave-up (`+12`) electroacoustic string/glass halo (`0.10–0.30s` grains) |

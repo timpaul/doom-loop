@@ -231,6 +231,8 @@ When generating tracks or mixes for Doom Loop, follow these rules to ensure the 
 ### 5. AI Prompting Tip
 If asking an AI to generate a mix, provide it with the `TrackState` and `SoundState` interfaces from `types.ts` and remind it that **"lower volumes and higher sustain make for better ambient drones."**
 
+For worked examples and detailed compositional, harmonic, and sound-design reasoning behind the AI-composed community mixes (*The Entropy Archive*, *The Golden Hour Suite*, and *Kinetica*), see [AI_MIX_NOTES.md](./AI_MIX_NOTES.md).
+
 ## Tech Stack
 
 - **[Tone.js](https://tonejs.github.io/)** — Web Audio synthesis, sequencing, and effects
