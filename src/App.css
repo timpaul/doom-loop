@@ -59,6 +59,67 @@ header {
     object-fit: contain;
 }
 
+.record-btn-wrap {
+    position: absolute;
+    right: 1rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+}
+
+.record-btn {
+    padding: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    background: transparent;
+    color: #777777;
+    cursor: pointer;
+    transition: color 0.2s ease, opacity 0.2s ease, transform 0.15s ease;
+}
+
+.record-btn:hover {
+    color: #a8a8a8;
+}
+
+.record-btn.recording {
+    color: #e05a5a;
+}
+
+.record-btn.recording svg {
+    animation: record-pulse 1.8s ease-in-out infinite;
+}
+
+.record-btn.recording:hover {
+    color: #ef6f6f;
+}
+
+.record-elapsed {
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.04em;
+    color: #e05a5a;
+    line-height: 1;
+}
+
+@keyframes record-pulse {
+    0%, 100% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.55;
+    }
+}
+
+/* Hide audio recording on mobile / touch-only devices */
+@media (max-width: 768px), (hover: none) and (pointer: coarse) {
+    .record-btn-wrap {
+        display: none;
+    }
+}
+
 .main-content {
     display: flex;
     flex-direction: column;

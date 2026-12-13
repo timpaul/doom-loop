@@ -5,6 +5,7 @@ import { Chord, Note } from '@tonaljs/tonal'
 import './App.css'
 import { useAppState } from './state/AppContext'
 import { audioManager } from './audio/AudioManager'
+import { audioRecorder } from './audio/AudioRecorder'
 import { mixPlayer } from './audio/MixPlayer'
 import type { SoundState, TrackState, LFOType, MixState, SoundGroupState } from './types'
 import { getTrackItems, getTrackGranulatorParams, getMaxCrossFadeMinutes } from './types'
@@ -124,6 +125,93 @@ const DuplicateIcon = () => (
         <line x1="15" y1="12" x2="15" y2="18" />
       </svg>
       )
+
+const RecordIcon = () => (
+      <svg width="36" height="36" viewBox="0 0 36 36" fill="currentColor" aria-hidden="true">
+        <path
+          fillRule="evenodd"
+          clipRule="evenodd"
+          d="M18 1a17 17 0 1 0 0 34 17 17 0 0 0 0-34Zm0 12.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9Z"
+        />
+      </svg>
+)
+
+function formatRecordingDuration(totalSec: number): string {
+  const s = Math.max(0, Math.floor(totalSec));
+  const mins = Math.floor(s / 60);
+  const secs = s % 60;
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
+
+function RecordButton({
+  name,
+  isMix = false,
+  isPlaying,
+  onEnsurePlaying,
+}: {
+  name: string;
+  isMix?: boolean;
+  isPlaying: boolean;
+  onEnsurePlaying: () => void | Promise<void>;
+}) {
+  const { dispatch } = useAppState();
+  const [recState, setRecState] = useState(() => audioRecorder.getState());
+
+  useEffect(() => {
+    const unsubState = audioRecorder.subscribe(setRecState);
+    const unsubSaved = audioRecorder.onSaved((result) => {
+      dispatch({
+        type: 'SET_TOAST',
+        payload: `Saved ${result.filename} (${formatRecordingDuration(result.durationSec)})`,
+      });
+    });
+    return () => {
+      unsubState();
+      unsubSaved();
+    };
+  }, [dispatch]);
+
+  const handleClick = async () => {
+    if (recState.isRecording) {
+      await audioRecorder.stop();
+      return;
+    }
+    await audioManager.initialize();
+    if (!isPlaying) {
+      await onEnsurePlaying();
+    }
+    const started = await audioRecorder.start(audioManager.getMasterTap(), name, {
+      autoStopOnMixEnd: isMix,
+    });
+    if (!started) {
+      dispatch({ type: 'SET_TOAST', payload: 'Could not start recording.' });
+    }
+  };
+
+  const tooltip = recState.isRecording
+    ? `Stop & save WAV (${formatRecordingDuration(recState.elapsedSec)})`
+    : 'Record WAV';
+
+  return (
+    <div className="record-btn-wrap">
+      <button
+        type="button"
+        className={`record-btn ${recState.isRecording ? 'recording' : ''}`}
+        data-tooltip={tooltip}
+        onClick={handleClick}
+        aria-label={tooltip}
+        aria-pressed={recState.isRecording}
+      >
+        <RecordIcon />
+      </button>
+      {recState.isRecording && (
+        <span className="record-elapsed" aria-live="polite">
+          {formatRecordingDuration(recState.elapsedSec)}
+        </span>
+      )}
+    </div>
+  );
+}
 
 const ExportIcon = () => (
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
@@ -1526,6 +1614,12 @@ function SoundGroupPanel({
                   >
                     {isMixPlaying ? <PauseIcon /> : <PlayIcon />}
                   </button>
+                  <RecordButton
+                    name={mix.name}
+                    isMix
+                    isPlaying={isMixPlaying}
+                    onEnsurePlaying={handleTopPlay}
+                  />
                 </div>
 
                 <header className="track-header" style={{ marginBottom: '24px', flexDirection: 'column', gap: '8px' }}>
@@ -2292,6 +2386,11 @@ const useAudioActions = () => {
                   >
                     {state.isPlaying && state.playbackMode === 'track' ? <PauseIcon /> : <PlayIcon />}
                   </button>
+                  <RecordButton
+                    name={currentTrack.name}
+                    isPlaying={state.isPlaying && state.playbackMode === 'track'}
+                    onEnsurePlaying={togglePlay}
+                  />
                 </div>
 
                 <header className="track-header">
@@ -3453,6 +3552,12 @@ function SectionTabs({ activeTab }: { activeTab: 'library' | 'community' }) {
                       >
                         {isMixPlaying ? <PauseIcon /> : <PlayIcon />}
                       </button>
+                      <RecordButton
+                        name={mix.name}
+                        isMix
+                        isPlaying={isMixPlaying}
+                        onEnsurePlaying={handleTopPlay}
+                      />
                     </div>
 
                     <header className="track-header" style={{ marginBottom: '24px', flexDirection: 'column', gap: '8px', position: 'relative' }}>

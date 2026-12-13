@@ -540,6 +540,7 @@ class AudioManager {
 
     public masterChannel: Tone.Volume;
     private masterLimiter: Tone.Limiter;
+    private masterOutputTap: Tone.Gain;
     private engines: Map<string, AudioEngine> = new Map();
     private soundStates: Map<string, SoundState> = new Map();
     private previousSources: Map<string, string> = new Map();
@@ -579,6 +580,11 @@ class AudioManager {
         }
         this.masterChannel = new Tone.Volume(MASTER_GAIN_DB);
         this.masterLimiter = new Tone.Limiter(-0.3);
+        this.masterOutputTap = new Tone.Gain(1);
+    }
+
+    public getMasterTap(): Tone.Gain {
+        return this.masterOutputTap;
     }
 
     public static getInstance(): AudioManager {
@@ -713,6 +719,7 @@ class AudioManager {
             this.clearAll();
             try { this.masterChannel.dispose(); } catch { /* ignore */ }
             try { this.masterLimiter.dispose(); } catch { /* ignore */ }
+            try { this.masterOutputTap.dispose(); } catch { /* ignore */ }
 
             const oldCtx = Tone.getContext();
             try {
@@ -736,7 +743,8 @@ class AudioManager {
 
             this.masterChannel = new Tone.Volume(MASTER_GAIN_DB);
             this.masterLimiter = new Tone.Limiter(-0.3);
-            this.masterChannel.chain(this.masterLimiter, Tone.getDestination());
+            this.masterOutputTap = new Tone.Gain(1);
+            this.masterChannel.chain(this.masterLimiter, this.masterOutputTap, Tone.getDestination());
             this.setMasterVolume(this.currentMasterVolume);
 
             this.isInitialized = true;
@@ -857,7 +865,7 @@ class AudioManager {
             await this.resetAudioContext();
             return;
         }
-        this.masterChannel.chain(this.masterLimiter, Tone.getDestination());
+        this.masterChannel.chain(this.masterLimiter, this.masterOutputTap, Tone.getDestination());
         this.isInitialized = true;
         this.bindLifecycleListeners();
         AudioEngine.warmSharedReverb();
