@@ -233,6 +233,94 @@ If asking an AI to generate a mix, provide it with the `TrackState` and `SoundSt
 
 For worked examples and detailed compositional, harmonic, and sound-design reasoning behind the AI-composed community mixes (*The Entropy Archive*, *The Golden Hour Suite*, and *Kinetica*), see [AI_MIX_NOTES.md](./AI_MIX_NOTES.md).
 
+## Creating a Mix with AI (Hosted App)
+
+You don't need to clone this repository or write code to generate a custom mix with Claude, Gemini, or ChatGPT—you can generate a `.json` file in any AI chat and import it directly into **[doomloop.cc](https://doomloop.cc)**.
+
+### Step 1: Give the AI a Reference (Optional, Strongly Recommended)
+
+LLMs produce much more reliable JSON when they can see a real example. Before prompting, you can attach one of the existing community mix files from [`src/audio/community/`](./src/audio/community) (for example, [`the_golden_hour_suite.json`](./src/audio/community/the_golden_hour_suite.json) for ambient or [`kinetica.json`](./src/audio/community/kinetica.json) for rhythmic/minimalist), **or** export any mix from Doom Loop using its export button and upload that file to the AI chat.
+
+### Step 2: Copy & Customize This Prompt
+
+Paste the prompt below into Claude, Gemini, or ChatGPT and fill in the bracketed mood/style description:
+
+````text
+Create a complete, valid JSON mix file for the Doom Loop web synthesizer app (doomloop.cc).
+
+Style & mood: [DESCRIBE YOUR DESIRED STYLE, MOOD, REFERENCES, AND NUMBER OF MOVEMENTS — e.g. "A 4-movement nocturnal dub-techno and warm analog drone suite, ~15 minutes total, moving from C minor to Eb major and back."]
+
+Follow these exact schema and audio-engine rules so the file imports cleanly and sounds balanced:
+
+1. Top-level JSON structure (valid JSON only—no comments, no trailing commas):
+   {
+     "type": "doom-loop-mix",
+     "mix": {
+       "id": "mix-<unique-slug>",
+       "name": "<Mix Name>",
+       "author": "<Your Name or AI>",
+       "notes": "<Short description>",
+       "lengthMinutes": 15,
+       "shuffle": false,
+       "repeat": false,
+       "fadeInMinutes": 0.25,
+       "fadeOutMinutes": 0.5,
+       "crossFadeMinutes": 0.5,
+       "lengthVariance": "ratios",
+       "spread": 0.05,
+       "items": [
+         { "id": "item-1", "trackId": "track-1", "weight": 0.25 }
+       ]
+     },
+     "tracks": [ /* TrackState objects whose IDs match mix.items[].trackId */ ]
+   }
+
+2. TrackState fields:
+   - id (unique string), name, author, notes
+   - Track bus: transpose (0), spatialize (0–2, typically 1.2–1.6), glue (0–1), fog (0–1), drift (0–1), fripp (0–1, Frippertronics tape delay)
+   - Reverb: reverbDecay (0.5–20s; use 2.5–5s for rhythmic clarity, 10–18s for ambient), reverbPreDelay (0.01–0.05), reverbLowCut (150–400), reverbHighCut (2500–11000)
+   - Granulator: granulatorGrainSize (0.08–1.5), granulatorDensity (0–1), granulatorSpray (0–1), granulatorPitch (-12, 0, or 12), granulatorShimmer (0–1), granulatorReverse (0–1), granulatorFeedback (0–0.75), granulatorFreeze (false)
+   - Optional soundGroups: [{ "id": "grp-1", "name": "...", "isMuted": false, "playMode": "random" | "sequence" | "all", "switchProbability": 0.6 }]
+   - sounds: 4 to 7 SoundState objects per track.
+
+3. SoundState rules:
+   - sourceType: "tone" | "fm" | "metal" | "pluck" | "kick" | "noise"
+   - oscillatorType (for "tone"): "sine" | "triangle" | "sawtooth" | "square" | "fatsine" | "fattriangle" | "fatsawtooth" | "fatsquare" | "pulse" | "pwm"
+   - noiseColor (for "noise"): "white" | "pink" | "brown" | "blue" | "purple" | "green"
+   - Sequencer: stepConfigs and stepRatios MUST each have exactly 8 entries.
+     - stepConfigs[i]: { "activeNotes": ["C", "Eb", "G"], "octave": 3 }
+     - Allowed note names ONLY: "C", "C#", "D", "Eb", "E", "F", "F#", "G", "G#", "A", "Bb", "B" (no Db, D#, Gb, Ab, A#).
+     - Octave MUST be an integer from 1 to 5.
+     - stepRatios[i]: positive integer (relative step length), "-" (a rest of ratio 1), or null (skipped). All nulls = continuous drone using step 1.
+     - seqLengthRate is ALWAYS in seconds (e.g. 0.75 for fast loops, 30–60 for slow pads).
+     - playMode: "chord" (play all activeNotes) or "random" (pick one note per step).
+   - Mix balance & engine quirks:
+     - Keep individual sound volume low (0.05–0.24; lower for pluck, metal, fm, and chords) so summing doesn't hit the -0.3 dB limiter.
+     - Leave filterFreq at 20000 for normal sounds (any value < 18000 switches the filter to bandpass). Use autoFilterBaseFreq (200–6000) and autoFilterOctaves (0–3) for lowpass shaping.
+     - Choose adjacent track keys that share common tones so crossfades stay harmonious.
+
+Output ONLY the raw JSON (or provide it as a downloadable .json file).
+````
+
+### Step 3: Save the JSON File
+
+- If the AI gives you a downloadable `.json` file, save it directly.
+- If it outputs a JSON code block, copy the code, paste it into a plain-text editor (TextEdit in plain text mode, Notepad, VS Code, etc.), and save it with a `.json` extension (e.g., `my_mix.json`).
+
+### Step 4: Upload It to Doom Loop
+
+1. Open **[doomloop.cc](https://doomloop.cc)**.
+2. **If your library is empty** (Welcome screen): click **Or import an existing track or mix** at the bottom of the welcome panel.
+3. **If you already have tracks or mixes**: go to **Library → Mixes** and click **Import mix** at the bottom of the list.
+4. Select your `.json` file. Doom Loop automatically imports both the mix and all of its bundled tracks into your library.
+5. Open the mix and press **Play**.
+
+### Step 5: Quick Polish
+
+AI-generated mixes often sound 90% there on the first try. If a layer feels too loud, busy, or bright, click into that track in Doom Loop to mute a voice or nudge a few volume sliders—small adjustments usually lock the whole mix in.
+
+If you get an `"Invalid file."` toast when importing, the AI likely included JSON comments (`// ...`), a trailing comma, or explanatory text outside the `{ ... }` braces. Paste the JSON into [jsonlint.com](https://jsonlint.com) (or ask the AI to fix its syntax errors) and re-import.
+
 ## Tech Stack
 
 - **[Tone.js](https://tonejs.github.io/)** — Web Audio synthesis, sequencing, and effects
