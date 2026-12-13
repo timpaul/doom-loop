@@ -8,7 +8,7 @@ import type { SoundState } from '../types';
 
 export class TrackBus {
     public dryGain: Tone.Gain;
-    public reverb: Tone.Reverb;
+    public reverb: Tone.Convolver;
     public lowCutFilter: Tone.Filter;
     public highCutFilter: Tone.Filter;
     public summingGain: Tone.Gain;
@@ -165,8 +165,8 @@ export class TrackBus {
         this.frippMerge = new Tone.Merge();
 
         // 3.2s on Left, 3.8s on Right for polymetric tape delay
-        this.frippDelayL = new Tone.Delay({ delayTime: 3.2, maxDelay: 10 });
-        this.frippDelayR = new Tone.Delay({ delayTime: 3.8, maxDelay: 10 });
+        this.frippDelayL = new Tone.Delay({ delayTime: 3.2, maxDelay: 4 });
+        this.frippDelayR = new Tone.Delay({ delayTime: 3.8, maxDelay: 4 });
 
         // Tape head lowpass (4.5 kHz) + gentle highpass (140 Hz) so each repeat warms without low-mid buildup
         this.frippFilterL = new Tone.Filter({ type: 'lowpass', frequency: 4500, rolloff: -12, Q: 0.5 });
@@ -217,27 +217,8 @@ export class TrackBus {
 
         this.currentDecay = initialDecay;
         this.currentPreDelay = initialPreDelay;
-        this.reverb = new Tone.Reverb({ decay: initialDecay, preDelay: initialPreDelay, wet: 1.0 });
-
-        if (AudioEngine.sharedReverbBuffer && Math.abs(initialDecay - 4) < 0.01 && Math.abs(initialPreDelay - 0.01) < 0.001) {
-            try {
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                (this.reverb as any)._convolver.buffer = AudioEngine.sharedReverbBuffer;
-            } catch {
-                // Ignore
-            }
-        } else if (!AudioEngine.sharedReverbBuffer && Math.abs(initialDecay - 4) < 0.01 && Math.abs(initialPreDelay - 0.01) < 0.001) {
-            AudioEngine.warmSharedReverb().then(buf => {
-                if (buf && !this.isDisposed && Math.abs(this.currentDecay - 4) < 0.01 && Math.abs(this.currentPreDelay - 0.01) < 0.001) {
-                    try {
-                        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                        (this.reverb as any)._convolver.buffer = buf;
-                    } catch {
-                        // Ignore
-                    }
-                }
-            });
-        }
+        const initialIr = AudioEngine.getOrGenerateReverbBuffer(initialDecay, initialPreDelay);
+        this.reverb = new Tone.Convolver(initialIr ?? undefined);
 
         this.lowCutFilter = new Tone.Filter({ type: 'highpass', frequency: initialLowCut });
         this.highCutFilter = new Tone.Filter({ type: 'lowpass', frequency: initialHighCut });
@@ -404,8 +385,8 @@ export class TrackBus {
             // Ignore disconnection errors if nodes are already torn down
         }
 
-        this.frippDelayL = new Tone.Delay({ delayTime: 3.2, maxDelay: 10 });
-        this.frippDelayR = new Tone.Delay({ delayTime: 3.8, maxDelay: 10 });
+        this.frippDelayL = new Tone.Delay({ delayTime: 3.2, maxDelay: 4 });
+        this.frippDelayR = new Tone.Delay({ delayTime: 3.8, maxDelay: 4 });
 
         // Left tape loop
         this.frippSplit.connect(this.frippDelayL, 0);
@@ -459,8 +440,10 @@ export class TrackBus {
         }
         this.regenerateTimer = setTimeout(() => {
             if (!this.isDisposed) {
-                this.reverb.decay = decay;
-                this.reverb.preDelay = preDelay;
+                const buf = AudioEngine.getOrGenerateReverbBuffer(decay, preDelay);
+                if (buf) {
+                    this.reverb.buffer = new Tone.ToneAudioBuffer(buf);
+                }
             }
         }, 150);
     }
@@ -579,6 +562,21 @@ class AudioManager {
     private currentMasterVolume = 1;
 
     private constructor() {
+        // Use 'playback' latencyHint so the browser audio thread gets a larger hardware
+        // buffer (typically 20-85ms instead of ~3ms), preventing underrun crackles during
+        // heavy mix crossfades without affecting ambient playback.
+        if (typeof window !== 'undefined') {
+            try {
+                const playbackCtx = new Tone.Context({
+                    latencyHint: 'playback',
+                    lookAhead: FOREGROUND_LOOKAHEAD,
+                    updateInterval: FOREGROUND_UPDATE_INTERVAL
+                });
+                Tone.setContext(playbackCtx);
+            } catch {
+                // Fall back to default Tone context if unavailable
+            }
+        }
         this.masterChannel = new Tone.Volume(MASTER_GAIN_DB);
         this.masterLimiter = new Tone.Limiter(-0.3);
     }
@@ -605,13 +603,13 @@ class AudioManager {
 
     private bindContextStateListener() {
         try {
-            const rawCtx = Tone.context.rawContext as AudioContext;
+            const rawCtx = Tone.getContext().rawContext as AudioContext;
             if (!rawCtx || this.contextStateListenerBound === rawCtx) return;
             this.contextStateListenerBound = rawCtx;
             rawCtx.addEventListener('statechange', () => {
                 if (!this.isPlaybackActive || this.isResettingContext) return;
                 // Ignore stale listeners from a previously closed context
-                if (Tone.context.rawContext !== rawCtx) return;
+                if (Tone.getContext().rawContext !== rawCtx) return;
                 const state = rawCtx.state as string;
                 if (state === 'suspended' || state === 'interrupted') {
                     this.scheduleAutoResume(300);
@@ -673,7 +671,7 @@ class AudioManager {
             if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
 
             const endClock = Tone.immediate();
-            const rawState = Tone.context.state as string;
+            const rawState = Tone.getContext().state as string;
             if (endClock <= startClock + 0.001 || rawState !== 'running') {
                 void this.resetAudioContext();
             }
@@ -681,13 +679,13 @@ class AudioManager {
     }
 
     private async resumeWithTimeout(timeoutMs = 1200): Promise<boolean> {
-        const rawState = Tone.context.state as string;
+        const rawState = Tone.getContext().state as string;
         if (rawState === 'running') return true;
         if (rawState === 'closed') return false;
 
         try {
             const result = await Promise.race([
-                Tone.start().then(() => (Tone.context.state as string) === 'running'),
+                Tone.start().then(() => (Tone.getContext().state as string) === 'running'),
                 new Promise<boolean>(resolve => setTimeout(() => resolve(false), timeoutMs))
             ]);
             return result;
@@ -716,7 +714,7 @@ class AudioManager {
             try { this.masterChannel.dispose(); } catch { /* ignore */ }
             try { this.masterLimiter.dispose(); } catch { /* ignore */ }
 
-            const oldCtx = Tone.context;
+            const oldCtx = Tone.getContext();
             try {
                 if ((oldCtx.state as string) !== 'closed') {
                     await Promise.race([
@@ -730,6 +728,7 @@ class AudioManager {
             this.setAudioSessionType('playback');
 
             const newCtx = new Tone.Context({
+                latencyHint: 'playback',
                 lookAhead: FOREGROUND_LOOKAHEAD,
                 updateInterval: FOREGROUND_UPDATE_INTERVAL
             });
@@ -737,7 +736,7 @@ class AudioManager {
 
             this.masterChannel = new Tone.Volume(MASTER_GAIN_DB);
             this.masterLimiter = new Tone.Limiter(-0.3);
-            this.masterChannel.chain(this.masterLimiter, Tone.Destination);
+            this.masterChannel.chain(this.masterLimiter, Tone.getDestination());
             this.setMasterVolume(this.currentMasterVolume);
 
             this.isInitialized = true;
@@ -756,7 +755,7 @@ class AudioManager {
     }
 
     private setContextTiming(lookAhead: number, updateInterval: number) {
-        const ctx = Tone.context as Tone.Context;
+        const ctx = Tone.getContext() as Tone.Context;
         ctx.lookAhead = lookAhead;
         // Set updateInterval explicitly after lookAhead (Tone's lookAhead setter defaults updateInterval to lookAhead / 2)
         if ('updateInterval' in ctx) {
@@ -781,11 +780,11 @@ class AudioManager {
      */
     private exitBackgroundScheduling() {
         this.clearLookAheadDrain();
-        if (Tone.context.lookAhead <= FOREGROUND_LOOKAHEAD) {
+        if (Tone.getContext().lookAhead <= FOREGROUND_LOOKAHEAD) {
             this.setContextTiming(FOREGROUND_LOOKAHEAD, FOREGROUND_UPDATE_INTERVAL);
             return;
         }
-        this.highWaterNow = Tone.immediate() + Tone.context.lookAhead;
+        this.highWaterNow = Tone.immediate() + Tone.getContext().lookAhead;
         this.lookAheadDrainTimer = setInterval(() => {
             if (!this.isPlaybackActive) {
                 this.setForegroundLookAheadImmediate();
@@ -812,10 +811,10 @@ class AudioManager {
 
     private attemptAutoResume() {
         if (!this.isPlaybackActive || this.isResettingContext) return;
-        const rawState = Tone.context.state as string;
+        const rawState = Tone.getContext().state as string;
         if (rawState !== 'running' && rawState !== 'closed') {
             this.setAudioSessionType('playback');
-            Tone.context.resume().catch(() => {
+            Tone.getContext().resume().catch(() => {
                 // Browser may require a user gesture to resume after some interruptions
             });
         }
@@ -848,17 +847,17 @@ class AudioManager {
         if (this.isInitialized) {
             // Always resume inside the user gesture in case iOS suspended/interrupted the context
             const resumed = await this.resumeWithTimeout(1200);
-            if (!resumed && (Tone.context.state as string) !== 'running') {
+            if (!resumed && (Tone.getContext().state as string) !== 'running') {
                 await this.resetAudioContext();
             }
             return;
         }
         const started = await this.resumeWithTimeout(1500);
-        if (!started && (Tone.context.state as string) !== 'running') {
+        if (!started && (Tone.getContext().state as string) !== 'running') {
             await this.resetAudioContext();
             return;
         }
-        this.masterChannel.chain(this.masterLimiter, Tone.Destination);
+        this.masterChannel.chain(this.masterLimiter, Tone.getDestination());
         this.isInitialized = true;
         this.bindLifecycleListeners();
         AudioEngine.warmSharedReverb();
@@ -866,7 +865,7 @@ class AudioManager {
 
     public async resumeContext() {
         this.setAudioSessionType('playback');
-        if ((Tone.context.state as string) !== 'running') {
+        if ((Tone.getContext().state as string) !== 'running') {
             await this.resumeWithTimeout(1200);
         }
     }
@@ -1072,6 +1071,12 @@ class AudioManager {
 
     public syncSoundState(sound: SoundState, isPlaying: boolean, mixItemId?: string, isGroupStandby?: boolean) {
         const engineId = mixItemId ? `${mixItemId}-${sound.id}` : sound.id;
+        // Skip instantiating an AudioEngine for a sound that is currently in group standby;
+        // it will be created on demand if/when the group switches to it.
+        if (isGroupStandby && !this.engines.has(engineId) && !this.pendingDisposalEngines.has(engineId)) {
+            this.soundStates.set(engineId, sound);
+            return;
+        }
         const engine = this.getEngine(sound.id, mixItemId);
         this.soundStates.set(engineId, sound);
         const bus = this.getTrackBus(mixItemId);
@@ -1312,9 +1317,9 @@ class AudioManager {
             this.mainTrackBus.stop();
         }
         this.trackBuses.forEach(bus => bus.stop());
-        if (Tone.Transport.state === 'started') {
-            Tone.Transport.stop();
-            Tone.Transport.position = 0;
+        if (Tone.getTransport().state === 'started') {
+            Tone.getTransport().stop();
+            Tone.getTransport().position = 0;
         }
     }
 
@@ -1334,9 +1339,9 @@ class AudioManager {
             this.mainTrackBus.dispose();
             this.mainTrackBus = null;
         }
-        if (Tone.Transport.state === 'started') {
-            Tone.Transport.stop();
-            Tone.Transport.position = 0;
+        if (Tone.getTransport().state === 'started') {
+            Tone.getTransport().stop();
+            Tone.getTransport().position = 0;
         }
     }
 

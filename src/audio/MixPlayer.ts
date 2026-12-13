@@ -1,4 +1,5 @@
 import { audioManager } from './AudioManager';
+import { AudioEngine } from './AudioEngine';
 import type { MixState, TrackState, MixItem, SoundGroupState, SoundState } from '../types';
 import { getTrackGranulatorParams, getMaxCrossFadeMinutes } from '../types';
 import * as Tone from 'tone';
@@ -101,6 +102,9 @@ export class MixPlayer {
         this.tracks.clear();
         for (const t of tracks) {
             this.tracks.set(t.id, t);
+            // Pre-generate and cache reverb IR buffers ahead of playback so crossfades
+            // never pay IR generation cost when starting an incoming track.
+            AudioEngine.getOrGenerateReverbBuffer(t.reverbDecay ?? 4, t.reverbPreDelay ?? 0.01);
         }
         this.regenerateSelection();
     }
@@ -132,6 +136,9 @@ export class MixPlayer {
         this.tracks.clear();
         for (const t of tracks) {
             this.tracks.set(t.id, t);
+            // Pre-generate and cache reverb IR buffers ahead of playback so crossfades
+            // never pay IR generation cost when starting an incoming track.
+            AudioEngine.getOrGenerateReverbBuffer(t.reverbDecay ?? 4, t.reverbPreDelay ?? 0.01);
         }
 
         if (!this.isPlaying) {
@@ -501,6 +508,14 @@ export class MixPlayer {
     private startTrackSync(item: MixScheduleItem) {
         const track = this.tracks.get(item.trackId);
         if (!track) return;
+        // Configure reverb FIRST so getTrackBus creates the TrackBus with the track's
+        // exact reverb parameters (avoiding a default 4s build followed by a mid-fade swap).
+        audioManager.setTrackReverb({
+            decay: track.reverbDecay ?? 4,
+            preDelay: track.reverbPreDelay ?? 0.01,
+            lowCut: track.reverbLowCut ?? 20,
+            highCut: track.reverbHighCut ?? 20000
+        }, item.mixItemId);
         // Reset track channel volume before starting sounds so they don't blare at previous volume
         audioManager.setTrackVolume(item.mixItemId, 0);
         audioManager.setTrackGain(track.gain ?? 0, item.mixItemId);
@@ -511,12 +526,6 @@ export class MixPlayer {
         audioManager.setTrackFog(track.fog ?? 0, item.mixItemId);
         audioManager.setTrackFripp(track.fripp ?? 0, item.mixItemId);
         audioManager.setTrackGranulator(getTrackGranulatorParams(track), item.mixItemId);
-        audioManager.setTrackReverb({
-            decay: track.reverbDecay ?? 4,
-            preDelay: track.reverbPreDelay ?? 0.01,
-            lowCut: track.reverbLowCut ?? 20,
-            highCut: track.reverbHighCut ?? 20000
-        }, item.mixItemId);
         const groupChosen = new Map<string, string>();
         const soundGroups = track.soundGroups || [];
         const groupMap = new Map(soundGroups.map(g => [g.id, g]));

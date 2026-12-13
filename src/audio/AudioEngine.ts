@@ -12,7 +12,7 @@ export type OscillatorType = 'sine' | 'square' | 'triangle' | 'sawtooth' | 'fats
 type BypassableEffect = 'chorus' | 'chebyshev' | 'delay' | 'vibrato';
 
 interface EffectSlot {
-    node: Tone.ToneAudioNode;
+    node: Tone.ToneAudioNode | null;
     bypassable: BypassableEffect | null; // null = always wired into the chain
     wanted: boolean; // effect is currently set to a non-zero amount
     wired: boolean; // effect is currently connected into the chain
@@ -100,11 +100,11 @@ function enableVoiceStealing(polySynth: Tone.PolySynth) {
 export class AudioEngine {
     public channel: Tone.Channel;
 
-    // Generators
-    private noise: Tone.Noise;
-    private noiseFilter: Tone.Filter; // For custom noise colors
-    private noiseEnv: Tone.AmplitudeEnvelope;
-    private polySynth: Tone.PolySynth;
+    // Generators (lazily instantiated on demand so unused synth/noise nodes cost zero CPU/RAM)
+    private noise: Tone.Noise | null = null;
+    private noiseFilter: Tone.Filter | null = null; // For custom noise colors
+    private noiseEnv: Tone.AmplitudeEnvelope | null = null;
+    private polySynth: Tone.PolySynth | null = null;
     private metalVoices: ContinuousMetalSynth[] = [];
 
     // Effects
@@ -129,8 +129,8 @@ export class AudioEngine {
     private detuneRandomParams = { rate: 30, depth: 0 };
     private currentRandomDetuneOffset = 0;
 
-    // Detune LFO via Vibrato effect (Sine mode)
-    private vibrato: Tone.Vibrato;
+    // Detune LFO via Vibrato effect (Sine mode, lazily instantiated)
+    private vibrato: Tone.Vibrato | null = null;
 
     // Track current LFO types to know when to re-route
     private currentVolLfoType: LFOModType = 'sine';
@@ -143,13 +143,13 @@ export class AudioEngine {
     private granulatorSendGain: Tone.Gain;
     private currentReverbAmount = 0;
     private currentGranulatorAmount = 0;
-    private delay: Tone.FeedbackDelay;
-    private chorus: Tone.Chorus;
+    private delay: Tone.FeedbackDelay | null = null;
+    private chorus: Tone.Chorus | null = null;
     private distortion: Tone.Distortion;
-    private chebyshev: Tone.Chebyshev;
+    private chebyshev: Tone.Chebyshev | null = null;
 
     private currentSource: SoundType | null = null;
-    private currentSynthVoice: SoundType = 'tone';
+    private currentSynthVoice: SoundType | null = null;
     private currentOscType: OscillatorType = 'sine';
     private isContinuous = false;
     private sequencePart: Tone.Part | null = null;
@@ -187,19 +187,13 @@ export class AudioEngine {
 
         this.panLfo = new Tone.LFO({ frequency: 1, min: 0, max: 0 }).start();
 
-        // Detune LFO via Vibrato (inserted in chain before channel)
-        this.vibrato = new Tone.Vibrato({ frequency: 1, depth: 0, wet: 1 });
-
         // Random modulation signal for Pan (permanently connected so connectSignal never wipes out base pan)
         this.randomPanSignal = new Tone.Signal(0);
 
         this.dryGain = new Tone.Gain(1);
         this.reverbSendGain = new Tone.Gain(0);
         this.granulatorSendGain = new Tone.Gain(0);
-        this.delay = new Tone.FeedbackDelay({ delayTime: "8n", feedback: 0.5, wet: 0, maxDelay: 5 });
-        this.chorus = new Tone.Chorus({ frequency: 1.5, delayTime: 3.5, depth: 0.7, wet: 0 });
         this.distortion = new Tone.Distortion(0);
-        this.chebyshev = new Tone.Chebyshev({ order: 50, wet: 0 });
 
         // Channel alternatives for Volume and Pan
         this.channel = new Tone.Channel({ volume: 0, pan: 0 }); // Keeping just for routing volume currently, could be simplified to Gain
@@ -210,17 +204,18 @@ export class AudioEngine {
         this.randomPanSignal.connect(this.panner.pan);
 
         // Chain effects - note the panner is LAST before output.
-        // Only always-on stages are connected here; bypassable effects (all at 0 by
-        // default) are wired in on demand by setEffectWanted().
-        const slot = (node: Tone.ToneAudioNode, bypassable: BypassableEffect | null): EffectSlot =>
+        // Only always-on stages are instantiated and connected here; bypassable effects
+        // (chorus, chebyshev, delay, vibrato) are lazily instantiated on demand when
+        // their amount becomes > 0, avoiding heavy WaveShaper/Delay allocations on startup.
+        const slot = (node: Tone.ToneAudioNode | null, bypassable: BypassableEffect | null): EffectSlot =>
             ({ node, bypassable, wanted: false, wired: bypassable === null, bypassTimer: null });
         this.effectSlots = [
             slot(this.volLfoGain, null),
-            slot(this.chorus, 'chorus'),
-            slot(this.chebyshev, 'chebyshev'),
+            slot(null, 'chorus'),
+            slot(null, 'chebyshev'),
             slot(this.distortion, null),
-            slot(this.delay, 'delay'),
-            slot(this.vibrato, 'vibrato'),
+            slot(null, 'delay'),
+            slot(null, 'vibrato'),
             slot(this.panner, null),
         ];
         this.channel.chain(this.lowCutFilter, this.filter, this.autoFilter, this.volLfoGain);
@@ -235,28 +230,62 @@ export class AudioEngine {
             this.granulatorSendGain.connect(granulatorDestination);
         }
         this.rebuildEffectChain();
+    }
 
-        // Setup Noise
-        this.noiseFilter = new Tone.Filter({ type: 'allpass' });
-        this.noiseEnv = new Tone.AmplitudeEnvelope({
-            attack: 0.5,
-            decay: 0.1,
-            sustain: 1.0,
-            release: 2.0
-        });
-        this.noise = new Tone.Noise("brown");
-        // Route noise through filter, then envelope, then main channel
-        this.noise.chain(this.noiseFilter, this.noiseEnv, this.channel);
+    private setSlotNode(effect: BypassableEffect, node: Tone.ToneAudioNode) {
+        const slot = this.effectSlots.find(s => s.bypassable === effect);
+        if (slot) slot.node = node;
+    }
 
-        // Setup Synth
-        this.polySynth = new Tone.PolySynth(Tone.Synth, {
-            oscillator: { type: 'sine' },
-            envelope: { attack: 0.5, decay: 0.1, sustain: 1, release: 2 },
-            volume: -6
-        });
-        this.polySynth.maxPolyphony = 32;
-        enableVoiceStealing(this.polySynth);
-        this.polySynth.connect(this.channel);
+    private ensureDelay(): Tone.FeedbackDelay {
+        if (!this.delay) {
+            this.delay = new Tone.FeedbackDelay({ delayTime: "8n", feedback: 0.5, wet: 0, maxDelay: 5 });
+            this.setSlotNode('delay', this.delay);
+        }
+        return this.delay;
+    }
+
+    private ensureChorus(): Tone.Chorus {
+        if (!this.chorus) {
+            this.chorus = new Tone.Chorus({ frequency: 1.5, delayTime: 3.5, depth: 0.7, wet: 0 });
+            this.setSlotNode('chorus', this.chorus);
+        }
+        return this.chorus;
+    }
+
+    private ensureChebyshev(): Tone.Chebyshev {
+        if (!this.chebyshev) {
+            this.chebyshev = new Tone.Chebyshev({ order: 50, wet: 0 });
+            this.setSlotNode('chebyshev', this.chebyshev);
+        }
+        return this.chebyshev;
+    }
+
+    private ensureVibrato(): Tone.Vibrato {
+        if (!this.vibrato) {
+            this.vibrato = new Tone.Vibrato({ frequency: 1, depth: 0, wet: 1 });
+            this.setSlotNode('vibrato', this.vibrato);
+        }
+        return this.vibrato;
+    }
+
+    private ensureNoiseChain() {
+        if (!this.noise || !this.noiseFilter || !this.noiseEnv) {
+            this.noiseFilter = new Tone.Filter({ type: 'allpass' });
+            this.noiseEnv = new Tone.AmplitudeEnvelope({
+                attack: 0.5,
+                decay: 0.1,
+                sustain: 1.0,
+                release: 2.0
+            });
+            if (this.currentEnvelopeStr) {
+                try {
+                    this.noiseEnv.set(JSON.parse(this.currentEnvelopeStr));
+                } catch { /* ignore */ }
+            }
+            this.noise = new Tone.Noise("brown");
+            this.noise.chain(this.noiseFilter, this.noiseEnv, this.channel);
+        }
     }
 
     private rebuildEffectChain() {
@@ -264,17 +293,19 @@ export class AudioEngine {
 
         // Disconnect outputs of all slots except panner (panner remains connected to outputDestination)
         for (let i = 0; i < this.effectSlots.length - 1; i++) {
+            const node = this.effectSlots[i].node;
+            if (!node) continue;
             try {
-                this.effectSlots[i].node.disconnect();
+                node.disconnect();
             } catch {
                 // Ignore if not connected
             }
         }
 
         // Connect active slots in order
-        const activeSlots = this.effectSlots.filter(s => s.wired);
+        const activeSlots = this.effectSlots.filter(s => s.wired && s.node !== null);
         for (let i = 0; i < activeSlots.length - 1; i++) {
-            activeSlots[i].node.connect(activeSlots[i + 1].node);
+            activeSlots[i].node!.connect(activeSlots[i + 1].node!);
         }
     }
 
@@ -307,34 +338,80 @@ export class AudioEngine {
         }
     }
 
-    public static sharedReverbBuffer: AudioBuffer | null = null;
-    private static sharedReverbPromise: Promise<AudioBuffer | null> | null = null;
+    private static reverbBufferCache: Map<string, AudioBuffer> = new Map();
+    private static readonly MAX_REVERB_CACHE = 24;
 
     public static resetSharedReverb() {
-        AudioEngine.sharedReverbBuffer = null;
-        AudioEngine.sharedReverbPromise = null;
+        AudioEngine.reverbBufferCache.clear();
+    }
+
+    /**
+     * Synchronously generates (and caches) a stereo exponential-decay impulse response
+     * matching Tone.Reverb's decay curve without spawning an OfflineAudioContext.
+     *
+     * Tone.Reverb uses timeConstant = ln(decay + 1) / ln(200), so for long decays (e.g. 16-17.5s)
+     * the tail falls below -108 dB well before `decay` seconds. Truncating once the envelope
+     * passes 12.5 time constants (~-108.6 dB) with a smooth fade-out avoids making ConvolverNode
+     * run FFT convolution over many seconds of inaudible digital silence.
+     */
+    public static getOrGenerateReverbBuffer(decay: number, preDelay = 0.01): AudioBuffer | null {
+        const clampedDecay = Math.max(0.05, decay);
+        const clampedPreDelay = Math.max(0, preDelay);
+        const key = `${clampedDecay.toFixed(2)}_${clampedPreDelay.toFixed(3)}`;
+
+        const cached = AudioEngine.reverbBufferCache.get(key);
+        if (cached) {
+            // Refresh LRU order
+            AudioEngine.reverbBufferCache.delete(key);
+            AudioEngine.reverbBufferCache.set(key, cached);
+            return cached;
+        }
+
+        try {
+            const sampleRate = Tone.getContext().sampleRate || 48000;
+            const timeConstant = Math.log(clampedDecay + 1) / Math.log(200);
+            const effectiveDecay = Math.min(clampedDecay, Math.max(0.5, timeConstant * 12.5));
+            const totalDuration = clampedPreDelay + effectiveDecay;
+            const totalSamples = Math.max(256, Math.ceil(totalDuration * sampleRate));
+            const preDelaySamples = Math.min(totalSamples - 1, Math.floor(clampedPreDelay * sampleRate));
+            const decaySamples = Math.max(1, totalSamples - preDelaySamples);
+            const fadeStartIdx = Math.floor(decaySamples * 0.9);
+            const fadeLen = Math.max(1, decaySamples - fadeStartIdx);
+            const fadeStartGain = Math.exp(-(fadeStartIdx / sampleRate) / timeConstant);
+            const invTauSr = 1 / (timeConstant * sampleRate);
+
+            const buffer = Tone.getContext().createBuffer(2, totalSamples, sampleRate);
+            const chL = buffer.getChannelData(0);
+            const chR = buffer.getChannelData(1);
+
+            for (let i = 0; i < decaySamples; i++) {
+                let env: number;
+                if (i < fadeStartIdx) {
+                    env = Math.exp(-i * invTauSr);
+                } else {
+                    const t = (i - fadeStartIdx) / fadeLen;
+                    env = fadeStartGain * (1 - t);
+                }
+                const idx = preDelaySamples + i;
+                chL[idx] = (Math.random() * 2 - 1) * env;
+                chR[idx] = (Math.random() * 2 - 1) * env;
+            }
+
+            if (AudioEngine.reverbBufferCache.size >= AudioEngine.MAX_REVERB_CACHE) {
+                const oldestKey = AudioEngine.reverbBufferCache.keys().next().value;
+                if (oldestKey !== undefined) {
+                    AudioEngine.reverbBufferCache.delete(oldestKey);
+                }
+            }
+            AudioEngine.reverbBufferCache.set(key, buffer);
+            return buffer;
+        } catch {
+            return null;
+        }
     }
 
     public static async warmSharedReverb(): Promise<AudioBuffer | null> {
-        if (AudioEngine.sharedReverbBuffer) return AudioEngine.sharedReverbBuffer;
-        if (!AudioEngine.sharedReverbPromise) {
-            AudioEngine.sharedReverbPromise = (async () => {
-                try {
-                    const tempReverb = new Tone.Reverb({ decay: 4, wet: 1 });
-                    await tempReverb.ready;
-                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                    const buf = (tempReverb as any)._convolver?.buffer as AudioBuffer | undefined;
-                    tempReverb.dispose();
-                    if (buf) {
-                        AudioEngine.sharedReverbBuffer = buf;
-                    }
-                    return AudioEngine.sharedReverbBuffer;
-                } catch {
-                    return null;
-                }
-            })();
-        }
-        return AudioEngine.sharedReverbPromise;
+        return AudioEngine.getOrGenerateReverbBuffer(4, 0.01);
     }
 
     public async initialize() {
@@ -381,10 +458,10 @@ export class AudioEngine {
             }
         }
         this.stop();
-        this.noise.dispose();
-        this.noiseFilter.dispose();
-        this.noiseEnv.dispose();
-        this.polySynth.dispose();
+        this.noise?.dispose();
+        this.noiseFilter?.dispose();
+        this.noiseEnv?.dispose();
+        this.polySynth?.dispose();
         this.metalVoices.forEach(voice => {
             voice.stopOscillators();
             voice.disconnect();
@@ -397,7 +474,7 @@ export class AudioEngine {
         this.volLfoGain.dispose();
         this.volLfo.dispose();
         this.panLfo.dispose();
-        this.vibrato.dispose();
+        this.vibrato?.dispose();
         this.randomPanSignal.dispose();
         this.clearRandomRunner(this.volRandomRunner);
         this.clearRandomRunner(this.panRandomRunner);
@@ -409,11 +486,11 @@ export class AudioEngine {
             this.sequencePart = null;
         }
         if (this.sequenceEventId !== null) {
-            Tone.Transport.clear(this.sequenceEventId);
+            Tone.getTransport().clear(this.sequenceEventId);
             this.sequenceEventId = null;
         }
         if (this.sequenceEndEventId !== null) {
-            Tone.Transport.clear(this.sequenceEndEventId);
+            Tone.getTransport().clear(this.sequenceEndEventId);
             this.sequenceEndEventId = null;
         }
         this.onSequenceEnd = null;
@@ -424,10 +501,10 @@ export class AudioEngine {
         this.dryGain.dispose();
         this.reverbSendGain.dispose();
         this.granulatorSendGain.dispose();
-        this.delay.dispose();
-        this.chorus.dispose();
+        this.delay?.dispose();
+        this.chorus?.dispose();
         this.distortion.dispose();
-        this.chebyshev.dispose();
+        this.chebyshev?.dispose();
         this.panner.dispose();
         this.channel.dispose();
     }
@@ -446,30 +523,34 @@ export class AudioEngine {
         this.currentSource = sourceType;
 
         if (sourceType === 'noise') {
+            this.ensureNoiseChain();
+            const noise = this.noise!;
+            const noiseFilter = this.noiseFilter!;
+            const noiseEnv = this.noiseEnv!;
             const { color, events, loopLength, noteLengthRatio = 1.0, isContinuous = false, slack = 0, envelope } = value as { color: NoiseColor, events?: Array<{ time: number, notes: string[], duration: number, stepIndex?: number }>, loopLength?: number, noteLengthRatio?: number, isContinuous?: boolean, slack?: number, envelope: { attack: number, decay: number, sustain: number, release: number } };
             this.isContinuous = isContinuous;
 
             // Native Tone.js noise types
             if (color === 'white' || color === 'pink' || color === 'brown') {
-                this.noise.type = color;
-                this.noiseFilter.type = 'allpass'; // No filtering needed
+                noise.type = color;
+                noiseFilter.type = 'allpass'; // No filtering needed
             } else {
                 // Approximate custom colors
-                this.noise.type = 'white';
+                noise.type = 'white';
                 if (color === 'blue') {
-                    this.noiseFilter.set({ type: 'highpass', frequency: 1000, rolloff: -12 });
+                    noiseFilter.set({ type: 'highpass', frequency: 1000, rolloff: -12 });
                 } else if (color === 'purple') {
-                    this.noiseFilter.set({ type: 'highpass', frequency: 2000, rolloff: -24 });
+                    noiseFilter.set({ type: 'highpass', frequency: 2000, rolloff: -24 });
                 } else if (color === 'green') {
-                    this.noiseFilter.set({ type: 'bandpass', frequency: 500, Q: 2 });
+                    noiseFilter.set({ type: 'bandpass', frequency: 500, Q: 2 });
                 }
             }
-            this.noiseEnv.set(envelope);
-            this.noise.start();
+            noiseEnv.set(envelope);
+            noise.start();
 
             if (events && events.length > 0 && loopLength !== undefined) {
                 if (isContinuous) {
-                    this.noiseEnv.triggerAttack();
+                    noiseEnv.triggerAttack();
                 } else {
                     if (slack > 0) {
                         let stepIndex = 0;
@@ -483,7 +564,7 @@ export class AudioEngine {
 
                             if (event.notes && event.notes.length > 0) {
                                 const playDuration = Math.max(0.01, event.duration * noteLengthRatio);
-                                this.noiseEnv.triggerAttackRelease(playDuration, time);
+                                noiseEnv.triggerAttackRelease(playDuration, time);
                             }
                             
                             const randomFactor = Math.pow(2, (Math.random() * 2 - 1) * slack);
@@ -492,16 +573,16 @@ export class AudioEngine {
                             stepIndex = (stepIndex + 1) % events.length;
 
                             if (isLastStep) {
-                                this.sequenceEndEventId = Tone.Transport.scheduleOnce((endTime) => {
+                                this.sequenceEndEventId = Tone.getTransport().scheduleOnce((endTime) => {
                                     this.sequenceEndEventId = null;
                                     this.scheduleSequenceEnd(endTime);
                                 }, "+" + nextDuration);
                             }
-                            this.sequenceEventId = Tone.Transport.scheduleOnce(scheduleNextStep, "+" + nextDuration);
+                            this.sequenceEventId = Tone.getTransport().scheduleOnce(scheduleNextStep, "+" + nextDuration);
                         };
 
-                        if (Tone.Transport.state !== 'started') Tone.Transport.start();
-                        this.sequenceEventId = Tone.Transport.scheduleOnce(scheduleNextStep, "+" + 0.05);
+                        if (Tone.getTransport().state !== 'started') Tone.getTransport().start();
+                        this.sequenceEventId = Tone.getTransport().scheduleOnce(scheduleNextStep, "+" + 0.05);
                     } else {
                         const partEvents: any[] = events.map(e => ({ ...e }));
                         if (loopLength > 0) {
@@ -523,24 +604,24 @@ export class AudioEngine {
                             }
                             if (event.notes && event.notes.length > 0) {
                                 const playDuration = Math.max(0.01, event.duration * noteLengthRatio);
-                                this.noiseEnv.triggerAttackRelease(playDuration, time);
+                                noiseEnv.triggerAttackRelease(playDuration, time);
                             }
                         }, partEvents);
 
                         this.sequencePart.loop = true;
                         this.sequencePart.loopEnd = loopLength;
 
-                        const isTransportRunning = Tone.Transport.state === 'started';
-                        const startTime = (isTransportRunning && Tone.Transport.seconds >= 0.05) ? Tone.Transport.seconds + 0.05 : 0;
+                        const isTransportRunning = Tone.getTransport().state === 'started';
+                        const startTime = (isTransportRunning && Tone.getTransport().seconds >= 0.05) ? Tone.getTransport().seconds + 0.05 : 0;
                         this.sequencePart.start(startTime);
 
                         if (!isTransportRunning) {
-                            Tone.Transport.start();
+                            Tone.getTransport().start();
                         }
                     }
                 }
             } else {
-                this.noiseEnv.triggerAttack();
+                noiseEnv.triggerAttack();
             }
         } else if (sourceType === 'metal') {
             // Expecting value to be: { events: [...], loopLength: number, playMode: string, noteLengthRatio: number, isContinuous: boolean, envelope: { ... } }
@@ -591,16 +672,16 @@ export class AudioEngine {
                             stepIndex = (stepIndex + 1) % events.length;
 
                             if (isLastStep) {
-                                this.sequenceEndEventId = Tone.Transport.scheduleOnce((endTime) => {
+                                this.sequenceEndEventId = Tone.getTransport().scheduleOnce((endTime) => {
                                     this.sequenceEndEventId = null;
                                     this.scheduleSequenceEnd(endTime);
                                 }, "+" + nextDuration);
                             }
-                            this.sequenceEventId = Tone.Transport.scheduleOnce(scheduleNextStep, "+" + nextDuration);
+                            this.sequenceEventId = Tone.getTransport().scheduleOnce(scheduleNextStep, "+" + nextDuration);
                         };
 
-                        if (Tone.Transport.state !== 'started') Tone.Transport.start();
-                        this.sequenceEventId = Tone.Transport.scheduleOnce(scheduleNextStep, "+" + 0.05);
+                        if (Tone.getTransport().state !== 'started') Tone.getTransport().start();
+                        this.sequenceEventId = Tone.getTransport().scheduleOnce(scheduleNextStep, "+" + 0.05);
                     } else {
                         const partEvents: any[] = events.map(e => ({ ...e }));
                         if (loopLength > 0) {
@@ -639,12 +720,12 @@ export class AudioEngine {
                         this.sequencePart.loop = true;
                         this.sequencePart.loopEnd = loopLength;
 
-                        const isTransportRunning = Tone.Transport.state === 'started';
-                        const startTime = (isTransportRunning && Tone.Transport.seconds >= 0.05) ? Tone.Transport.seconds + 0.05 : 0;
+                        const isTransportRunning = Tone.getTransport().state === 'started';
+                        const startTime = (isTransportRunning && Tone.getTransport().seconds >= 0.05) ? Tone.getTransport().seconds + 0.05 : 0;
                         this.sequencePart.start(startTime);
 
                         if (!isTransportRunning) {
-                            Tone.Transport.start();
+                            Tone.getTransport().start();
                         }
                     }
                 }
@@ -657,13 +738,13 @@ export class AudioEngine {
             // Apply envelope to synthesizer
             this.setEnvelope(envelope);
 
-            if (events.length > 0) {
+            if (events.length > 0 && this.polySynth) {
                 if (isContinuous) {
                     if (playMode === 'random' && events[0].notes.length > 0) {
                         const randomNote = events[0].notes[Math.floor(Math.random() * events[0].notes.length)];
-                        this.polySynth.triggerAttack([randomNote], Tone.now());
+                        this.polySynth?.triggerAttack([randomNote], Tone.now());
                     } else if (events[0].notes.length > 0) {
-                        this.polySynth.triggerAttack(events[0].notes, Tone.now());
+                        this.polySynth?.triggerAttack(events[0].notes, Tone.now());
                     }
                 } else {
                     if (slack > 0) {
@@ -678,10 +759,10 @@ export class AudioEngine {
                                 if (playMode === 'random') {
                                     const randomNote = event.notes[Math.floor(Math.random() * event.notes.length)];
                                     notesPlaying = [randomNote.replace(/[0-9]/g, '')];
-                                    this.polySynth.triggerAttackRelease([randomNote], playDuration, time);
+                                    this.polySynth?.triggerAttackRelease([randomNote], playDuration, time);
                                 } else {
                                     notesPlaying = event.notes.map((n: string) => n.replace(/[0-9]/g, ''));
-                                    this.polySynth.triggerAttackRelease(event.notes, playDuration, time);
+                                    this.polySynth?.triggerAttackRelease(event.notes, playDuration, time);
                                 }
                             }
 
@@ -695,16 +776,16 @@ export class AudioEngine {
                             stepIndex = (stepIndex + 1) % events.length;
 
                             if (isLastStep) {
-                                this.sequenceEndEventId = Tone.Transport.scheduleOnce((endTime) => {
+                                this.sequenceEndEventId = Tone.getTransport().scheduleOnce((endTime) => {
                                     this.sequenceEndEventId = null;
                                     this.scheduleSequenceEnd(endTime);
                                 }, "+" + nextDuration);
                             }
-                            this.sequenceEventId = Tone.Transport.scheduleOnce(scheduleNextStep, "+" + nextDuration);
+                            this.sequenceEventId = Tone.getTransport().scheduleOnce(scheduleNextStep, "+" + nextDuration);
                         };
 
-                        if (Tone.Transport.state !== 'started') Tone.Transport.start();
-                        this.sequenceEventId = Tone.Transport.scheduleOnce(scheduleNextStep, "+" + 0.05);
+                        if (Tone.getTransport().state !== 'started') Tone.getTransport().start();
+                        this.sequenceEventId = Tone.getTransport().scheduleOnce(scheduleNextStep, "+" + 0.05);
                     } else {
                         const partEvents: any[] = events.map(e => ({ ...e }));
                         if (loopLength > 0) {
@@ -727,10 +808,10 @@ export class AudioEngine {
                                 if (playMode === 'random') {
                                     const randomNote = event.notes[Math.floor(Math.random() * event.notes.length)];
                                     notesPlaying = [randomNote.replace(/[0-9]/g, '')];
-                                    this.polySynth.triggerAttackRelease([randomNote], playDuration, time);
+                                    this.polySynth?.triggerAttackRelease([randomNote], playDuration, time);
                                 } else {
                                     notesPlaying = event.notes.map((n: string) => n.replace(/[0-9]/g, ''));
-                                    this.polySynth.triggerAttackRelease(event.notes, playDuration, time);
+                                    this.polySynth?.triggerAttackRelease(event.notes, playDuration, time);
                                 }
                             }
                             if (typeof event.stepIndex === 'number') {
@@ -741,12 +822,12 @@ export class AudioEngine {
                         this.sequencePart.loop = true;
                         this.sequencePart.loopEnd = loopLength;
 
-                        const isTransportRunning = Tone.Transport.state === 'started';
-                        const startTime = (isTransportRunning && Tone.Transport.seconds >= 0.05) ? Tone.Transport.seconds + 0.05 : 0;
+                        const isTransportRunning = Tone.getTransport().state === 'started';
+                        const startTime = (isTransportRunning && Tone.getTransport().seconds >= 0.05) ? Tone.getTransport().seconds + 0.05 : 0;
                         this.sequencePart.start(startTime);
 
                         if (!isTransportRunning) {
-                            Tone.Transport.start();
+                            Tone.getTransport().start();
                         }
                     }
                 }
@@ -800,11 +881,11 @@ export class AudioEngine {
             this.sequencePart = null;
         }
         if (this.sequenceEventId !== null) {
-            Tone.Transport.clear(this.sequenceEventId);
+            Tone.getTransport().clear(this.sequenceEventId);
             this.sequenceEventId = null;
         }
         if (this.sequenceEndEventId !== null) {
-            Tone.Transport.clear(this.sequenceEndEventId);
+            Tone.getTransport().clear(this.sequenceEndEventId);
             this.sequenceEndEventId = null;
         }
         this.onSequenceEnd = null;
@@ -812,12 +893,12 @@ export class AudioEngine {
         this.onStep?.(null, []);
 
         if (this.currentSource === 'noise') {
-            this.noiseEnv.triggerRelease();
+            this.noiseEnv?.triggerRelease();
         } else if (this.isContinuous) {
             if (this.currentSource === 'metal') {
                 this.metalVoices.forEach(voice => voice.stopOscillators());
             } else if (this.currentSource !== null) {
-                this.polySynth.releaseAll();
+                this.polySynth?.releaseAll();
             }
             this.isContinuous = false;
         }
@@ -832,11 +913,11 @@ export class AudioEngine {
             this.sequencePart = null;
         }
         if (this.sequenceEventId !== null) {
-            Tone.Transport.clear(this.sequenceEventId);
+            Tone.getTransport().clear(this.sequenceEventId);
             this.sequenceEventId = null;
         }
         if (this.sequenceEndEventId !== null) {
-            Tone.Transport.clear(this.sequenceEndEventId);
+            Tone.getTransport().clear(this.sequenceEndEventId);
             this.sequenceEndEventId = null;
         }
         this.onSequenceEnd = null;
@@ -844,17 +925,17 @@ export class AudioEngine {
         this.onStep?.(null, []);
 
         if (this.currentSource === 'noise') {
-            this.noiseEnv.triggerRelease();
-            // We should ideally wait for the release to finish before stopping the noise oscillator
-            // but for simplicity we'll just stop it immediately or leave it running (it's gated by the envelope anyway)
-            const releaseTime = Tone.Time(this.noiseEnv.get().release).toSeconds();
-            setTimeout(() => {
-                if (this.currentSource !== 'noise') this.noise.stop();
-            }, releaseTime * 1000);
+            this.noiseEnv?.triggerRelease();
+            if (this.noiseEnv && this.noise) {
+                const releaseTime = Tone.Time(this.noiseEnv.get().release).toSeconds();
+                setTimeout(() => {
+                    if (this.currentSource !== 'noise' && !this.isDisposed) this.noise?.stop();
+                }, releaseTime * 1000);
+            }
         } else if (this.currentSource === 'metal') {
             this.metalVoices.forEach(voice => voice.stopOscillators());
         } else if (this.currentSource !== null) {
-            this.polySynth.releaseAll();
+            this.polySynth?.releaseAll();
         }
         this.currentSource = null;
         this.stopRandomLfos();
@@ -1127,7 +1208,7 @@ export class AudioEngine {
         if (type === 'random') {
             // Bypass fixed-frequency Vibrato and smoothly glide synth voice detune (cents) instead
             this.setEffectWanted('vibrato', false);
-            this.vibrato.set({ depth: 0 });
+            this.vibrato?.set({ depth: 0 });
             this.currentDetuneLfoType = 'random';
             this.detuneRandomParams = { rate: effectiveRate, depth };
             if (!wanted) {
@@ -1146,13 +1227,17 @@ export class AudioEngine {
                 this.currentRandomDetuneOffset = 0;
                 this.applyEffectiveDetune(0.1);
             }
+            if (!wanted && !this.vibrato) {
+                return;
+            }
+            const vibrato = wanted ? this.ensureVibrato() : this.vibrato!;
             this.setEffectWanted('vibrato', wanted);
             const freq = 1 / effectiveRate;
             // Clamp vibrato frequency to avoid sub-audio artifacts
             const vibratoFreq = Math.max(freq, 0.05);
-            this.vibrato.set({ frequency: vibratoFreq, depth: depth, wet: 1 });
+            vibrato.set({ frequency: vibratoFreq, depth: depth, wet: 1 });
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            const internalLfo = (this.vibrato as any)._lfo;
+            const internalLfo = (vibrato as any)._lfo;
             if (internalLfo) {
                 // Vibrato default phase is -90 so resting position is at the center
                 internalLfo.phase = -90 + (phaseOffset * 360);
@@ -1191,20 +1276,29 @@ export class AudioEngine {
     }
 
     public setDelay(amount: number, time: number = 0.25, feedback: number = 0.5) {
-        this.setEffectWanted('delay', amount > 0.001);
-        this.delay.wet.rampTo(amount, 0.1);
-        this.delay.delayTime.rampTo(time, 0.1);
-        this.delay.feedback.rampTo(feedback, 0.1);
+        const wanted = amount > 0.001;
+        if (!wanted && !this.delay) return;
+        const delay = wanted ? this.ensureDelay() : this.delay!;
+        this.setEffectWanted('delay', wanted);
+        delay.wet.rampTo(amount, 0.1);
+        delay.delayTime.rampTo(time, 0.1);
+        delay.feedback.rampTo(feedback, 0.1);
     }
 
     public setChorus(amount: number) {
-        this.setEffectWanted('chorus', amount > 0.001);
-        this.chorus.wet.rampTo(amount, 0.1);
+        const wanted = amount > 0.001;
+        if (!wanted && !this.chorus) return;
+        const chorus = wanted ? this.ensureChorus() : this.chorus!;
+        this.setEffectWanted('chorus', wanted);
+        chorus.wet.rampTo(amount, 0.1);
     }
 
     public setChebyshev(amount: number) {
-        this.setEffectWanted('chebyshev', amount > 0.001);
-        this.chebyshev.wet.rampTo(amount, 0.1);
+        const wanted = amount > 0.001;
+        if (!wanted && !this.chebyshev) return;
+        const chebyshev = wanted ? this.ensureChebyshev() : this.chebyshev!;
+        this.setEffectWanted('chebyshev', wanted);
+        chebyshev.wet.rampTo(amount, 0.1);
     }
 
     public setDistortion(amount: number) {
@@ -1261,10 +1355,10 @@ export class AudioEngine {
             // For MetalSynth, keep sustain at 0 so it behaves as a crisp percussive strike that decays to silence
             const metalEnv = { ...envelope, sustain: 0 };
             this.metalVoices.forEach(voice => voice.set({ envelope: metalEnv }));
-        } else if (this.currentSynthVoice === 'tone' || this.currentSynthVoice === 'fm') {
+        } else if ((this.currentSynthVoice === 'tone' || this.currentSynthVoice === 'fm') && this.polySynth) {
             this.polySynth.set({ envelope });
         }
-        this.noiseEnv.set(envelope);
+        this.noiseEnv?.set(envelope);
     }
 
     public setSynthConfig(sound: any) {
@@ -1333,7 +1427,7 @@ export class AudioEngine {
             this.metalVoices = [];
         }
 
-        let shouldRecreate = false;
+        let shouldRecreate = !this.polySynth;
         if (this.currentSynthVoice !== sourceType) {
             shouldRecreate = true;
             this.currentSynthVoice = sourceType;

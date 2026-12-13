@@ -1,6 +1,11 @@
 import * as Tone from 'tone';
 
-const PROCESSOR_NAME = 'doom-loop-granulator-v4';
+const PROCESSOR_NAME = 'doom-loop-granulator-v5';
+const HANN_TABLE_SIZE = 1024;
+const SHARED_HANN_TABLE = new Float32Array(HANN_TABLE_SIZE + 1);
+for (let i = 0; i <= HANN_TABLE_SIZE; i++) {
+    SHARED_HANN_TABLE[i] = 0.5 * (1.0 - Math.cos((6.283185307179586 * i) / HANN_TABLE_SIZE));
+}
 
 export interface GranulateParams {
     grainSize: number;
@@ -100,7 +105,7 @@ export class GranulatorCore {
         const baseRate = Math.pow(2, pitch / 12);
         const targetOverlap = 1.5 + density * 12.5;
         const normGain = 1.0 / Math.sqrt(Math.max(1.0, targetOverlap * 0.45));
-        const twoPi = 6.283185307179586;
+        const hannTable = SHARED_HANN_TABLE;
         const numFrames = outL.length;
 
         for (let i = 0; i < numFrames; i++) {
@@ -186,7 +191,7 @@ export class GranulatorCore {
 
                 const age = this.gAge[g];
                 const len = this.gLen[g];
-                const win = 0.5 * (1.0 - Math.cos(twoPi * (age / len)));
+                const win = hannTable[((age * 1024) / len) | 0];
 
                 const pos = this.gPos[g];
                 const idx0 = pos | 0;
@@ -219,8 +224,10 @@ export class GranulatorCore {
             if (!frozen) {
                 const dryL = inL ? inL[i] : 0;
                 const dryR = inR ? inR[i] : 0;
-                this.bufferL[this.writeHead] = Math.tanh(dryL + wetL * feedback);
-                this.bufferR[this.writeHead] = Math.tanh(dryR + wetR * feedback);
+                const xL = dryL + wetL * feedback;
+                const xR = dryR + wetR * feedback;
+                this.bufferL[this.writeHead] = xL > 3 ? 1 : (xL < -3 ? -1 : (xL * (27 + xL * xL)) / (27 + 9 * xL * xL));
+                this.bufferR[this.writeHead] = xR > 3 ? 1 : (xR < -3 ? -1 : (xR * (27 + xR * xR)) / (27 + 9 * xR * xR));
                 this.writeHead += 1;
                 if (this.writeHead >= bufLen) this.writeHead = 0;
                 if (this.filled < bufLen) this.filled += 1;
@@ -272,6 +279,10 @@ class DoomLoopGranulatorProcessor extends AudioWorkletProcessor {
         this.gPanR = new Float32Array(this.maxGrains);
 
         this.spawnCounter = 0;
+        this.hannTable = new Float32Array(1025);
+        for (let k = 0; k <= 1024; k++) {
+            this.hannTable[k] = 0.5 * (1.0 - Math.cos((6.283185307179586 * k) / 1024));
+        }
 
         this.port.onmessage = (e) => {
             if (e.data === 'clear') {
@@ -326,7 +337,7 @@ class DoomLoopGranulatorProcessor extends AudioWorkletProcessor {
         const baseRate = Math.pow(2, pitch / 12);
         const targetOverlap = 1.5 + density * 12.5;
         const normGain = 1.0 / Math.sqrt(Math.max(1.0, targetOverlap * 0.45));
-        const twoPi = 6.283185307179586;
+        const hannTable = this.hannTable;
 
         const numFrames = outL.length;
 
@@ -410,7 +421,7 @@ class DoomLoopGranulatorProcessor extends AudioWorkletProcessor {
 
                 const age = this.gAge[g];
                 const len = this.gLen[g];
-                const win = 0.5 * (1.0 - Math.cos(twoPi * (age / len)));
+                const win = hannTable[((age * 1024) / len) | 0];
 
                 const pos = this.gPos[g];
                 const idx0 = pos | 0;
@@ -443,8 +454,10 @@ class DoomLoopGranulatorProcessor extends AudioWorkletProcessor {
             if (!frozen) {
                 const dryL = inL ? inL[i] : 0;
                 const dryR = inR ? inR[i] : 0;
-                this.bufferL[this.writeHead] = Math.tanh(dryL + wetL * feedback);
-                this.bufferR[this.writeHead] = Math.tanh(dryR + wetR * feedback);
+                const xL = dryL + wetL * feedback;
+                const xR = dryR + wetR * feedback;
+                this.bufferL[this.writeHead] = xL > 3 ? 1 : (xL < -3 ? -1 : (xL * (27 + xL * xL)) / (27 + 9 * xL * xL));
+                this.bufferR[this.writeHead] = xR > 3 ? 1 : (xR < -3 ? -1 : (xR * (27 + xR * xR)) / (27 + 9 * xR * xR));
                 this.writeHead += 1;
                 if (this.writeHead >= bufLen) this.writeHead = 0;
                 if (this.filled < bufLen) this.filled += 1;
