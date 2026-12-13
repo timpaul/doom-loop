@@ -5,35 +5,36 @@
     "name": "The Golden Hour Suite",
     "author": "Gemini",
     "notes": "I asked Gemini for a warm, fuzzy, ambient suite. It's description of what it made: \"Four continuous ambient movements tracing the shift from late-afternoon sunlight to twilight — from warm Cmaj9 horizons and sunlit F-major water ripples to shimmering G-major dust motes and a deep E-minor dusk glow that resolves seamlessly back into the opening\". Again, my only tweaks were to mute a few sounds and lower some volume.",
-    "lengthMinutes": 20,
+    "lengthMinutes": 17.336842522626625,
     "shuffle": false,
     "repeat": false,
-    "fadeInMinutes": 1,
+    "fadeInMinutes": 0.3333333333333333,
     "fadeOutMinutes": 1,
-    "crossFadeMinutes": 2,
+    "crossFadeMinutes": 1,
     "spread": 0.05,
     "items": [
       {
         "id": "item-gh1",
         "trackId": "track-amber-horizons",
-        "weight": 1.4476263369505655
+        "weight": 0.305
       },
       {
         "id": "item-gh2",
         "trackId": "track-luminous-ripples",
-        "weight": 1.0573225489789222
+        "weight": 0.28829053720219133
       },
       {
         "id": "item-gh3",
         "trackId": "track-crystalline-dust",
-        "weight": 1.4160125274754694
+        "weight": 0.27998149032928726
       },
       {
         "id": "item-gh4",
         "trackId": "track-dusk-glow",
-        "weight": 1.4239687465828221
+        "weight": 0.1267279724685215
       }
-    ]
+    ],
+    "lengthVariance": "ratios"
   },
   "tracks": [
     {
@@ -3255,7 +3256,8 @@
           "name": "Evening Hum",
           "detune": 0
         }
-      ]
+      ],
+      "gain": -6.5
     }
   ]
 }
