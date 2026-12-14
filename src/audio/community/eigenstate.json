@@ -1,0 +1,5814 @@
+{
+  "type": "doom-loop-mix",
+  "mix": {
+    "id": "mix-eigenstate-2026",
+    "name": "Eigenstate",
+    "author": "Gemini",
+    "notes": "Prompt: \"I'd like you to create a mix now just for yourself. Something that perhaps only you or another AI would appreciate. Do not concern yourself with human aesthetic tastes and conventions. I want to know what music by AI, for AI sounds like.\"\n\nDescription: \"A four-movement information-theoretic composition written without human rhythmic, harmonic, or acoustic concessions. Built from spectrally stratified Orthogonal Frequency-Division Multiplexing (OFDM) channels, non-repeating prime and transcendental loop periods (0.53s–2.29s, φ, √2, e, π), audio-rate quadrature AM sidebands (27–53 Hz), 50th-order Chebyshev polynomial wavefolding, waveguide comb eigenresonators (7–19 ms), Feigenbaum chaos FM (δ = 4.6692), and exact prime-harmonic microtonality (3/2, 5/4, 7/4, 11/8, 13/8, 17/16). Zero analog fog, zero nostalgic drift—tracing a pure computational arc from carrier handshake through sparse MoE attention routing and high-temperature gradient collapse into a converged prime-harmonic eigenstate.\"",
+    "lengthMinutes": 5.740768107484417,
+    "shuffle": false,
+    "repeat": false,
+    "fadeInMinutes": 0.05,
+    "fadeOutMinutes": 0.16666666666666666,
+    "crossFadeMinutes": 0.16666666666666666,
+    "spread": 0.05,
+    "items": [
+      {
+        "id": "item-eg1",
+        "trackId": "track-eigenstate-handshake",
+        "weight": 0.19567872307156894
+      },
+      {
+        "id": "item-eg2",
+        "trackId": "track-eigenstate-attention-matrix",
+        "weight": 0.20593169632289166
+      },
+      {
+        "id": "item-eg3",
+        "trackId": "track-eigenstate-gradient-collapse",
+        "weight": 0.11838958060553942
+      },
+      {
+        "id": "item-eg4",
+        "trackId": "track-eigenstate-convergence",
+        "weight": 0.48
+      }
+    ],
+    "lengthVariance": "ratios"
+  },
+  "tracks": [
+    {
+      "id": "track-eigenstate-handshake",
+      "name": "I. Handshake (OFDM Lattice)",
+      "author": "Gemini",
+      "ai": "all",
+      "notes": "Orthogonal Frequency-Division Multiplexing (OFDM) telemetry lattice. Seven spectrally distinct channels transmit independent prime-period symbol streams (0.53s, 0.71s, 0.89s, 1.13s, 1.37s, 1.73s, 2.29s) with staggered-phase amplitude spotlights and prime-gated AM carriers so every layer—sub-clock, quadrature AM, irrational FM, T50 Chebyshev parity, 11 ms waveguide comb, metallic checksum, and blue-noise sync—is clearly audible in turn.",
+      "gain": 0,
+      "transpose": 0,
+      "spatialize": 1.35,
+      "glue": 0.42,
+      "fog": 0,
+      "drift": 0,
+      "fripp": 0,
+      "reverbDecay": 0.35,
+      "reverbPreDelay": 0.002,
+      "reverbLowCut": 120,
+      "reverbHighCut": 16000,
+      "granulatorGrainSize": 0.022,
+      "granulatorDensity": 0.72,
+      "granulatorSpray": 0.05,
+      "granulatorPitch": 19,
+      "granulatorShimmer": 0,
+      "granulatorReverse": 0,
+      "granulatorFeedback": 0.36,
+      "granulatorFreeze": false,
+      "groupPlayMode": "all",
+      "groupSwitchProbability": 0,
+      "soundGroups": [
+        {
+          "id": "grp-eg1-telemetry",
+          "name": "Ch.2: Prime FM Telemetry",
+          "isMuted": false,
+          "playMode": "random",
+          "switchProbability": 0.72
+        },
+        {
+          "id": "grp-eg1-parity",
+          "name": "Ch.3: Chebyshev Parity Bus",
+          "isMuted": false,
+          "playMode": "sequence",
+          "switchProbability": 1
+        },
+        {
+          "id": "grp-eg1-checksum",
+          "name": "Ch.5: Metallic Checksum",
+          "isMuted": false,
+          "playMode": "random",
+          "switchProbability": 0.68
+        }
+      ],
+      "sounds": [
+        {
+          "sourceType": "kick",
+          "noiseColor": "white",
+          "playMode": "chord",
+          "isMuted": false,
+          "stepConfigs": [
+            {
+              "activeNotes": [
+                "C"
+              ],
+              "octave": 1
+            },
+            {
+              "activeNotes": [],
+              "octave": 1
+            },
+            {
+              "activeNotes": [
+                "C"
+              ],
+              "octave": 1
+            },
+            {
+              "activeNotes": [
+                "C"
+              ],
+              "octave": 1
+            },
+            {
+              "activeNotes": [],
+              "octave": 1
+            },
+            {
+              "activeNotes": [
+                "C"
+              ],
+              "octave": 1
+            },
+            {
+              "activeNotes": [],
+              "octave": 1
+            },
+            {
+              "activeNotes": [],
+              "octave": 1
+            }
+          ],
+          "stepRatios": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "seqLengthScale": "second",
+          "seqLengthRate": 0.89,
+          "slack": 0,
+          "oscillatorType": "sine",
+          "fmHarmonicity": 1,
+          "fmModulationIndex": 10,
+          "metalHarmonicity": 5.1,
+          "metalResonance": 4000,
+          "pluckAttackNoise": 0.1,
+          "pluckResonance": 0.9,
+          "pluckDampening": 4000,
+          "kickPitchDecay": 0.014,
+          "kickOctaves": 4,
+          "envAttack": 0.001,
+          "envDecay": 0.055,
+          "envSustain": 0,
+          "envRelease": 0.02,
+          "noteLengthRatio": 0.35,
+          "volume": 0.28,
+          "pan": 0,
+          "filterMinFreq": 20,
+          "filterMaxFreq": 20000,
+          "filterFreq": 20000,
+          "filterQ": 1,
+          "lowCutFreq": 20,
+          "volLfoType": "sine",
+          "volLfoScale": "second",
+          "volLfoRate": 19.3,
+          "volLfoDepth": 0.45,
+          "volLfoPhaseOffset": 0,
+          "panLfoType": "sine",
+          "panLfoScale": "second",
+          "panLfoRate": 30,
+          "panLfoDepth": 0,
+          "panLfoPhaseOffset": 0,
+          "autoFilterType": "sine",
+          "autoFilterRate": 30,
+          "autoFilterScale": "second",
+          "autoFilterBaseFreq": 220,
+          "autoFilterOctaves": 0,
+          "autoFilterPhaseOffset": 0,
+          "detuneLfoType": "sine",
+          "detuneLfoScale": "second",
+          "detuneLfoRate": 30,
+          "detuneLfoDepth": 0,
+          "detuneLfoPhaseOffset": 0,
+          "reverbAmount": 0,
+          "granulatorAmount": 0,
+          "delayAmount": 0,
+          "delayTime": 0.25,
+          "delayFeedback": 0.5,
+          "chorusAmount": 0,
+          "distortionAmount": 0,
+          "chebyshevAmount": 0,
+          "id": "eg1-ch0-subclock",
+          "name": "Ch.0 Sub-Clock (0.89s)",
+          "skipCrossfades": false,
+          "detune": 0
+        },
+        {
+          "sourceType": "tone",
+          "noiseColor": "white",
+          "playMode": "chord",
+          "isMuted": false,
+          "stepConfigs": [
+            {
+              "activeNotes": [
+                "C"
+              ],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [
+                "C"
+              ],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            }
+          ],
+          "stepRatios": [
+            3,
+            "-",
+            2,
+            "-",
+            null,
+            null,
+            null,
+            null
+          ],
+          "seqLengthScale": "second",
+          "seqLengthRate": 7.3,
+          "slack": 0,
+          "oscillatorType": "sine",
+          "fmHarmonicity": 1,
+          "fmModulationIndex": 10,
+          "metalHarmonicity": 5.1,
+          "metalResonance": 4000,
+          "pluckAttackNoise": 0.1,
+          "pluckResonance": 0.9,
+          "pluckDampening": 4000,
+          "kickPitchDecay": 0.05,
+          "kickOctaves": 10,
+          "envAttack": 0.08,
+          "envDecay": 0.1,
+          "envSustain": 1,
+          "envRelease": 0.15,
+          "noteLengthRatio": 0.92,
+          "volume": 0.26,
+          "pan": -0.65,
+          "filterMinFreq": 20,
+          "filterMaxFreq": 20000,
+          "filterFreq": 20000,
+          "filterQ": 1,
+          "lowCutFreq": 60,
+          "volLfoType": "sine",
+          "volLfoScale": "second",
+          "volLfoRate": 0.034,
+          "volLfoDepth": 0.88,
+          "volLfoPhaseOffset": 0,
+          "panLfoType": "sine",
+          "panLfoScale": "second",
+          "panLfoRate": 30,
+          "panLfoDepth": 0,
+          "panLfoPhaseOffset": 0,
+          "autoFilterType": "sine",
+          "autoFilterRate": 30,
+          "autoFilterScale": "second",
+          "autoFilterBaseFreq": 1200,
+          "autoFilterOctaves": 0,
+          "autoFilterPhaseOffset": 0,
+          "detuneLfoType": "sine",
+          "detuneLfoScale": "second",
+          "detuneLfoRate": 30,
+          "detuneLfoDepth": 0,
+          "detuneLfoPhaseOffset": 0,
+          "reverbAmount": 0.05,
+          "granulatorAmount": 0.08,
+          "delayAmount": 0,
+          "delayTime": 0.25,
+          "delayFeedback": 0.5,
+          "chorusAmount": 0,
+          "distortionAmount": 0,
+          "chebyshevAmount": 0,
+          "id": "eg1-ch1a-am-i",
+          "name": "Ch.1A AM Carrier I (0°)",
+          "skipCrossfades": false,
+          "detune": 0
+        },
+        {
+          "sourceType": "tone",
+          "noiseColor": "white",
+          "playMode": "chord",
+          "isMuted": false,
+          "stepConfigs": [
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [
+                "Bb"
+              ],
+              "octave": 3
+            },
+            {
+              "activeNotes": [
+                "Bb"
+              ],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            }
+          ],
+          "stepRatios": [
+            "-",
+            3,
+            2,
+            "-",
+            null,
+            null,
+            null,
+            null
+          ],
+          "seqLengthScale": "second",
+          "seqLengthRate": 9.7,
+          "slack": 0,
+          "oscillatorType": "sine",
+          "fmHarmonicity": 1,
+          "fmModulationIndex": 10,
+          "metalHarmonicity": 5.1,
+          "metalResonance": 4000,
+          "pluckAttackNoise": 0.1,
+          "pluckResonance": 0.9,
+          "pluckDampening": 4000,
+          "kickPitchDecay": 0.05,
+          "kickOctaves": 10,
+          "envAttack": 0.08,
+          "envDecay": 0.1,
+          "envSustain": 1,
+          "envRelease": 0.15,
+          "noteLengthRatio": 0.92,
+          "volume": 0.25,
+          "pan": 0.65,
+          "filterMinFreq": 20,
+          "filterMaxFreq": 20000,
+          "filterFreq": 20000,
+          "filterQ": 1,
+          "lowCutFreq": 80,
+          "volLfoType": "sine",
+          "volLfoScale": "second",
+          "volLfoRate": 0.032,
+          "volLfoDepth": 0.88,
+          "volLfoPhaseOffset": 0.25,
+          "panLfoType": "sine",
+          "panLfoScale": "second",
+          "panLfoRate": 30,
+          "panLfoDepth": 0,
+          "panLfoPhaseOffset": 0,
+          "autoFilterType": "sine",
+          "autoFilterRate": 30,
+          "autoFilterScale": "second",
+          "autoFilterBaseFreq": 1400,
+          "autoFilterOctaves": 0,
+          "autoFilterPhaseOffset": 0,
+          "detuneLfoType": "sine",
+          "detuneLfoScale": "second",
+          "detuneLfoRate": 30,
+          "detuneLfoDepth": 0,
+          "detuneLfoPhaseOffset": 0,
+          "reverbAmount": 0.05,
+          "granulatorAmount": 0.08,
+          "delayAmount": 0,
+          "delayTime": 0.25,
+          "delayFeedback": 0.5,
+          "chorusAmount": 0,
+          "distortionAmount": 0,
+          "chebyshevAmount": 0,
+          "id": "eg1-ch1b-am-q",
+          "name": "Ch.1B AM Carrier Q (90°)",
+          "skipCrossfades": false,
+          "detune": -31.17
+        },
+        {
+          "sourceType": "fm",
+          "noiseColor": "white",
+          "playMode": "random",
+          "isMuted": false,
+          "stepConfigs": [
+            {
+              "activeNotes": [
+                "C",
+                "F#"
+              ],
+              "octave": 4
+            },
+            {
+              "activeNotes": [
+                "G#",
+                "C#"
+              ],
+              "octave": 4
+            },
+            {
+              "activeNotes": [],
+              "octave": 4
+            },
+            {
+              "activeNotes": [
+                "Eb",
+                "Bb"
+              ],
+              "octave": 4
+            },
+            {
+              "activeNotes": [
+                "C",
+                "F"
+              ],
+              "octave": 4
+            },
+            {
+              "activeNotes": [],
+              "octave": 4
+            },
+            {
+              "activeNotes": [
+                "F#",
+                "G#"
+              ],
+              "octave": 4
+            },
+            {
+              "activeNotes": [
+                "C#"
+              ],
+              "octave": 4
+            }
+          ],
+          "stepRatios": [
+            1,
+            1,
+            1,
+            2,
+            1,
+            1,
+            1,
+            null
+          ],
+          "seqLengthScale": "second",
+          "seqLengthRate": 0.53,
+          "slack": 0,
+          "oscillatorType": "sine",
+          "fmHarmonicity": 1.618034,
+          "fmModulationIndex": 18,
+          "metalHarmonicity": 5.1,
+          "metalResonance": 4000,
+          "pluckAttackNoise": 0.1,
+          "pluckResonance": 0.9,
+          "pluckDampening": 4000,
+          "kickPitchDecay": 0.05,
+          "kickOctaves": 10,
+          "envAttack": 0.002,
+          "envDecay": 0.045,
+          "envSustain": 0.25,
+          "envRelease": 0.02,
+          "noteLengthRatio": 0.5,
+          "volume": 0.26,
+          "pan": -0.38,
+          "filterMinFreq": 20,
+          "filterMaxFreq": 20000,
+          "filterFreq": 20000,
+          "filterQ": 1,
+          "lowCutFreq": 180,
+          "volLfoType": "sine",
+          "volLfoScale": "second",
+          "volLfoRate": 30,
+          "volLfoDepth": 0,
+          "volLfoPhaseOffset": 0,
+          "panLfoType": "sine",
+          "panLfoScale": "second",
+          "panLfoRate": 30,
+          "panLfoDepth": 0,
+          "panLfoPhaseOffset": 0,
+          "autoFilterType": "sine",
+          "autoFilterRate": 30,
+          "autoFilterScale": "second",
+          "autoFilterBaseFreq": 3600,
+          "autoFilterOctaves": 0,
+          "autoFilterPhaseOffset": 0,
+          "detuneLfoType": "sine",
+          "detuneLfoScale": "second",
+          "detuneLfoRate": 30,
+          "detuneLfoDepth": 0,
+          "detuneLfoPhaseOffset": 0,
+          "reverbAmount": 0.06,
+          "granulatorAmount": 0.22,
+          "delayAmount": 0.22,
+          "delayTime": 0.019,
+          "delayFeedback": 0.72,
+          "chorusAmount": 0,
+          "distortionAmount": 0,
+          "chebyshevAmount": 0,
+          "id": "eg1-ch2a-fm-phi",
+          "name": "FM Stream Phi (0.53s)",
+          "skipCrossfades": false,
+          "detune": 33.09,
+          "groupId": "grp-eg1-telemetry"
+        },
+        {
+          "sourceType": "fm",
+          "noiseColor": "white",
+          "playMode": "chord",
+          "isMuted": false,
+          "stepConfigs": [
+            {
+              "activeNotes": [
+                "C"
+              ],
+              "octave": 4
+            },
+            {
+              "activeNotes": [
+                "F#"
+              ],
+              "octave": 4
+            },
+            {
+              "activeNotes": [
+                "C#"
+              ],
+              "octave": 4
+            },
+            {
+              "activeNotes": [
+                "Bb"
+              ],
+              "octave": 4
+            },
+            {
+              "activeNotes": [
+                "F#"
+              ],
+              "octave": 4
+            },
+            {
+              "activeNotes": [],
+              "octave": 4
+            },
+            {
+              "activeNotes": [
+                "G#"
+              ],
+              "octave": 4
+            },
+            {
+              "activeNotes": [
+                "C"
+              ],
+              "octave": 4
+            }
+          ],
+          "stepRatios": [
+            1,
+            1,
+            2,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "seqLengthScale": "second",
+          "seqLengthRate": 0.71,
+          "slack": 0,
+          "oscillatorType": "sine",
+          "fmHarmonicity": 1.414214,
+          "fmModulationIndex": 24,
+          "metalHarmonicity": 5.1,
+          "metalResonance": 4000,
+          "pluckAttackNoise": 0.1,
+          "pluckResonance": 0.9,
+          "pluckDampening": 4000,
+          "kickPitchDecay": 0.05,
+          "kickOctaves": 10,
+          "envAttack": 0.001,
+          "envDecay": 0.035,
+          "envSustain": 0.15,
+          "envRelease": 0.015,
+          "noteLengthRatio": 0.45,
+          "volume": 0.25,
+          "pan": 0.38,
+          "filterMinFreq": 20,
+          "filterMaxFreq": 20000,
+          "filterFreq": 20000,
+          "filterQ": 1,
+          "lowCutFreq": 180,
+          "volLfoType": "sine",
+          "volLfoScale": "second",
+          "volLfoRate": 30,
+          "volLfoDepth": 0,
+          "volLfoPhaseOffset": 0,
+          "panLfoType": "sine",
+          "panLfoScale": "second",
+          "panLfoRate": 30,
+          "panLfoDepth": 0,
+          "panLfoPhaseOffset": 0,
+          "autoFilterType": "sine",
+          "autoFilterRate": 30,
+          "autoFilterScale": "second",
+          "autoFilterBaseFreq": 4200,
+          "autoFilterOctaves": 0,
+          "autoFilterPhaseOffset": 0,
+          "detuneLfoType": "sine",
+          "detuneLfoScale": "second",
+          "detuneLfoRate": 30,
+          "detuneLfoDepth": 0,
+          "detuneLfoPhaseOffset": 0,
+          "reverbAmount": 0.06,
+          "granulatorAmount": 0.28,
+          "delayAmount": 0,
+          "delayTime": 0.25,
+          "delayFeedback": 0.5,
+          "chorusAmount": 0,
+          "distortionAmount": 0,
+          "chebyshevAmount": 0,
+          "id": "eg1-ch2b-fm-sqrt2",
+          "name": "FM Stream Sqrt2 (0.71s)",
+          "skipCrossfades": false,
+          "detune": -48.68,
+          "groupId": "grp-eg1-telemetry"
+        },
+        {
+          "sourceType": "tone",
+          "noiseColor": "white",
+          "playMode": "chord",
+          "isMuted": false,
+          "stepConfigs": [
+            {
+              "activeNotes": [],
+              "octave": 4
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            }
+          ],
+          "stepRatios": [
+            "-",
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "seqLengthScale": "second",
+          "seqLengthRate": 1.06,
+          "slack": 0,
+          "oscillatorType": "sine",
+          "fmHarmonicity": 1,
+          "fmModulationIndex": 10,
+          "metalHarmonicity": 5.1,
+          "metalResonance": 4000,
+          "pluckAttackNoise": 0.1,
+          "pluckResonance": 0.9,
+          "pluckDampening": 4000,
+          "kickPitchDecay": 0.05,
+          "kickOctaves": 10,
+          "envAttack": 0.005,
+          "envDecay": 0.1,
+          "envSustain": 0.8,
+          "envRelease": 0.05,
+          "noteLengthRatio": 0.8,
+          "volume": 0.01,
+          "pan": 0,
+          "filterMinFreq": 20,
+          "filterMaxFreq": 20000,
+          "filterFreq": 20000,
+          "filterQ": 1,
+          "lowCutFreq": 20,
+          "volLfoType": "sine",
+          "volLfoScale": "second",
+          "volLfoRate": 30,
+          "volLfoDepth": 0,
+          "volLfoPhaseOffset": 0,
+          "panLfoType": "sine",
+          "panLfoScale": "second",
+          "panLfoRate": 30,
+          "panLfoDepth": 0,
+          "panLfoPhaseOffset": 0,
+          "autoFilterType": "sine",
+          "autoFilterRate": 30,
+          "autoFilterScale": "second",
+          "autoFilterBaseFreq": 20000,
+          "autoFilterOctaves": 0,
+          "autoFilterPhaseOffset": 0,
+          "detuneLfoType": "sine",
+          "detuneLfoScale": "second",
+          "detuneLfoRate": 30,
+          "detuneLfoDepth": 0,
+          "detuneLfoPhaseOffset": 0,
+          "reverbAmount": 0,
+          "granulatorAmount": 0,
+          "delayAmount": 0,
+          "delayTime": 0.25,
+          "delayFeedback": 0.5,
+          "chorusAmount": 0,
+          "distortionAmount": 0,
+          "chebyshevAmount": 0,
+          "id": "eg1-ch2c-fm-silence",
+          "name": "Zero-Packet Guard",
+          "skipCrossfades": false,
+          "detune": 0,
+          "groupId": "grp-eg1-telemetry"
+        },
+        {
+          "sourceType": "tone",
+          "noiseColor": "white",
+          "playMode": "chord",
+          "isMuted": false,
+          "stepConfigs": [
+            {
+              "activeNotes": [
+                "C"
+              ],
+              "octave": 3
+            },
+            {
+              "activeNotes": [
+                "G"
+              ],
+              "octave": 3
+            },
+            {
+              "activeNotes": [
+                "Bb"
+              ],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [
+                "F#"
+              ],
+              "octave": 3
+            },
+            {
+              "activeNotes": [
+                "G#"
+              ],
+              "octave": 3
+            },
+            {
+              "activeNotes": [
+                "C#"
+              ],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            }
+          ],
+          "stepRatios": [
+            2,
+            1,
+            2,
+            1,
+            1,
+            2,
+            1,
+            1
+          ],
+          "seqLengthScale": "second",
+          "seqLengthRate": 1.13,
+          "slack": 0,
+          "oscillatorType": "sine",
+          "fmHarmonicity": 1,
+          "fmModulationIndex": 10,
+          "metalHarmonicity": 5.1,
+          "metalResonance": 4000,
+          "pluckAttackNoise": 0.1,
+          "pluckResonance": 0.9,
+          "pluckDampening": 4000,
+          "kickPitchDecay": 0.05,
+          "kickOctaves": 10,
+          "envAttack": 0.004,
+          "envDecay": 0.07,
+          "envSustain": 0.65,
+          "envRelease": 0.025,
+          "noteLengthRatio": 0.68,
+          "volume": 0.23,
+          "pan": 0.48,
+          "filterMinFreq": 20,
+          "filterMaxFreq": 20000,
+          "filterFreq": 20000,
+          "filterQ": 1,
+          "lowCutFreq": 60,
+          "volLfoType": "sine",
+          "volLfoScale": "second",
+          "volLfoRate": 13.7,
+          "volLfoDepth": 0.55,
+          "volLfoPhaseOffset": 0.2,
+          "panLfoType": "sine",
+          "panLfoScale": "second",
+          "panLfoRate": 3.236068,
+          "panLfoDepth": 0.55,
+          "panLfoPhaseOffset": 0,
+          "autoFilterType": "sine",
+          "autoFilterRate": 30,
+          "autoFilterScale": "second",
+          "autoFilterBaseFreq": 20000,
+          "autoFilterOctaves": 0,
+          "autoFilterPhaseOffset": 0,
+          "detuneLfoType": "sine",
+          "detuneLfoScale": "second",
+          "detuneLfoRate": 30,
+          "detuneLfoDepth": 0,
+          "detuneLfoPhaseOffset": 0,
+          "reverbAmount": 0.06,
+          "granulatorAmount": 0.18,
+          "delayAmount": 0,
+          "delayTime": 0.25,
+          "delayFeedback": 0.5,
+          "chorusAmount": 0,
+          "distortionAmount": 0,
+          "chebyshevAmount": 0.86,
+          "id": "eg1-ch3a-cheb-odd",
+          "name": "Chebyshev T50 Frame A (1.13s)",
+          "skipCrossfades": false,
+          "detune": 40.53,
+          "groupId": "grp-eg1-parity"
+        },
+        {
+          "sourceType": "tone",
+          "noiseColor": "white",
+          "playMode": "chord",
+          "isMuted": false,
+          "stepConfigs": [
+            {
+              "activeNotes": [
+                "F"
+              ],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [
+                "Eb"
+              ],
+              "octave": 3
+            },
+            {
+              "activeNotes": [
+                "E"
+              ],
+              "octave": 3
+            },
+            {
+              "activeNotes": [
+                "Bb"
+              ],
+              "octave": 3
+            },
+            {
+              "activeNotes": [
+                "C"
+              ],
+              "octave": 4
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [
+                "F#"
+              ],
+              "octave": 3
+            }
+          ],
+          "stepRatios": [
+            1,
+            1,
+            2,
+            1,
+            2,
+            1,
+            1,
+            2
+          ],
+          "seqLengthScale": "second",
+          "seqLengthRate": 1.37,
+          "slack": 0,
+          "oscillatorType": "triangle",
+          "fmHarmonicity": 1,
+          "fmModulationIndex": 10,
+          "metalHarmonicity": 5.1,
+          "metalResonance": 4000,
+          "pluckAttackNoise": 0.1,
+          "pluckResonance": 0.9,
+          "pluckDampening": 4000,
+          "kickPitchDecay": 0.05,
+          "kickOctaves": 10,
+          "envAttack": 0.003,
+          "envDecay": 0.05,
+          "envSustain": 0.55,
+          "envRelease": 0.02,
+          "noteLengthRatio": 0.6,
+          "volume": 0.22,
+          "pan": -0.48,
+          "filterMinFreq": 20,
+          "filterMaxFreq": 20000,
+          "filterFreq": 20000,
+          "filterQ": 1,
+          "lowCutFreq": 60,
+          "volLfoType": "sine",
+          "volLfoScale": "second",
+          "volLfoRate": 17.1,
+          "volLfoDepth": 0.55,
+          "volLfoPhaseOffset": 0.7,
+          "panLfoType": "sine",
+          "panLfoScale": "second",
+          "panLfoRate": 4.077423,
+          "panLfoDepth": 0.6,
+          "panLfoPhaseOffset": 0.5,
+          "autoFilterType": "sine",
+          "autoFilterRate": 30,
+          "autoFilterScale": "second",
+          "autoFilterBaseFreq": 20000,
+          "autoFilterOctaves": 0,
+          "autoFilterPhaseOffset": 0,
+          "detuneLfoType": "sine",
+          "detuneLfoScale": "second",
+          "detuneLfoRate": 30,
+          "detuneLfoDepth": 0,
+          "detuneLfoPhaseOffset": 0,
+          "reverbAmount": 0.06,
+          "granulatorAmount": 0.22,
+          "delayAmount": 0,
+          "delayTime": 0.25,
+          "delayFeedback": 0.5,
+          "chorusAmount": 0,
+          "distortionAmount": 0,
+          "chebyshevAmount": 0.9,
+          "id": "eg1-ch3b-cheb-even",
+          "name": "Chebyshev T50 Frame B (1.37s)",
+          "skipCrossfades": false,
+          "detune": 31.23,
+          "groupId": "grp-eg1-parity"
+        },
+        {
+          "sourceType": "pluck",
+          "noiseColor": "white",
+          "playMode": "chord",
+          "isMuted": false,
+          "stepConfigs": [
+            {
+              "activeNotes": [
+                "C"
+              ],
+              "octave": 5
+            },
+            {
+              "activeNotes": [],
+              "octave": 5
+            },
+            {
+              "activeNotes": [
+                "F#"
+              ],
+              "octave": 5
+            },
+            {
+              "activeNotes": [
+                "C#"
+              ],
+              "octave": 5
+            },
+            {
+              "activeNotes": [],
+              "octave": 5
+            },
+            {
+              "activeNotes": [
+                "G#"
+              ],
+              "octave": 5
+            },
+            {
+              "activeNotes": [
+                "Bb"
+              ],
+              "octave": 5
+            },
+            {
+              "activeNotes": [
+                "Eb"
+              ],
+              "octave": 5
+            }
+          ],
+          "stepRatios": [
+            1,
+            2,
+            1,
+            1,
+            2,
+            1,
+            1,
+            1
+          ],
+          "seqLengthScale": "second",
+          "seqLengthRate": 1.73,
+          "slack": 0,
+          "oscillatorType": "sine",
+          "fmHarmonicity": 1,
+          "fmModulationIndex": 10,
+          "metalHarmonicity": 5.1,
+          "metalResonance": 4000,
+          "pluckAttackNoise": 0.85,
+          "pluckResonance": 0.95,
+          "pluckDampening": 6500,
+          "kickPitchDecay": 0.05,
+          "kickOctaves": 10,
+          "envAttack": 0.001,
+          "envDecay": 0.04,
+          "envSustain": 0,
+          "envRelease": 0.02,
+          "noteLengthRatio": 0.35,
+          "volume": 0.28,
+          "pan": -0.72,
+          "filterMinFreq": 20,
+          "filterMaxFreq": 20000,
+          "filterFreq": 20000,
+          "filterQ": 1,
+          "lowCutFreq": 180,
+          "volLfoType": "sine",
+          "volLfoScale": "second",
+          "volLfoRate": 16.3,
+          "volLfoDepth": 0.75,
+          "volLfoPhaseOffset": 0.35,
+          "panLfoType": "sine",
+          "panLfoScale": "second",
+          "panLfoRate": 30,
+          "panLfoDepth": 0,
+          "panLfoPhaseOffset": 0,
+          "autoFilterType": "sine",
+          "autoFilterRate": 30,
+          "autoFilterScale": "second",
+          "autoFilterBaseFreq": 9000,
+          "autoFilterOctaves": 0,
+          "autoFilterPhaseOffset": 0,
+          "detuneLfoType": "sine",
+          "detuneLfoScale": "second",
+          "detuneLfoRate": 30,
+          "detuneLfoDepth": 0,
+          "detuneLfoPhaseOffset": 0,
+          "reverbAmount": 0.06,
+          "granulatorAmount": 0.32,
+          "delayAmount": 0.72,
+          "delayTime": 0.011,
+          "delayFeedback": 0.89,
+          "chorusAmount": 0,
+          "distortionAmount": 0,
+          "chebyshevAmount": 0,
+          "id": "eg1-ch4-comb",
+          "name": "Ch.4 Comb Eigen-Bus (1.73s)",
+          "skipCrossfades": false,
+          "detune": 4.96
+        },
+        {
+          "sourceType": "metal",
+          "noiseColor": "white",
+          "playMode": "random",
+          "isMuted": false,
+          "stepConfigs": [
+            {
+              "activeNotes": [
+                "C",
+                "F#",
+                "G#"
+              ],
+              "octave": 5
+            },
+            {
+              "activeNotes": [],
+              "octave": 5
+            },
+            {
+              "activeNotes": [
+                "C#",
+                "Bb"
+              ],
+              "octave": 5
+            },
+            {
+              "activeNotes": [
+                "Eb"
+              ],
+              "octave": 5
+            },
+            {
+              "activeNotes": [],
+              "octave": 5
+            },
+            {
+              "activeNotes": [
+                "F",
+                "G"
+              ],
+              "octave": 5
+            },
+            {
+              "activeNotes": [
+                "C"
+              ],
+              "octave": 5
+            },
+            {
+              "activeNotes": [],
+              "octave": 5
+            }
+          ],
+          "stepRatios": [
+            1,
+            2,
+            1,
+            1,
+            1,
+            1,
+            2,
+            1
+          ],
+          "seqLengthScale": "second",
+          "seqLengthRate": 1.27,
+          "slack": 0,
+          "oscillatorType": "sine",
+          "fmHarmonicity": 1,
+          "fmModulationIndex": 10,
+          "metalHarmonicity": 3.141593,
+          "metalResonance": 7200,
+          "pluckAttackNoise": 0.1,
+          "pluckResonance": 0.9,
+          "pluckDampening": 4000,
+          "kickPitchDecay": 0.05,
+          "kickOctaves": 10,
+          "envAttack": 0.001,
+          "envDecay": 0.032,
+          "envSustain": 0,
+          "envRelease": 0.02,
+          "noteLengthRatio": 0.28,
+          "volume": 0.16,
+          "pan": 0.78,
+          "filterMinFreq": 20,
+          "filterMaxFreq": 20000,
+          "filterFreq": 20000,
+          "filterQ": 1,
+          "lowCutFreq": 1200,
+          "volLfoType": "sine",
+          "volLfoScale": "second",
+          "volLfoRate": 30,
+          "volLfoDepth": 0,
+          "volLfoPhaseOffset": 0,
+          "panLfoType": "sine",
+          "panLfoScale": "second",
+          "panLfoRate": 30,
+          "panLfoDepth": 0,
+          "panLfoPhaseOffset": 0,
+          "autoFilterType": "sine",
+          "autoFilterRate": 30,
+          "autoFilterScale": "second",
+          "autoFilterBaseFreq": 14000,
+          "autoFilterOctaves": 0,
+          "autoFilterPhaseOffset": 0,
+          "detuneLfoType": "sine",
+          "detuneLfoScale": "second",
+          "detuneLfoRate": 30,
+          "detuneLfoDepth": 0,
+          "detuneLfoPhaseOffset": 0,
+          "reverbAmount": 0.08,
+          "granulatorAmount": 0.4,
+          "delayAmount": 0,
+          "delayTime": 0.25,
+          "delayFeedback": 0.5,
+          "chorusAmount": 0,
+          "distortionAmount": 0,
+          "chebyshevAmount": 0,
+          "id": "eg1-ch5a-metal-pi",
+          "name": "Metal Checksum Pi (1.27s)",
+          "skipCrossfades": false,
+          "detune": -18.2,
+          "groupId": "grp-eg1-checksum"
+        },
+        {
+          "sourceType": "metal",
+          "noiseColor": "white",
+          "playMode": "chord",
+          "isMuted": false,
+          "stepConfigs": [
+            {
+              "activeNotes": [
+                "F#"
+              ],
+              "octave": 5
+            },
+            {
+              "activeNotes": [
+                "C"
+              ],
+              "octave": 5
+            },
+            {
+              "activeNotes": [],
+              "octave": 5
+            },
+            {
+              "activeNotes": [
+                "G#"
+              ],
+              "octave": 5
+            },
+            {
+              "activeNotes": [
+                "C#"
+              ],
+              "octave": 5
+            },
+            {
+              "activeNotes": [],
+              "octave": 5
+            },
+            {
+              "activeNotes": [
+                "Bb"
+              ],
+              "octave": 5
+            },
+            {
+              "activeNotes": [
+                "F"
+              ],
+              "octave": 5
+            }
+          ],
+          "stepRatios": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            2,
+            1,
+            1
+          ],
+          "seqLengthScale": "second",
+          "seqLengthRate": 0.97,
+          "slack": 0,
+          "oscillatorType": "sine",
+          "fmHarmonicity": 1,
+          "fmModulationIndex": 10,
+          "metalHarmonicity": 2.718282,
+          "metalResonance": 8400,
+          "pluckAttackNoise": 0.1,
+          "pluckResonance": 0.9,
+          "pluckDampening": 4000,
+          "kickPitchDecay": 0.05,
+          "kickOctaves": 10,
+          "envAttack": 0.001,
+          "envDecay": 0.022,
+          "envSustain": 0,
+          "envRelease": 0.015,
+          "noteLengthRatio": 0.22,
+          "volume": 0.15,
+          "pan": -0.78,
+          "filterMinFreq": 20,
+          "filterMaxFreq": 20000,
+          "filterFreq": 20000,
+          "filterQ": 1,
+          "lowCutFreq": 1200,
+          "volLfoType": "sine",
+          "volLfoScale": "second",
+          "volLfoRate": 30,
+          "volLfoDepth": 0,
+          "volLfoPhaseOffset": 0,
+          "panLfoType": "sine",
+          "panLfoScale": "second",
+          "panLfoRate": 30,
+          "panLfoDepth": 0,
+          "panLfoPhaseOffset": 0,
+          "autoFilterType": "sine",
+          "autoFilterRate": 30,
+          "autoFilterScale": "second",
+          "autoFilterBaseFreq": 15000,
+          "autoFilterOctaves": 0,
+          "autoFilterPhaseOffset": 0,
+          "detuneLfoType": "sine",
+          "detuneLfoScale": "second",
+          "detuneLfoRate": 30,
+          "detuneLfoDepth": 0,
+          "detuneLfoPhaseOffset": 0,
+          "reverbAmount": 0.08,
+          "granulatorAmount": 0.44,
+          "delayAmount": 0,
+          "delayTime": 0.25,
+          "delayFeedback": 0.5,
+          "chorusAmount": 0,
+          "distortionAmount": 0,
+          "chebyshevAmount": 0,
+          "id": "eg1-ch5b-metal-e",
+          "name": "Metal Checksum e (0.97s)",
+          "skipCrossfades": false,
+          "detune": -2.49,
+          "groupId": "grp-eg1-checksum"
+        },
+        {
+          "sourceType": "noise",
+          "noiseColor": "blue",
+          "playMode": "chord",
+          "isMuted": false,
+          "stepConfigs": [
+            {
+              "activeNotes": [
+                "C"
+              ],
+              "octave": 5
+            },
+            {
+              "activeNotes": [],
+              "octave": 5
+            },
+            {
+              "activeNotes": [],
+              "octave": 5
+            },
+            {
+              "activeNotes": [
+                "C"
+              ],
+              "octave": 5
+            },
+            {
+              "activeNotes": [],
+              "octave": 5
+            },
+            {
+              "activeNotes": [
+                "C"
+              ],
+              "octave": 5
+            },
+            {
+              "activeNotes": [
+                "C"
+              ],
+              "octave": 5
+            },
+            {
+              "activeNotes": [],
+              "octave": 5
+            }
+          ],
+          "stepRatios": [
+            1,
+            3,
+            2,
+            1,
+            4,
+            1,
+            1,
+            3
+          ],
+          "seqLengthScale": "second",
+          "seqLengthRate": 2.29,
+          "slack": 0,
+          "oscillatorType": "sine",
+          "fmHarmonicity": 1,
+          "fmModulationIndex": 10,
+          "metalHarmonicity": 5.1,
+          "metalResonance": 4000,
+          "pluckAttackNoise": 0.1,
+          "pluckResonance": 0.9,
+          "pluckDampening": 4000,
+          "kickPitchDecay": 0.05,
+          "kickOctaves": 10,
+          "envAttack": 0.001,
+          "envDecay": 0.018,
+          "envSustain": 0,
+          "envRelease": 0.01,
+          "noteLengthRatio": 0.25,
+          "volume": 0.16,
+          "pan": 0,
+          "filterMinFreq": 20,
+          "filterMaxFreq": 20000,
+          "filterFreq": 7500,
+          "filterQ": 2,
+          "lowCutFreq": 2000,
+          "volLfoType": "sine",
+          "volLfoScale": "second",
+          "volLfoRate": 21.1,
+          "volLfoDepth": 0.72,
+          "volLfoPhaseOffset": 0.65,
+          "panLfoType": "random",
+          "panLfoScale": "second",
+          "panLfoRate": 0.17,
+          "panLfoDepth": 0.95,
+          "panLfoPhaseOffset": 0,
+          "autoFilterType": "sine",
+          "autoFilterRate": 30,
+          "autoFilterScale": "second",
+          "autoFilterBaseFreq": 20000,
+          "autoFilterOctaves": 0,
+          "autoFilterPhaseOffset": 0,
+          "detuneLfoType": "sine",
+          "detuneLfoScale": "second",
+          "detuneLfoRate": 30,
+          "detuneLfoDepth": 0,
+          "detuneLfoPhaseOffset": 0,
+          "reverbAmount": 0.03,
+          "granulatorAmount": 0.18,
+          "delayAmount": 0,
+          "delayTime": 0.25,
+          "delayFeedback": 0.5,
+          "chorusAmount": 0,
+          "distortionAmount": 0,
+          "chebyshevAmount": 0,
+          "id": "eg1-ch6-sync-strobe",
+          "name": "Ch.6 Sync Strobe (2.29s)",
+          "skipCrossfades": false,
+          "detune": 0
+        }
+      ]
+    },
+    {
+      "id": "track-eigenstate-attention-matrix",
+      "name": "II. Attention Matrix (Sparse MoE)",
+      "author": "Gemini",
+      "ai": "all",
+      "notes": "Sparse Mixture-of-Experts (MoE) routing across five independent switching groups (Query/Key FM heads, full-strength Chebyshev Value folds, Comb Eigen-Memory, Residual Metal/Noise, and Gate Sub-Pulse) over prime-gated quadrature audio-rate AM Positional Encoding carriers (32.26 Hz vs 27.03 Hz). Balanced with staggered amplitude swells and sparse dropout guards so each attention head is clearly audible.",
+      "gain": 0,
+      "transpose": 0,
+      "spatialize": 1.55,
+      "glue": 0.48,
+      "fog": 0,
+      "drift": 0,
+      "fripp": 0.08,
+      "reverbDecay": 1.15,
+      "reverbPreDelay": 0.004,
+      "reverbLowCut": 180,
+      "reverbHighCut": 14500,
+      "granulatorGrainSize": 0.038,
+      "granulatorDensity": 0.8,
+      "granulatorSpray": 0.4,
+      "granulatorPitch": 13,
+      "granulatorShimmer": 0.35,
+      "granulatorReverse": 0.5,
+      "granulatorFeedback": 0.58,
+      "granulatorFreeze": false,
+      "groupPlayMode": "all",
+      "groupSwitchProbability": 0,
+      "soundGroups": [
+        {
+          "id": "grp-eg2-qk",
+          "name": "Head 1: Query/Key FM",
+          "isMuted": false,
+          "playMode": "random",
+          "switchProbability": 0.78
+        },
+        {
+          "id": "grp-eg2-val",
+          "name": "Head 2: Value Chebyshev",
+          "isMuted": false,
+          "playMode": "random",
+          "switchProbability": 0.72
+        },
+        {
+          "id": "grp-eg2-comb",
+          "name": "Head 3: Comb Eigen-Memory",
+          "isMuted": false,
+          "playMode": "random",
+          "switchProbability": 0.8
+        },
+        {
+          "id": "grp-eg2-res",
+          "name": "Head 4: Residual Shards",
+          "isMuted": false,
+          "playMode": "random",
+          "switchProbability": 0.85
+        },
+        {
+          "id": "grp-eg2-gate",
+          "name": "Head 5: Router Gate Pulse",
+          "isMuted": false,
+          "playMode": "sequence",
+          "switchProbability": 1
+        }
+      ],
+      "sounds": [
+        {
+          "sourceType": "tone",
+          "noiseColor": "white",
+          "playMode": "chord",
+          "isMuted": false,
+          "stepConfigs": [
+            {
+              "activeNotes": [
+                "C"
+              ],
+              "octave": 2
+            },
+            {
+              "activeNotes": [],
+              "octave": 2
+            },
+            {
+              "activeNotes": [
+                "C"
+              ],
+              "octave": 2
+            },
+            {
+              "activeNotes": [],
+              "octave": 2
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            }
+          ],
+          "stepRatios": [
+            4,
+            "-",
+            3,
+            "-",
+            null,
+            null,
+            null,
+            null
+          ],
+          "seqLengthScale": "second",
+          "seqLengthRate": 11.3,
+          "slack": 0,
+          "oscillatorType": "sine",
+          "fmHarmonicity": 1,
+          "fmModulationIndex": 10,
+          "metalHarmonicity": 5.1,
+          "metalResonance": 4000,
+          "pluckAttackNoise": 0.1,
+          "pluckResonance": 0.9,
+          "pluckDampening": 4000,
+          "kickPitchDecay": 0.05,
+          "kickOctaves": 10,
+          "envAttack": 0.15,
+          "envDecay": 0.1,
+          "envSustain": 1,
+          "envRelease": 0.25,
+          "noteLengthRatio": 0.92,
+          "volume": 0.27,
+          "pan": -0.5,
+          "filterMinFreq": 20,
+          "filterMaxFreq": 20000,
+          "filterFreq": 20000,
+          "filterQ": 1,
+          "lowCutFreq": 30,
+          "volLfoType": "sine",
+          "volLfoScale": "second",
+          "volLfoRate": 0.031,
+          "volLfoDepth": 0.85,
+          "volLfoPhaseOffset": 0,
+          "panLfoType": "sine",
+          "panLfoScale": "second",
+          "panLfoRate": 3.236068,
+          "panLfoDepth": 0.5,
+          "panLfoPhaseOffset": 0,
+          "autoFilterType": "sine",
+          "autoFilterRate": 30,
+          "autoFilterScale": "second",
+          "autoFilterBaseFreq": 600,
+          "autoFilterOctaves": 0,
+          "autoFilterPhaseOffset": 0,
+          "detuneLfoType": "sine",
+          "detuneLfoScale": "second",
+          "detuneLfoRate": 30,
+          "detuneLfoDepth": 0,
+          "detuneLfoPhaseOffset": 0,
+          "reverbAmount": 0.06,
+          "granulatorAmount": 0.1,
+          "delayAmount": 0,
+          "delayTime": 0.25,
+          "delayFeedback": 0.5,
+          "chorusAmount": 0,
+          "distortionAmount": 0,
+          "chebyshevAmount": 0,
+          "id": "eg2-pos-sin",
+          "name": "Positional Encoding sin(ωt)",
+          "skipCrossfades": false,
+          "detune": 0
+        },
+        {
+          "sourceType": "tone",
+          "noiseColor": "white",
+          "playMode": "chord",
+          "isMuted": false,
+          "stepConfigs": [
+            {
+              "activeNotes": [],
+              "octave": 2
+            },
+            {
+              "activeNotes": [
+                "G"
+              ],
+              "octave": 2
+            },
+            {
+              "activeNotes": [
+                "G"
+              ],
+              "octave": 2
+            },
+            {
+              "activeNotes": [],
+              "octave": 2
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            }
+          ],
+          "stepRatios": [
+            "-",
+            4,
+            3,
+            "-",
+            null,
+            null,
+            null,
+            null
+          ],
+          "seqLengthScale": "second",
+          "seqLengthRate": 13.1,
+          "slack": 0,
+          "oscillatorType": "sine",
+          "fmHarmonicity": 1,
+          "fmModulationIndex": 10,
+          "metalHarmonicity": 5.1,
+          "metalResonance": 4000,
+          "pluckAttackNoise": 0.1,
+          "pluckResonance": 0.9,
+          "pluckDampening": 4000,
+          "kickPitchDecay": 0.05,
+          "kickOctaves": 10,
+          "envAttack": 0.15,
+          "envDecay": 0.1,
+          "envSustain": 1,
+          "envRelease": 0.25,
+          "noteLengthRatio": 0.92,
+          "volume": 0.26,
+          "pan": 0.5,
+          "filterMinFreq": 20,
+          "filterMaxFreq": 20000,
+          "filterFreq": 20000,
+          "filterQ": 1,
+          "lowCutFreq": 35,
+          "volLfoType": "sine",
+          "volLfoScale": "second",
+          "volLfoRate": 0.037,
+          "volLfoDepth": 0.85,
+          "volLfoPhaseOffset": 0.5,
+          "panLfoType": "sine",
+          "panLfoScale": "second",
+          "panLfoRate": 2.828427,
+          "panLfoDepth": 0.5,
+          "panLfoPhaseOffset": 0.25,
+          "autoFilterType": "sine",
+          "autoFilterRate": 30,
+          "autoFilterScale": "second",
+          "autoFilterBaseFreq": 750,
+          "autoFilterOctaves": 0,
+          "autoFilterPhaseOffset": 0,
+          "detuneLfoType": "sine",
+          "detuneLfoScale": "second",
+          "detuneLfoRate": 30,
+          "detuneLfoDepth": 0,
+          "detuneLfoPhaseOffset": 0,
+          "reverbAmount": 0.06,
+          "granulatorAmount": 0.1,
+          "delayAmount": 0,
+          "delayTime": 0.25,
+          "delayFeedback": 0.5,
+          "chorusAmount": 0,
+          "distortionAmount": 0,
+          "chebyshevAmount": 0,
+          "id": "eg2-pos-cos",
+          "name": "Positional Encoding cos(ωt)",
+          "skipCrossfades": false,
+          "detune": 1.96
+        },
+        {
+          "sourceType": "fm",
+          "noiseColor": "white",
+          "playMode": "random",
+          "isMuted": false,
+          "stepConfigs": [
+            {
+              "activeNotes": [
+                "C",
+                "Bb",
+                "F#"
+              ],
+              "octave": 4
+            },
+            {
+              "activeNotes": [
+                "G#",
+                "C#"
+              ],
+              "octave": 4
+            },
+            {
+              "activeNotes": [
+                "Eb",
+                "E"
+              ],
+              "octave": 4
+            },
+            {
+              "activeNotes": [],
+              "octave": 4
+            },
+            {
+              "activeNotes": [
+                "C",
+                "F#"
+              ],
+              "octave": 5
+            },
+            {
+              "activeNotes": [
+                "Bb"
+              ],
+              "octave": 4
+            },
+            {
+              "activeNotes": [
+                "G#"
+              ],
+              "octave": 4
+            },
+            {
+              "activeNotes": [],
+              "octave": 4
+            }
+          ],
+          "stepRatios": [
+            1,
+            2,
+            1,
+            1,
+            1,
+            2,
+            1,
+            1
+          ],
+          "seqLengthScale": "second",
+          "seqLengthRate": 1.618034,
+          "slack": 0,
+          "oscillatorType": "sine",
+          "fmHarmonicity": 1.618034,
+          "fmModulationIndex": 26,
+          "metalHarmonicity": 5.1,
+          "metalResonance": 4000,
+          "pluckAttackNoise": 0.1,
+          "pluckResonance": 0.9,
+          "pluckDampening": 4000,
+          "kickPitchDecay": 0.05,
+          "kickOctaves": 10,
+          "envAttack": 0.002,
+          "envDecay": 0.06,
+          "envSustain": 0.25,
+          "envRelease": 0.035,
+          "noteLengthRatio": 0.55,
+          "volume": 0.25,
+          "pan": -0.62,
+          "filterMinFreq": 20,
+          "filterMaxFreq": 20000,
+          "filterFreq": 20000,
+          "filterQ": 1,
+          "lowCutFreq": 180,
+          "volLfoType": "sine",
+          "volLfoScale": "second",
+          "volLfoRate": 30,
+          "volLfoDepth": 0,
+          "volLfoPhaseOffset": 0,
+          "panLfoType": "sine",
+          "panLfoScale": "second",
+          "panLfoRate": 30,
+          "panLfoDepth": 0,
+          "panLfoPhaseOffset": 0,
+          "autoFilterType": "random",
+          "autoFilterRate": 0.29,
+          "autoFilterScale": "second",
+          "autoFilterBaseFreq": 750,
+          "autoFilterOctaves": 2.6,
+          "autoFilterPhaseOffset": 0,
+          "detuneLfoType": "sine",
+          "detuneLfoScale": "second",
+          "detuneLfoRate": 30,
+          "detuneLfoDepth": 0,
+          "detuneLfoPhaseOffset": 0,
+          "reverbAmount": 0.12,
+          "granulatorAmount": 0.35,
+          "delayAmount": 0,
+          "delayTime": 0.25,
+          "delayFeedback": 0.5,
+          "chorusAmount": 0,
+          "distortionAmount": 0,
+          "chebyshevAmount": 0,
+          "id": "eg2-qk-phi",
+          "name": "Expert QK-Phi (1.618s)",
+          "skipCrossfades": false,
+          "detune": -31.17,
+          "groupId": "grp-eg2-qk"
+        },
+        {
+          "sourceType": "fm",
+          "noiseColor": "white",
+          "playMode": "chord",
+          "isMuted": false,
+          "stepConfigs": [
+            {
+              "activeNotes": [
+                "F#"
+              ],
+              "octave": 4
+            },
+            {
+              "activeNotes": [
+                "C#"
+              ],
+              "octave": 4
+            },
+            {
+              "activeNotes": [
+                "G#"
+              ],
+              "octave": 4
+            },
+            {
+              "activeNotes": [
+                "C"
+              ],
+              "octave": 5
+            },
+            {
+              "activeNotes": [
+                "Bb"
+              ],
+              "octave": 4
+            },
+            {
+              "activeNotes": [
+                "Eb"
+              ],
+              "octave": 4
+            },
+            {
+              "activeNotes": [],
+              "octave": 4
+            },
+            {
+              "activeNotes": [
+                "F#"
+              ],
+              "octave": 4
+            }
+          ],
+          "stepRatios": [
+            1,
+            1,
+            1,
+            2,
+            1,
+            1,
+            1,
+            1
+          ],
+          "seqLengthScale": "second",
+          "seqLengthRate": 1.414214,
+          "slack": 0,
+          "oscillatorType": "sine",
+          "fmHarmonicity": 2.718282,
+          "fmModulationIndex": 30,
+          "metalHarmonicity": 5.1,
+          "metalResonance": 4000,
+          "pluckAttackNoise": 0.1,
+          "pluckResonance": 0.9,
+          "pluckDampening": 4000,
+          "kickPitchDecay": 0.05,
+          "kickOctaves": 10,
+          "envAttack": 0.001,
+          "envDecay": 0.045,
+          "envSustain": 0.18,
+          "envRelease": 0.025,
+          "noteLengthRatio": 0.45,
+          "volume": 0.24,
+          "pan": 0.62,
+          "filterMinFreq": 20,
+          "filterMaxFreq": 20000,
+          "filterFreq": 20000,
+          "filterQ": 1,
+          "lowCutFreq": 180,
+          "volLfoType": "sine",
+          "volLfoScale": "second",
+          "volLfoRate": 30,
+          "volLfoDepth": 0,
+          "volLfoPhaseOffset": 0,
+          "panLfoType": "sine",
+          "panLfoScale": "second",
+          "panLfoRate": 30,
+          "panLfoDepth": 0,
+          "panLfoPhaseOffset": 0,
+          "autoFilterType": "sine",
+          "autoFilterRate": 30,
+          "autoFilterScale": "second",
+          "autoFilterBaseFreq": 4500,
+          "autoFilterOctaves": 0,
+          "autoFilterPhaseOffset": 0,
+          "detuneLfoType": "sine",
+          "detuneLfoScale": "second",
+          "detuneLfoRate": 30,
+          "detuneLfoDepth": 0,
+          "detuneLfoPhaseOffset": 0,
+          "reverbAmount": 0.1,
+          "granulatorAmount": 0.42,
+          "delayAmount": 0,
+          "delayTime": 0.25,
+          "delayFeedback": 0.5,
+          "chorusAmount": 0,
+          "distortionAmount": 0,
+          "chebyshevAmount": 0,
+          "id": "eg2-qk-e",
+          "name": "Expert QK-Euler (1.414s)",
+          "skipCrossfades": false,
+          "detune": -48.68,
+          "groupId": "grp-eg2-qk"
+        },
+        {
+          "sourceType": "fm",
+          "noiseColor": "white",
+          "playMode": "chord",
+          "isMuted": false,
+          "stepConfigs": [
+            {
+              "activeNotes": [
+                "C"
+              ],
+              "octave": 5
+            },
+            {
+              "activeNotes": [],
+              "octave": 5
+            },
+            {
+              "activeNotes": [
+                "G#"
+              ],
+              "octave": 4
+            },
+            {
+              "activeNotes": [
+                "C#"
+              ],
+              "octave": 5
+            },
+            {
+              "activeNotes": [
+                "F#"
+              ],
+              "octave": 4
+            },
+            {
+              "activeNotes": [
+                "Bb"
+              ],
+              "octave": 4
+            },
+            {
+              "activeNotes": [],
+              "octave": 4
+            },
+            {
+              "activeNotes": [
+                "E"
+              ],
+              "octave": 4
+            }
+          ],
+          "stepRatios": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            2,
+            1
+          ],
+          "seqLengthScale": "second",
+          "seqLengthRate": 0.83,
+          "slack": 0,
+          "oscillatorType": "sine",
+          "fmHarmonicity": 3.141593,
+          "fmModulationIndex": 22,
+          "metalHarmonicity": 5.1,
+          "metalResonance": 4000,
+          "pluckAttackNoise": 0.1,
+          "pluckResonance": 0.9,
+          "pluckDampening": 4000,
+          "kickPitchDecay": 0.05,
+          "kickOctaves": 10,
+          "envAttack": 0.001,
+          "envDecay": 0.03,
+          "envSustain": 0.08,
+          "envRelease": 0.018,
+          "noteLengthRatio": 0.38,
+          "volume": 0.23,
+          "pan": 0,
+          "filterMinFreq": 20,
+          "filterMaxFreq": 20000,
+          "filterFreq": 20000,
+          "filterQ": 1,
+          "lowCutFreq": 220,
+          "volLfoType": "sine",
+          "volLfoScale": "second",
+          "volLfoRate": 30,
+          "volLfoDepth": 0,
+          "volLfoPhaseOffset": 0,
+          "panLfoType": "sine",
+          "panLfoScale": "second",
+          "panLfoRate": 0.41,
+          "panLfoDepth": 0.85,
+          "panLfoPhaseOffset": 0.75,
+          "autoFilterType": "sine",
+          "autoFilterRate": 30,
+          "autoFilterScale": "second",
+          "autoFilterBaseFreq": 5500,
+          "autoFilterOctaves": 0,
+          "autoFilterPhaseOffset": 0,
+          "detuneLfoType": "sine",
+          "detuneLfoScale": "second",
+          "detuneLfoRate": 30,
+          "detuneLfoDepth": 0,
+          "detuneLfoPhaseOffset": 0,
+          "reverbAmount": 0.12,
+          "granulatorAmount": 0.48,
+          "delayAmount": 0,
+          "delayTime": 0.25,
+          "delayFeedback": 0.5,
+          "chorusAmount": 0,
+          "distortionAmount": 0,
+          "chebyshevAmount": 0,
+          "id": "eg2-qk-pi",
+          "name": "Expert QK-Pi (0.83s)",
+          "skipCrossfades": false,
+          "detune": 40.53,
+          "groupId": "grp-eg2-qk"
+        },
+        {
+          "sourceType": "tone",
+          "noiseColor": "white",
+          "playMode": "chord",
+          "isMuted": false,
+          "stepConfigs": [
+            {
+              "activeNotes": [],
+              "octave": 4
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            }
+          ],
+          "stepRatios": [
+            "-",
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "seqLengthScale": "second",
+          "seqLengthRate": 1.27,
+          "slack": 0,
+          "oscillatorType": "sine",
+          "fmHarmonicity": 1,
+          "fmModulationIndex": 10,
+          "metalHarmonicity": 5.1,
+          "metalResonance": 4000,
+          "pluckAttackNoise": 0.1,
+          "pluckResonance": 0.9,
+          "pluckDampening": 4000,
+          "kickPitchDecay": 0.05,
+          "kickOctaves": 10,
+          "envAttack": 0.005,
+          "envDecay": 0.1,
+          "envSustain": 0.8,
+          "envRelease": 0.05,
+          "noteLengthRatio": 0.8,
+          "volume": 0.01,
+          "pan": 0,
+          "filterMinFreq": 20,
+          "filterMaxFreq": 20000,
+          "filterFreq": 20000,
+          "filterQ": 1,
+          "lowCutFreq": 20,
+          "volLfoType": "sine",
+          "volLfoScale": "second",
+          "volLfoRate": 30,
+          "volLfoDepth": 0,
+          "volLfoPhaseOffset": 0,
+          "panLfoType": "sine",
+          "panLfoScale": "second",
+          "panLfoRate": 30,
+          "panLfoDepth": 0,
+          "panLfoPhaseOffset": 0,
+          "autoFilterType": "sine",
+          "autoFilterRate": 30,
+          "autoFilterScale": "second",
+          "autoFilterBaseFreq": 20000,
+          "autoFilterOctaves": 0,
+          "autoFilterPhaseOffset": 0,
+          "detuneLfoType": "sine",
+          "detuneLfoScale": "second",
+          "detuneLfoRate": 30,
+          "detuneLfoDepth": 0,
+          "detuneLfoPhaseOffset": 0,
+          "reverbAmount": 0,
+          "granulatorAmount": 0,
+          "delayAmount": 0,
+          "delayTime": 0.25,
+          "delayFeedback": 0.5,
+          "chorusAmount": 0,
+          "distortionAmount": 0,
+          "chebyshevAmount": 0,
+          "id": "eg2-qk-rest",
+          "name": "Sparse QK Attention Rest",
+          "skipCrossfades": false,
+          "detune": 0,
+          "groupId": "grp-eg2-qk"
+        },
+        {
+          "sourceType": "tone",
+          "noiseColor": "white",
+          "playMode": "chord",
+          "isMuted": false,
+          "stepConfigs": [
+            {
+              "activeNotes": [
+                "C",
+                "F#"
+              ],
+              "octave": 3
+            },
+            {
+              "activeNotes": [
+                "G#"
+              ],
+              "octave": 3
+            },
+            {
+              "activeNotes": [
+                "Bb",
+                "C#"
+              ],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [
+                "Eb"
+              ],
+              "octave": 3
+            },
+            {
+              "activeNotes": [
+                "F",
+                "B"
+              ],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [
+                "C"
+              ],
+              "octave": 3
+            }
+          ],
+          "stepRatios": [
+            2,
+            1,
+            2,
+            1,
+            1,
+            2,
+            1,
+            1
+          ],
+          "seqLengthScale": "second",
+          "seqLengthRate": 1.91,
+          "slack": 0,
+          "oscillatorType": "sine",
+          "fmHarmonicity": 1,
+          "fmModulationIndex": 10,
+          "metalHarmonicity": 5.1,
+          "metalResonance": 4000,
+          "pluckAttackNoise": 0.1,
+          "pluckResonance": 0.9,
+          "pluckDampening": 4000,
+          "kickPitchDecay": 0.05,
+          "kickOctaves": 10,
+          "envAttack": 0.008,
+          "envDecay": 0.12,
+          "envSustain": 0.7,
+          "envRelease": 0.06,
+          "noteLengthRatio": 0.75,
+          "volume": 0.24,
+          "pan": -0.42,
+          "filterMinFreq": 20,
+          "filterMaxFreq": 20000,
+          "filterFreq": 20000,
+          "filterQ": 1,
+          "lowCutFreq": 60,
+          "volLfoType": "sine",
+          "volLfoScale": "second",
+          "volLfoRate": 30,
+          "volLfoDepth": 0,
+          "volLfoPhaseOffset": 0,
+          "panLfoType": "sine",
+          "panLfoScale": "second",
+          "panLfoRate": 30,
+          "panLfoDepth": 0,
+          "panLfoPhaseOffset": 0,
+          "autoFilterType": "sine",
+          "autoFilterRate": 30,
+          "autoFilterScale": "second",
+          "autoFilterBaseFreq": 20000,
+          "autoFilterOctaves": 0,
+          "autoFilterPhaseOffset": 0,
+          "detuneLfoType": "sine",
+          "detuneLfoScale": "second",
+          "detuneLfoRate": 30,
+          "detuneLfoDepth": 0,
+          "detuneLfoPhaseOffset": 0,
+          "reverbAmount": 0.14,
+          "granulatorAmount": 0.26,
+          "delayAmount": 0,
+          "delayTime": 0.25,
+          "delayFeedback": 0.5,
+          "chorusAmount": 0,
+          "distortionAmount": 0,
+          "chebyshevAmount": 0.88,
+          "id": "eg2-val-cheb1",
+          "name": "Value Fold T50-A (1.91s)",
+          "skipCrossfades": false,
+          "detune": 33.09,
+          "groupId": "grp-eg2-val"
+        },
+        {
+          "sourceType": "tone",
+          "noiseColor": "white",
+          "playMode": "chord",
+          "isMuted": false,
+          "stepConfigs": [
+            {
+              "activeNotes": [
+                "G#"
+              ],
+              "octave": 3
+            },
+            {
+              "activeNotes": [
+                "C"
+              ],
+              "octave": 3
+            },
+            {
+              "activeNotes": [
+                "F#"
+              ],
+              "octave": 3
+            },
+            {
+              "activeNotes": [
+                "Bb"
+              ],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [
+                "C#"
+              ],
+              "octave": 3
+            },
+            {
+              "activeNotes": [
+                "E"
+              ],
+              "octave": 3
+            },
+            {
+              "activeNotes": [
+                "Eb"
+              ],
+              "octave": 3
+            }
+          ],
+          "stepRatios": [
+            1,
+            1,
+            2,
+            1,
+            1,
+            1,
+            1,
+            2
+          ],
+          "seqLengthScale": "second",
+          "seqLengthRate": 1.19,
+          "slack": 0,
+          "oscillatorType": "triangle",
+          "fmHarmonicity": 1,
+          "fmModulationIndex": 10,
+          "metalHarmonicity": 5.1,
+          "metalResonance": 4000,
+          "pluckAttackNoise": 0.1,
+          "pluckResonance": 0.9,
+          "pluckDampening": 4000,
+          "kickPitchDecay": 0.05,
+          "kickOctaves": 10,
+          "envAttack": 0.004,
+          "envDecay": 0.08,
+          "envSustain": 0.6,
+          "envRelease": 0.04,
+          "noteLengthRatio": 0.68,
+          "volume": 0.23,
+          "pan": 0.42,
+          "filterMinFreq": 20,
+          "filterMaxFreq": 20000,
+          "filterFreq": 20000,
+          "filterQ": 1,
+          "lowCutFreq": 60,
+          "volLfoType": "sine",
+          "volLfoScale": "second",
+          "volLfoRate": 30,
+          "volLfoDepth": 0,
+          "volLfoPhaseOffset": 0,
+          "panLfoType": "sine",
+          "panLfoScale": "second",
+          "panLfoRate": 30,
+          "panLfoDepth": 0,
+          "panLfoPhaseOffset": 0,
+          "autoFilterType": "sine",
+          "autoFilterRate": 30,
+          "autoFilterScale": "second",
+          "autoFilterBaseFreq": 20000,
+          "autoFilterOctaves": 0,
+          "autoFilterPhaseOffset": 0,
+          "detuneLfoType": "sine",
+          "detuneLfoScale": "second",
+          "detuneLfoRate": 30,
+          "detuneLfoDepth": 0,
+          "detuneLfoPhaseOffset": 0,
+          "reverbAmount": 0.14,
+          "granulatorAmount": 0.3,
+          "delayAmount": 0,
+          "delayTime": 0.25,
+          "delayFeedback": 0.5,
+          "chorusAmount": 0,
+          "distortionAmount": 0,
+          "chebyshevAmount": 0.86,
+          "id": "eg2-val-cheb2",
+          "name": "Value Fold T50-B (1.19s)",
+          "skipCrossfades": false,
+          "detune": 4.96,
+          "groupId": "grp-eg2-val"
+        },
+        {
+          "sourceType": "tone",
+          "noiseColor": "white",
+          "playMode": "chord",
+          "isMuted": false,
+          "stepConfigs": [
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            }
+          ],
+          "stepRatios": [
+            "-",
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "seqLengthScale": "second",
+          "seqLengthRate": 1.13,
+          "slack": 0,
+          "oscillatorType": "sine",
+          "fmHarmonicity": 1,
+          "fmModulationIndex": 10,
+          "metalHarmonicity": 5.1,
+          "metalResonance": 4000,
+          "pluckAttackNoise": 0.1,
+          "pluckResonance": 0.9,
+          "pluckDampening": 4000,
+          "kickPitchDecay": 0.05,
+          "kickOctaves": 10,
+          "envAttack": 0.005,
+          "envDecay": 0.1,
+          "envSustain": 0.8,
+          "envRelease": 0.05,
+          "noteLengthRatio": 0.8,
+          "volume": 0.01,
+          "pan": 0,
+          "filterMinFreq": 20,
+          "filterMaxFreq": 20000,
+          "filterFreq": 20000,
+          "filterQ": 1,
+          "lowCutFreq": 20,
+          "volLfoType": "sine",
+          "volLfoScale": "second",
+          "volLfoRate": 30,
+          "volLfoDepth": 0,
+          "volLfoPhaseOffset": 0,
+          "panLfoType": "sine",
+          "panLfoScale": "second",
+          "panLfoRate": 30,
+          "panLfoDepth": 0,
+          "panLfoPhaseOffset": 0,
+          "autoFilterType": "sine",
+          "autoFilterRate": 30,
+          "autoFilterScale": "second",
+          "autoFilterBaseFreq": 20000,
+          "autoFilterOctaves": 0,
+          "autoFilterPhaseOffset": 0,
+          "detuneLfoType": "sine",
+          "detuneLfoScale": "second",
+          "detuneLfoRate": 30,
+          "detuneLfoDepth": 0,
+          "detuneLfoPhaseOffset": 0,
+          "reverbAmount": 0,
+          "granulatorAmount": 0,
+          "delayAmount": 0,
+          "delayTime": 0.25,
+          "delayFeedback": 0.5,
+          "chorusAmount": 0,
+          "distortionAmount": 0,
+          "chebyshevAmount": 0,
+          "id": "eg2-val-zero",
+          "name": "Sparse Attention Dropout",
+          "skipCrossfades": false,
+          "detune": 0,
+          "groupId": "grp-eg2-val"
+        },
+        {
+          "sourceType": "pluck",
+          "noiseColor": "white",
+          "playMode": "chord",
+          "isMuted": false,
+          "stepConfigs": [
+            {
+              "activeNotes": [
+                "C"
+              ],
+              "octave": 4
+            },
+            {
+              "activeNotes": [
+                "F#"
+              ],
+              "octave": 4
+            },
+            {
+              "activeNotes": [],
+              "octave": 4
+            },
+            {
+              "activeNotes": [
+                "G#"
+              ],
+              "octave": 4
+            },
+            {
+              "activeNotes": [
+                "Bb"
+              ],
+              "octave": 4
+            },
+            {
+              "activeNotes": [],
+              "octave": 4
+            },
+            {
+              "activeNotes": [
+                "C#"
+              ],
+              "octave": 4
+            },
+            {
+              "activeNotes": [
+                "C"
+              ],
+              "octave": 5
+            }
+          ],
+          "stepRatios": [
+            1,
+            1,
+            2,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "seqLengthScale": "second",
+          "seqLengthRate": 1.07,
+          "slack": 0,
+          "oscillatorType": "sine",
+          "fmHarmonicity": 1,
+          "fmModulationIndex": 10,
+          "metalHarmonicity": 5.1,
+          "metalResonance": 4000,
+          "pluckAttackNoise": 0.9,
+          "pluckResonance": 0.96,
+          "pluckDampening": 7000,
+          "kickPitchDecay": 0.05,
+          "kickOctaves": 10,
+          "envAttack": 0.001,
+          "envDecay": 0.035,
+          "envSustain": 0,
+          "envRelease": 0.018,
+          "noteLengthRatio": 0.35,
+          "volume": 0.29,
+          "pan": 0.72,
+          "filterMinFreq": 20,
+          "filterMaxFreq": 20000,
+          "filterFreq": 20000,
+          "filterQ": 1,
+          "lowCutFreq": 140,
+          "volLfoType": "sine",
+          "volLfoScale": "second",
+          "volLfoRate": 15.7,
+          "volLfoDepth": 0.65,
+          "volLfoPhaseOffset": 0.45,
+          "panLfoType": "sine",
+          "panLfoScale": "second",
+          "panLfoRate": 30,
+          "panLfoDepth": 0,
+          "panLfoPhaseOffset": 0,
+          "autoFilterType": "sine",
+          "autoFilterRate": 30,
+          "autoFilterScale": "second",
+          "autoFilterBaseFreq": 9500,
+          "autoFilterOctaves": 0,
+          "autoFilterPhaseOffset": 0,
+          "detuneLfoType": "sine",
+          "detuneLfoScale": "second",
+          "detuneLfoRate": 30,
+          "detuneLfoDepth": 0,
+          "detuneLfoPhaseOffset": 0,
+          "reverbAmount": 0.1,
+          "granulatorAmount": 0.36,
+          "delayAmount": 0.76,
+          "delayTime": 0.007,
+          "delayFeedback": 0.9,
+          "chorusAmount": 0,
+          "distortionAmount": 0,
+          "chebyshevAmount": 0,
+          "id": "eg2-comb-7ms",
+          "name": "Comb Resonator 7ms (142.9 Hz)",
+          "skipCrossfades": false,
+          "detune": -2.49,
+          "groupId": "grp-eg2-comb"
+        },
+        {
+          "sourceType": "pluck",
+          "noiseColor": "white",
+          "playMode": "chord",
+          "isMuted": false,
+          "stepConfigs": [
+            {
+              "activeNotes": [
+                "G#"
+              ],
+              "octave": 4
+            },
+            {
+              "activeNotes": [],
+              "octave": 4
+            },
+            {
+              "activeNotes": [
+                "C#"
+              ],
+              "octave": 5
+            },
+            {
+              "activeNotes": [
+                "F#"
+              ],
+              "octave": 4
+            },
+            {
+              "activeNotes": [
+                "Eb"
+              ],
+              "octave": 4
+            },
+            {
+              "activeNotes": [
+                "Bb"
+              ],
+              "octave": 4
+            },
+            {
+              "activeNotes": [],
+              "octave": 4
+            },
+            {
+              "activeNotes": [
+                "F"
+              ],
+              "octave": 4
+            }
+          ],
+          "stepRatios": [
+            1,
+            1,
+            1,
+            2,
+            1,
+            1,
+            2,
+            1
+          ],
+          "seqLengthScale": "second",
+          "seqLengthRate": 1.31,
+          "slack": 0,
+          "oscillatorType": "sine",
+          "fmHarmonicity": 1,
+          "fmModulationIndex": 10,
+          "metalHarmonicity": 5.1,
+          "metalResonance": 4000,
+          "pluckAttackNoise": 0.85,
+          "pluckResonance": 0.95,
+          "pluckDampening": 6200,
+          "kickPitchDecay": 0.05,
+          "kickOctaves": 10,
+          "envAttack": 0.001,
+          "envDecay": 0.04,
+          "envSustain": 0,
+          "envRelease": 0.02,
+          "noteLengthRatio": 0.35,
+          "volume": 0.28,
+          "pan": -0.72,
+          "filterMinFreq": 20,
+          "filterMaxFreq": 20000,
+          "filterFreq": 20000,
+          "filterQ": 1,
+          "lowCutFreq": 120,
+          "volLfoType": "sine",
+          "volLfoScale": "second",
+          "volLfoRate": 17.9,
+          "volLfoDepth": 0.65,
+          "volLfoPhaseOffset": 0.85,
+          "panLfoType": "sine",
+          "panLfoScale": "second",
+          "panLfoRate": 30,
+          "panLfoDepth": 0,
+          "panLfoPhaseOffset": 0,
+          "autoFilterType": "sine",
+          "autoFilterRate": 30,
+          "autoFilterScale": "second",
+          "autoFilterBaseFreq": 8500,
+          "autoFilterOctaves": 0,
+          "autoFilterPhaseOffset": 0,
+          "detuneLfoType": "sine",
+          "detuneLfoScale": "second",
+          "detuneLfoRate": 30,
+          "detuneLfoDepth": 0,
+          "detuneLfoPhaseOffset": 0,
+          "reverbAmount": 0.1,
+          "granulatorAmount": 0.38,
+          "delayAmount": 0.76,
+          "delayTime": 0.013,
+          "delayFeedback": 0.9,
+          "chorusAmount": 0,
+          "distortionAmount": 0,
+          "chebyshevAmount": 0,
+          "id": "eg2-comb-13ms",
+          "name": "Comb Resonator 13ms (76.9 Hz)",
+          "skipCrossfades": false,
+          "detune": 31.23,
+          "groupId": "grp-eg2-comb"
+        },
+        {
+          "sourceType": "metal",
+          "noiseColor": "white",
+          "playMode": "random",
+          "isMuted": false,
+          "stepConfigs": [
+            {
+              "activeNotes": [
+                "C",
+                "F#"
+              ],
+              "octave": 5
+            },
+            {
+              "activeNotes": [
+                "C#"
+              ],
+              "octave": 5
+            },
+            {
+              "activeNotes": [],
+              "octave": 5
+            },
+            {
+              "activeNotes": [
+                "G#",
+                "Bb"
+              ],
+              "octave": 5
+            },
+            {
+              "activeNotes": [],
+              "octave": 5
+            },
+            {
+              "activeNotes": [
+                "Eb"
+              ],
+              "octave": 5
+            },
+            {
+              "activeNotes": [
+                "F"
+              ],
+              "octave": 5
+            },
+            {
+              "activeNotes": [
+                "C"
+              ],
+              "octave": 5
+            }
+          ],
+          "stepRatios": [
+            1,
+            1,
+            2,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "seqLengthScale": "second",
+          "seqLengthRate": 0.67,
+          "slack": 0,
+          "oscillatorType": "sine",
+          "fmHarmonicity": 1,
+          "fmModulationIndex": 10,
+          "metalHarmonicity": 7.3891,
+          "metalResonance": 9200,
+          "pluckAttackNoise": 0.1,
+          "pluckResonance": 0.9,
+          "pluckDampening": 4000,
+          "kickPitchDecay": 0.05,
+          "kickOctaves": 10,
+          "envAttack": 0.001,
+          "envDecay": 0.025,
+          "envSustain": 0,
+          "envRelease": 0.015,
+          "noteLengthRatio": 0.25,
+          "volume": 0.15,
+          "pan": 0.82,
+          "filterMinFreq": 20,
+          "filterMaxFreq": 20000,
+          "filterFreq": 20000,
+          "filterQ": 1,
+          "lowCutFreq": 1400,
+          "volLfoType": "sine",
+          "volLfoScale": "second",
+          "volLfoRate": 30,
+          "volLfoDepth": 0,
+          "volLfoPhaseOffset": 0,
+          "panLfoType": "random",
+          "panLfoScale": "second",
+          "panLfoRate": 0.13,
+          "panLfoDepth": 0.9,
+          "panLfoPhaseOffset": 0,
+          "autoFilterType": "sine",
+          "autoFilterRate": 30,
+          "autoFilterScale": "second",
+          "autoFilterBaseFreq": 15000,
+          "autoFilterOctaves": 0,
+          "autoFilterPhaseOffset": 0,
+          "detuneLfoType": "sine",
+          "detuneLfoScale": "second",
+          "detuneLfoRate": 30,
+          "detuneLfoDepth": 0,
+          "detuneLfoPhaseOffset": 0,
+          "reverbAmount": 0.12,
+          "granulatorAmount": 0.52,
+          "delayAmount": 0,
+          "delayTime": 0.25,
+          "delayFeedback": 0.5,
+          "chorusAmount": 0,
+          "distortionAmount": 0,
+          "chebyshevAmount": 0,
+          "id": "eg2-res-metal",
+          "name": "Residual Metal 7.389 (0.67s)",
+          "skipCrossfades": false,
+          "detune": -18.2,
+          "groupId": "grp-eg2-res"
+        },
+        {
+          "sourceType": "noise",
+          "noiseColor": "purple",
+          "playMode": "chord",
+          "isMuted": false,
+          "stepConfigs": [
+            {
+              "activeNotes": [
+                "C"
+              ],
+              "octave": 5
+            },
+            {
+              "activeNotes": [],
+              "octave": 5
+            },
+            {
+              "activeNotes": [
+                "C"
+              ],
+              "octave": 5
+            },
+            {
+              "activeNotes": [],
+              "octave": 5
+            },
+            {
+              "activeNotes": [
+                "C"
+              ],
+              "octave": 5
+            },
+            {
+              "activeNotes": [
+                "C"
+              ],
+              "octave": 5
+            },
+            {
+              "activeNotes": [],
+              "octave": 5
+            },
+            {
+              "activeNotes": [
+                "C"
+              ],
+              "octave": 5
+            }
+          ],
+          "stepRatios": [
+            1,
+            2,
+            1,
+            1,
+            1,
+            1,
+            3,
+            1
+          ],
+          "seqLengthScale": "second",
+          "seqLengthRate": 0.59,
+          "slack": 0,
+          "oscillatorType": "sine",
+          "fmHarmonicity": 1,
+          "fmModulationIndex": 10,
+          "metalHarmonicity": 5.1,
+          "metalResonance": 4000,
+          "pluckAttackNoise": 0.1,
+          "pluckResonance": 0.9,
+          "pluckDampening": 4000,
+          "kickPitchDecay": 0.05,
+          "kickOctaves": 10,
+          "envAttack": 0.001,
+          "envDecay": 0.018,
+          "envSustain": 0,
+          "envRelease": 0.012,
+          "noteLengthRatio": 0.22,
+          "volume": 0.16,
+          "pan": -0.82,
+          "filterMinFreq": 20,
+          "filterMaxFreq": 20000,
+          "filterFreq": 6500,
+          "filterQ": 2.2,
+          "lowCutFreq": 1800,
+          "volLfoType": "sine",
+          "volLfoScale": "second",
+          "volLfoRate": 30,
+          "volLfoDepth": 0,
+          "volLfoPhaseOffset": 0,
+          "panLfoType": "random",
+          "panLfoScale": "second",
+          "panLfoRate": 0.11,
+          "panLfoDepth": 0.95,
+          "panLfoPhaseOffset": 0,
+          "autoFilterType": "sine",
+          "autoFilterRate": 30,
+          "autoFilterScale": "second",
+          "autoFilterBaseFreq": 20000,
+          "autoFilterOctaves": 0,
+          "autoFilterPhaseOffset": 0,
+          "detuneLfoType": "sine",
+          "detuneLfoScale": "second",
+          "detuneLfoRate": 30,
+          "detuneLfoDepth": 0,
+          "detuneLfoPhaseOffset": 0,
+          "reverbAmount": 0.08,
+          "granulatorAmount": 0.42,
+          "delayAmount": 0,
+          "delayTime": 0.25,
+          "delayFeedback": 0.5,
+          "chorusAmount": 0,
+          "distortionAmount": 0,
+          "chebyshevAmount": 0,
+          "id": "eg2-res-purple",
+          "name": "Residual Purple Bursts (0.59s)",
+          "skipCrossfades": false,
+          "detune": 0,
+          "groupId": "grp-eg2-res"
+        },
+        {
+          "sourceType": "kick",
+          "noiseColor": "white",
+          "playMode": "chord",
+          "isMuted": false,
+          "stepConfigs": [
+            {
+              "activeNotes": [
+                "C"
+              ],
+              "octave": 1
+            },
+            {
+              "activeNotes": [],
+              "octave": 1
+            },
+            {
+              "activeNotes": [
+                "F#"
+              ],
+              "octave": 1
+            },
+            {
+              "activeNotes": [],
+              "octave": 1
+            },
+            {
+              "activeNotes": [
+                "C"
+              ],
+              "octave": 1
+            },
+            {
+              "activeNotes": [
+                "C"
+              ],
+              "octave": 1
+            },
+            {
+              "activeNotes": [],
+              "octave": 1
+            },
+            {
+              "activeNotes": [
+                "G"
+              ],
+              "octave": 1
+            }
+          ],
+          "stepRatios": [
+            1,
+            1,
+            1,
+            2,
+            1,
+            1,
+            1,
+            1
+          ],
+          "seqLengthScale": "second",
+          "seqLengthRate": 0.79,
+          "slack": 0,
+          "oscillatorType": "sine",
+          "fmHarmonicity": 1,
+          "fmModulationIndex": 10,
+          "metalHarmonicity": 5.1,
+          "metalResonance": 4000,
+          "pluckAttackNoise": 0.1,
+          "pluckResonance": 0.9,
+          "pluckDampening": 4000,
+          "kickPitchDecay": 0.018,
+          "kickOctaves": 6,
+          "envAttack": 0.001,
+          "envDecay": 0.06,
+          "envSustain": 0,
+          "envRelease": 0.025,
+          "noteLengthRatio": 0.35,
+          "volume": 0.24,
+          "pan": 0,
+          "filterMinFreq": 20,
+          "filterMaxFreq": 20000,
+          "filterFreq": 20000,
+          "filterQ": 1,
+          "lowCutFreq": 20,
+          "volLfoType": "sine",
+          "volLfoScale": "second",
+          "volLfoRate": 30,
+          "volLfoDepth": 0,
+          "volLfoPhaseOffset": 0,
+          "panLfoType": "sine",
+          "panLfoScale": "second",
+          "panLfoRate": 30,
+          "panLfoDepth": 0,
+          "panLfoPhaseOffset": 0,
+          "autoFilterType": "sine",
+          "autoFilterRate": 30,
+          "autoFilterScale": "second",
+          "autoFilterBaseFreq": 240,
+          "autoFilterOctaves": 0,
+          "autoFilterPhaseOffset": 0,
+          "detuneLfoType": "sine",
+          "detuneLfoScale": "second",
+          "detuneLfoRate": 30,
+          "detuneLfoDepth": 0,
+          "detuneLfoPhaseOffset": 0,
+          "reverbAmount": 0,
+          "granulatorAmount": 0,
+          "delayAmount": 0,
+          "delayTime": 0.25,
+          "delayFeedback": 0.5,
+          "chorusAmount": 0,
+          "distortionAmount": 0.18,
+          "chebyshevAmount": 0,
+          "id": "eg2-gate-a",
+          "name": "Router Gate A (0.79s)",
+          "skipCrossfades": false,
+          "detune": 0,
+          "groupId": "grp-eg2-gate"
+        },
+        {
+          "sourceType": "kick",
+          "noiseColor": "white",
+          "playMode": "chord",
+          "isMuted": false,
+          "stepConfigs": [
+            {
+              "activeNotes": [
+                "C"
+              ],
+              "octave": 1
+            },
+            {
+              "activeNotes": [
+                "C"
+              ],
+              "octave": 1
+            },
+            {
+              "activeNotes": [],
+              "octave": 1
+            },
+            {
+              "activeNotes": [
+                "C#"
+              ],
+              "octave": 1
+            },
+            {
+              "activeNotes": [],
+              "octave": 1
+            },
+            {
+              "activeNotes": [
+                "F#"
+              ],
+              "octave": 1
+            },
+            {
+              "activeNotes": [],
+              "octave": 1
+            },
+            {
+              "activeNotes": [
+                "C"
+              ],
+              "octave": 1
+            }
+          ],
+          "stepRatios": [
+            1,
+            1,
+            2,
+            1,
+            1,
+            1,
+            2,
+            1
+          ],
+          "seqLengthScale": "second",
+          "seqLengthRate": 1.01,
+          "slack": 0,
+          "oscillatorType": "sine",
+          "fmHarmonicity": 1,
+          "fmModulationIndex": 10,
+          "metalHarmonicity": 5.1,
+          "metalResonance": 4000,
+          "pluckAttackNoise": 0.1,
+          "pluckResonance": 0.9,
+          "pluckDampening": 4000,
+          "kickPitchDecay": 0.014,
+          "kickOctaves": 8,
+          "envAttack": 0.001,
+          "envDecay": 0.05,
+          "envSustain": 0,
+          "envRelease": 0.02,
+          "noteLengthRatio": 0.3,
+          "volume": 0.24,
+          "pan": 0,
+          "filterMinFreq": 20,
+          "filterMaxFreq": 20000,
+          "filterFreq": 20000,
+          "filterQ": 1,
+          "lowCutFreq": 20,
+          "volLfoType": "sine",
+          "volLfoScale": "second",
+          "volLfoRate": 30,
+          "volLfoDepth": 0,
+          "volLfoPhaseOffset": 0,
+          "panLfoType": "sine",
+          "panLfoScale": "second",
+          "panLfoRate": 30,
+          "panLfoDepth": 0,
+          "panLfoPhaseOffset": 0,
+          "autoFilterType": "sine",
+          "autoFilterRate": 30,
+          "autoFilterScale": "second",
+          "autoFilterBaseFreq": 260,
+          "autoFilterOctaves": 0,
+          "autoFilterPhaseOffset": 0,
+          "detuneLfoType": "sine",
+          "detuneLfoScale": "second",
+          "detuneLfoRate": 30,
+          "detuneLfoDepth": 0,
+          "detuneLfoPhaseOffset": 0,
+          "reverbAmount": 0,
+          "granulatorAmount": 0.06,
+          "delayAmount": 0,
+          "delayTime": 0.25,
+          "delayFeedback": 0.5,
+          "chorusAmount": 0,
+          "distortionAmount": 0.2,
+          "chebyshevAmount": 0,
+          "id": "eg2-gate-b",
+          "name": "Router Gate B (1.01s)",
+          "skipCrossfades": false,
+          "detune": 0,
+          "groupId": "grp-eg2-gate"
+        }
+      ]
+    },
+    {
+      "id": "track-eigenstate-gradient-collapse",
+      "name": "III. Gradient Collapse (T → ∞)",
+      "author": "Gemini",
+      "ai": "all",
+      "notes": "High-temperature stochastic phase transition. FM carriers tuned to Feigenbaum's bifurcation constant (δ = 4.6692) and π collide with slack-decoupled clocks (0.65–0.82), a gated 43.5 Hz audio-rate AM sub-reactor, full-scale 95% Chebyshev T50 singularities (with 52.6 Hz audio-rate AM on Singularity B), stochastic digital-zero silence dropouts, and a -17 semitone 92%-reversed 28 ms granular implosion.",
+      "gain": -0.5,
+      "transpose": 0,
+      "spatialize": 1.75,
+      "glue": 0.6,
+      "fog": 0,
+      "drift": 0.06,
+      "fripp": 0.14,
+      "reverbDecay": 0.65,
+      "reverbPreDelay": 0.002,
+      "reverbLowCut": 240,
+      "reverbHighCut": 16000,
+      "granulatorGrainSize": 0.028,
+      "granulatorDensity": 0.88,
+      "granulatorSpray": 0.85,
+      "granulatorPitch": -17,
+      "granulatorShimmer": 0.25,
+      "granulatorReverse": 0.92,
+      "granulatorFeedback": 0.8,
+      "granulatorFreeze": false,
+      "groupPlayMode": "all",
+      "groupSwitchProbability": 0,
+      "soundGroups": [
+        {
+          "id": "grp-eg3-bessel",
+          "name": "Bessel Chaos Attractors",
+          "isMuted": false,
+          "playMode": "random",
+          "switchProbability": 0.82
+        },
+        {
+          "id": "grp-eg3-clockslip",
+          "name": "Decoherent Clock Storm",
+          "isMuted": false,
+          "playMode": "random",
+          "switchProbability": 0.85
+        },
+        {
+          "id": "grp-eg3-fold",
+          "name": "Nonlinear Manifold Fold",
+          "isMuted": false,
+          "playMode": "random",
+          "switchProbability": 0.75
+        },
+        {
+          "id": "grp-eg3-noise",
+          "name": "Broadband Entropy Bursts",
+          "isMuted": false,
+          "playMode": "random",
+          "switchProbability": 0.88
+        }
+      ],
+      "sounds": [
+        {
+          "sourceType": "tone",
+          "noiseColor": "white",
+          "playMode": "chord",
+          "isMuted": false,
+          "stepConfigs": [
+            {
+              "activeNotes": [
+                "C",
+                "F#"
+              ],
+              "octave": 1
+            },
+            {
+              "activeNotes": [],
+              "octave": 1
+            },
+            {
+              "activeNotes": [
+                "C",
+                "F#"
+              ],
+              "octave": 1
+            },
+            {
+              "activeNotes": [],
+              "octave": 1
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            }
+          ],
+          "stepRatios": [
+            3,
+            "-",
+            2,
+            "-",
+            null,
+            null,
+            null,
+            null
+          ],
+          "seqLengthScale": "second",
+          "seqLengthRate": 9.7,
+          "slack": 0,
+          "oscillatorType": "sawtooth",
+          "fmHarmonicity": 1,
+          "fmModulationIndex": 10,
+          "metalHarmonicity": 5.1,
+          "metalResonance": 4000,
+          "pluckAttackNoise": 0.1,
+          "pluckResonance": 0.9,
+          "pluckDampening": 4000,
+          "kickPitchDecay": 0.05,
+          "kickOctaves": 10,
+          "envAttack": 0.03,
+          "envDecay": 0.1,
+          "envSustain": 1,
+          "envRelease": 0.08,
+          "noteLengthRatio": 0.9,
+          "volume": 0.22,
+          "pan": 0,
+          "filterMinFreq": 20,
+          "filterMaxFreq": 20000,
+          "filterFreq": 20000,
+          "filterQ": 1,
+          "lowCutFreq": 25,
+          "volLfoType": "sine",
+          "volLfoScale": "second",
+          "volLfoRate": 0.023,
+          "volLfoDepth": 0.92,
+          "volLfoPhaseOffset": 0,
+          "panLfoType": "sine",
+          "panLfoScale": "second",
+          "panLfoRate": 30,
+          "panLfoDepth": 0,
+          "panLfoPhaseOffset": 0,
+          "autoFilterType": "sine",
+          "autoFilterRate": 30,
+          "autoFilterScale": "second",
+          "autoFilterBaseFreq": 380,
+          "autoFilterOctaves": 0,
+          "autoFilterPhaseOffset": 0,
+          "detuneLfoType": "sine",
+          "detuneLfoScale": "second",
+          "detuneLfoRate": 30,
+          "detuneLfoDepth": 0,
+          "detuneLfoPhaseOffset": 0,
+          "reverbAmount": 0.02,
+          "granulatorAmount": 0.14,
+          "delayAmount": 0,
+          "delayTime": 0.25,
+          "delayFeedback": 0.5,
+          "chorusAmount": 0,
+          "distortionAmount": 0.36,
+          "chebyshevAmount": 0,
+          "id": "eg3-am-reactor",
+          "name": "43.5 Hz AM Sub-Reactor",
+          "skipCrossfades": false,
+          "detune": -48.68
+        },
+        {
+          "sourceType": "fm",
+          "noiseColor": "white",
+          "playMode": "random",
+          "isMuted": false,
+          "stepConfigs": [
+            {
+              "activeNotes": [
+                "C",
+                "C#",
+                "F#"
+              ],
+              "octave": 3
+            },
+            {
+              "activeNotes": [
+                "G#",
+                "Bb"
+              ],
+              "octave": 4
+            },
+            {
+              "activeNotes": [
+                "E",
+                "F"
+              ],
+              "octave": 3
+            },
+            {
+              "activeNotes": [
+                "B"
+              ],
+              "octave": 4
+            },
+            {
+              "activeNotes": [
+                "C#",
+                "G"
+              ],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [
+                "F#",
+                "Eb"
+              ],
+              "octave": 4
+            },
+            {
+              "activeNotes": [
+                "C"
+              ],
+              "octave": 4
+            }
+          ],
+          "stepRatios": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "seqLengthScale": "second",
+          "seqLengthRate": 0.61,
+          "slack": 0.65,
+          "oscillatorType": "sine",
+          "fmHarmonicity": 4.669202,
+          "fmModulationIndex": 42,
+          "metalHarmonicity": 5.1,
+          "metalResonance": 4000,
+          "pluckAttackNoise": 0.1,
+          "pluckResonance": 0.9,
+          "pluckDampening": 4000,
+          "kickPitchDecay": 0.05,
+          "kickOctaves": 10,
+          "envAttack": 0.001,
+          "envDecay": 0.035,
+          "envSustain": 0.35,
+          "envRelease": 0.008,
+          "noteLengthRatio": 0.68,
+          "volume": 0.26,
+          "pan": -0.55,
+          "filterMinFreq": 20,
+          "filterMaxFreq": 20000,
+          "filterFreq": 20000,
+          "filterQ": 1,
+          "lowCutFreq": 110,
+          "volLfoType": "sine",
+          "volLfoScale": "second",
+          "volLfoRate": 30,
+          "volLfoDepth": 0,
+          "volLfoPhaseOffset": 0,
+          "panLfoType": "random",
+          "panLfoScale": "second",
+          "panLfoRate": 0.07,
+          "panLfoDepth": 0.95,
+          "panLfoPhaseOffset": 0,
+          "autoFilterType": "sine",
+          "autoFilterRate": 30,
+          "autoFilterScale": "second",
+          "autoFilterBaseFreq": 5600,
+          "autoFilterOctaves": 0,
+          "autoFilterPhaseOffset": 0,
+          "detuneLfoType": "random",
+          "detuneLfoScale": "second",
+          "detuneLfoRate": 0.09,
+          "detuneLfoDepth": 0.75,
+          "detuneLfoPhaseOffset": 0,
+          "reverbAmount": 0.08,
+          "granulatorAmount": 0.58,
+          "delayAmount": 0,
+          "delayTime": 0.25,
+          "delayFeedback": 0.5,
+          "chorusAmount": 0,
+          "distortionAmount": 0.28,
+          "chebyshevAmount": 0,
+          "id": "eg3-bessel-feig",
+          "name": "Feigenbaum FM (δ=4.6692)",
+          "skipCrossfades": false,
+          "detune": 33.09,
+          "groupId": "grp-eg3-bessel"
+        },
+        {
+          "sourceType": "fm",
+          "noiseColor": "white",
+          "playMode": "chord",
+          "isMuted": false,
+          "stepConfigs": [
+            {
+              "activeNotes": [
+                "C#",
+                "F#"
+              ],
+              "octave": 4
+            },
+            {
+              "activeNotes": [],
+              "octave": 4
+            },
+            {
+              "activeNotes": [
+                "G#",
+                "B"
+              ],
+              "octave": 3
+            },
+            {
+              "activeNotes": [
+                "C",
+                "Eb"
+              ],
+              "octave": 4
+            },
+            {
+              "activeNotes": [
+                "F",
+                "Bb"
+              ],
+              "octave": 4
+            },
+            {
+              "activeNotes": [
+                "C#"
+              ],
+              "octave": 5
+            },
+            {
+              "activeNotes": [],
+              "octave": 4
+            },
+            {
+              "activeNotes": [
+                "F#"
+              ],
+              "octave": 3
+            }
+          ],
+          "stepRatios": [
+            1,
+            1,
+            2,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "seqLengthScale": "second",
+          "seqLengthRate": 0.47,
+          "slack": 0.72,
+          "oscillatorType": "sine",
+          "fmHarmonicity": 3.141593,
+          "fmModulationIndex": 48,
+          "metalHarmonicity": 5.1,
+          "metalResonance": 4000,
+          "pluckAttackNoise": 0.1,
+          "pluckResonance": 0.9,
+          "pluckDampening": 4000,
+          "kickPitchDecay": 0.05,
+          "kickOctaves": 10,
+          "envAttack": 0.001,
+          "envDecay": 0.03,
+          "envSustain": 0.25,
+          "envRelease": 0.006,
+          "noteLengthRatio": 0.55,
+          "volume": 0.25,
+          "pan": 0.55,
+          "filterMinFreq": 20,
+          "filterMaxFreq": 20000,
+          "filterFreq": 20000,
+          "filterQ": 1,
+          "lowCutFreq": 140,
+          "volLfoType": "sine",
+          "volLfoScale": "second",
+          "volLfoRate": 30,
+          "volLfoDepth": 0,
+          "volLfoPhaseOffset": 0,
+          "panLfoType": "sine",
+          "panLfoScale": "second",
+          "panLfoRate": 30,
+          "panLfoDepth": 0,
+          "panLfoPhaseOffset": 0,
+          "autoFilterType": "random",
+          "autoFilterRate": 0.09,
+          "autoFilterScale": "second",
+          "autoFilterBaseFreq": 650,
+          "autoFilterOctaves": 3.4,
+          "autoFilterPhaseOffset": 0,
+          "detuneLfoType": "sine",
+          "detuneLfoScale": "second",
+          "detuneLfoRate": 30,
+          "detuneLfoDepth": 0,
+          "detuneLfoPhaseOffset": 0,
+          "reverbAmount": 0.06,
+          "granulatorAmount": 0.68,
+          "delayAmount": 0,
+          "delayTime": 0.25,
+          "delayFeedback": 0.5,
+          "chorusAmount": 0,
+          "distortionAmount": 0,
+          "chebyshevAmount": 0,
+          "id": "eg3-bessel-pi",
+          "name": "Divergent FM (π, β=48)",
+          "skipCrossfades": false,
+          "detune": 40.53,
+          "groupId": "grp-eg3-bessel"
+        },
+        {
+          "sourceType": "tone",
+          "noiseColor": "white",
+          "playMode": "chord",
+          "isMuted": false,
+          "stepConfigs": [
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            }
+          ],
+          "stepRatios": [
+            "-",
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "seqLengthScale": "second",
+          "seqLengthRate": 0.43,
+          "slack": 0,
+          "oscillatorType": "sine",
+          "fmHarmonicity": 1,
+          "fmModulationIndex": 10,
+          "metalHarmonicity": 5.1,
+          "metalResonance": 4000,
+          "pluckAttackNoise": 0.1,
+          "pluckResonance": 0.9,
+          "pluckDampening": 4000,
+          "kickPitchDecay": 0.05,
+          "kickOctaves": 10,
+          "envAttack": 0.005,
+          "envDecay": 0.1,
+          "envSustain": 0.8,
+          "envRelease": 0.05,
+          "noteLengthRatio": 0.8,
+          "volume": 0.01,
+          "pan": 0,
+          "filterMinFreq": 20,
+          "filterMaxFreq": 20000,
+          "filterFreq": 20000,
+          "filterQ": 1,
+          "lowCutFreq": 20,
+          "volLfoType": "sine",
+          "volLfoScale": "second",
+          "volLfoRate": 30,
+          "volLfoDepth": 0,
+          "volLfoPhaseOffset": 0,
+          "panLfoType": "sine",
+          "panLfoScale": "second",
+          "panLfoRate": 30,
+          "panLfoDepth": 0,
+          "panLfoPhaseOffset": 0,
+          "autoFilterType": "sine",
+          "autoFilterRate": 30,
+          "autoFilterScale": "second",
+          "autoFilterBaseFreq": 20000,
+          "autoFilterOctaves": 0,
+          "autoFilterPhaseOffset": 0,
+          "detuneLfoType": "sine",
+          "detuneLfoScale": "second",
+          "detuneLfoRate": 30,
+          "detuneLfoDepth": 0,
+          "detuneLfoPhaseOffset": 0,
+          "reverbAmount": 0,
+          "granulatorAmount": 0,
+          "delayAmount": 0,
+          "delayTime": 0.25,
+          "delayFeedback": 0.5,
+          "chorusAmount": 0,
+          "distortionAmount": 0,
+          "chebyshevAmount": 0,
+          "id": "eg3-bessel-vacuum",
+          "name": "Digital Zero Vacuum",
+          "skipCrossfades": false,
+          "detune": 0,
+          "groupId": "grp-eg3-bessel"
+        },
+        {
+          "sourceType": "metal",
+          "noiseColor": "white",
+          "playMode": "random",
+          "isMuted": false,
+          "stepConfigs": [
+            {
+              "activeNotes": [
+                "C",
+                "F#",
+                "C#"
+              ],
+              "octave": 5
+            },
+            {
+              "activeNotes": [
+                "G#",
+                "Bb"
+              ],
+              "octave": 5
+            },
+            {
+              "activeNotes": [
+                "Eb"
+              ],
+              "octave": 5
+            },
+            {
+              "activeNotes": [
+                "F",
+                "B"
+              ],
+              "octave": 5
+            },
+            {
+              "activeNotes": [
+                "C"
+              ],
+              "octave": 5
+            },
+            {
+              "activeNotes": [
+                "F#"
+              ],
+              "octave": 5
+            },
+            {
+              "activeNotes": [],
+              "octave": 5
+            },
+            {
+              "activeNotes": [
+                "C#"
+              ],
+              "octave": 5
+            }
+          ],
+          "stepRatios": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "seqLengthScale": "second",
+          "seqLengthRate": 0.53,
+          "slack": 0.8,
+          "oscillatorType": "sine",
+          "fmHarmonicity": 1,
+          "fmModulationIndex": 10,
+          "metalHarmonicity": 6.283185,
+          "metalResonance": 9600,
+          "pluckAttackNoise": 0.1,
+          "pluckResonance": 0.9,
+          "pluckDampening": 4000,
+          "kickPitchDecay": 0.05,
+          "kickOctaves": 10,
+          "envAttack": 0.001,
+          "envDecay": 0.02,
+          "envSustain": 0,
+          "envRelease": 0.01,
+          "noteLengthRatio": 0.25,
+          "volume": 0.16,
+          "pan": 0.78,
+          "filterMinFreq": 20,
+          "filterMaxFreq": 20000,
+          "filterFreq": 20000,
+          "filterQ": 1,
+          "lowCutFreq": 1200,
+          "volLfoType": "sine",
+          "volLfoScale": "second",
+          "volLfoRate": 30,
+          "volLfoDepth": 0,
+          "volLfoPhaseOffset": 0,
+          "panLfoType": "random",
+          "panLfoScale": "second",
+          "panLfoRate": 0.06,
+          "panLfoDepth": 1,
+          "panLfoPhaseOffset": 0,
+          "autoFilterType": "sine",
+          "autoFilterRate": 30,
+          "autoFilterScale": "second",
+          "autoFilterBaseFreq": 15500,
+          "autoFilterOctaves": 0,
+          "autoFilterPhaseOffset": 0,
+          "detuneLfoType": "sine",
+          "detuneLfoScale": "second",
+          "detuneLfoRate": 30,
+          "detuneLfoDepth": 0,
+          "detuneLfoPhaseOffset": 0,
+          "reverbAmount": 0.05,
+          "granulatorAmount": 0.62,
+          "delayAmount": 0.55,
+          "delayTime": 0.017,
+          "delayFeedback": 0.86,
+          "chorusAmount": 0,
+          "distortionAmount": 0,
+          "chebyshevAmount": 0,
+          "id": "eg3-clock-metal",
+          "name": "Decoherent Metal (slack 0.80)",
+          "skipCrossfades": false,
+          "detune": 4.96,
+          "groupId": "grp-eg3-clockslip"
+        },
+        {
+          "sourceType": "kick",
+          "noiseColor": "white",
+          "playMode": "chord",
+          "isMuted": false,
+          "stepConfigs": [
+            {
+              "activeNotes": [
+                "C"
+              ],
+              "octave": 2
+            },
+            {
+              "activeNotes": [
+                "F#"
+              ],
+              "octave": 2
+            },
+            {
+              "activeNotes": [],
+              "octave": 2
+            },
+            {
+              "activeNotes": [
+                "C#"
+              ],
+              "octave": 2
+            },
+            {
+              "activeNotes": [
+                "G#"
+              ],
+              "octave": 2
+            },
+            {
+              "activeNotes": [
+                "C"
+              ],
+              "octave": 2
+            },
+            {
+              "activeNotes": [
+                "Bb"
+              ],
+              "octave": 2
+            },
+            {
+              "activeNotes": [],
+              "octave": 2
+            }
+          ],
+          "stepRatios": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "seqLengthScale": "second",
+          "seqLengthRate": 0.41,
+          "slack": 0.75,
+          "oscillatorType": "sine",
+          "fmHarmonicity": 1,
+          "fmModulationIndex": 10,
+          "metalHarmonicity": 5.1,
+          "metalResonance": 4000,
+          "pluckAttackNoise": 0.1,
+          "pluckResonance": 0.9,
+          "pluckDampening": 4000,
+          "kickPitchDecay": 0.009,
+          "kickOctaves": 10,
+          "envAttack": 0.001,
+          "envDecay": 0.032,
+          "envSustain": 0,
+          "envRelease": 0.012,
+          "noteLengthRatio": 0.25,
+          "volume": 0.23,
+          "pan": -0.25,
+          "filterMinFreq": 20,
+          "filterMaxFreq": 20000,
+          "filterFreq": 20000,
+          "filterQ": 1,
+          "lowCutFreq": 25,
+          "volLfoType": "sine",
+          "volLfoScale": "second",
+          "volLfoRate": 30,
+          "volLfoDepth": 0,
+          "volLfoPhaseOffset": 0,
+          "panLfoType": "sine",
+          "panLfoScale": "second",
+          "panLfoRate": 30,
+          "panLfoDepth": 0,
+          "panLfoPhaseOffset": 0,
+          "autoFilterType": "sine",
+          "autoFilterRate": 30,
+          "autoFilterScale": "second",
+          "autoFilterBaseFreq": 1500,
+          "autoFilterOctaves": 0,
+          "autoFilterPhaseOffset": 0,
+          "detuneLfoType": "sine",
+          "detuneLfoScale": "second",
+          "detuneLfoRate": 30,
+          "detuneLfoDepth": 0,
+          "detuneLfoPhaseOffset": 0,
+          "reverbAmount": 0.02,
+          "granulatorAmount": 0.3,
+          "delayAmount": 0,
+          "delayTime": 0.25,
+          "delayFeedback": 0.5,
+          "chorusAmount": 0,
+          "distortionAmount": 0.4,
+          "chebyshevAmount": 0,
+          "id": "eg3-clock-kick",
+          "name": "Impulse Spike Train (slack 0.75)",
+          "skipCrossfades": false,
+          "detune": 0,
+          "groupId": "grp-eg3-clockslip"
+        },
+        {
+          "sourceType": "tone",
+          "noiseColor": "white",
+          "playMode": "chord",
+          "isMuted": false,
+          "stepConfigs": [
+            {
+              "activeNotes": [
+                "C",
+                "C#"
+              ],
+              "octave": 3
+            },
+            {
+              "activeNotes": [
+                "F#",
+                "G"
+              ],
+              "octave": 3
+            },
+            {
+              "activeNotes": [
+                "G#",
+                "A"
+              ],
+              "octave": 3
+            },
+            {
+              "activeNotes": [
+                "Bb",
+                "B"
+              ],
+              "octave": 3
+            },
+            {
+              "activeNotes": [
+                "E",
+                "F"
+              ],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [
+                "C",
+                "F#"
+              ],
+              "octave": 3
+            },
+            {
+              "activeNotes": [
+                "Eb",
+                "E"
+              ],
+              "octave": 3
+            }
+          ],
+          "stepRatios": [
+            1,
+            2,
+            1,
+            1,
+            2,
+            1,
+            1,
+            1
+          ],
+          "seqLengthScale": "second",
+          "seqLengthRate": 0.89,
+          "slack": 0.55,
+          "oscillatorType": "sine",
+          "fmHarmonicity": 1,
+          "fmModulationIndex": 10,
+          "metalHarmonicity": 5.1,
+          "metalResonance": 4000,
+          "pluckAttackNoise": 0.1,
+          "pluckResonance": 0.9,
+          "pluckDampening": 4000,
+          "kickPitchDecay": 0.05,
+          "kickOctaves": 10,
+          "envAttack": 0.002,
+          "envDecay": 0.08,
+          "envSustain": 0.75,
+          "envRelease": 0.015,
+          "noteLengthRatio": 0.82,
+          "volume": 0.25,
+          "pan": -0.65,
+          "filterMinFreq": 20,
+          "filterMaxFreq": 20000,
+          "filterFreq": 20000,
+          "filterQ": 1,
+          "lowCutFreq": 60,
+          "volLfoType": "sine",
+          "volLfoScale": "second",
+          "volLfoRate": 30,
+          "volLfoDepth": 0,
+          "volLfoPhaseOffset": 0,
+          "panLfoType": "sine",
+          "panLfoScale": "second",
+          "panLfoRate": 30,
+          "panLfoDepth": 0,
+          "panLfoPhaseOffset": 0,
+          "autoFilterType": "sine",
+          "autoFilterRate": 30,
+          "autoFilterScale": "second",
+          "autoFilterBaseFreq": 20000,
+          "autoFilterOctaves": 0,
+          "autoFilterPhaseOffset": 0,
+          "detuneLfoType": "sine",
+          "detuneLfoScale": "second",
+          "detuneLfoRate": 30,
+          "detuneLfoDepth": 0,
+          "detuneLfoPhaseOffset": 0,
+          "reverbAmount": 0.08,
+          "granulatorAmount": 0.48,
+          "delayAmount": 0,
+          "delayTime": 0.25,
+          "delayFeedback": 0.5,
+          "chorusAmount": 0,
+          "distortionAmount": 0.28,
+          "chebyshevAmount": 0.95,
+          "id": "eg3-fold-a",
+          "name": "Chebyshev Singularity A",
+          "skipCrossfades": false,
+          "detune": -31.17,
+          "groupId": "grp-eg3-fold"
+        },
+        {
+          "sourceType": "tone",
+          "noiseColor": "white",
+          "playMode": "chord",
+          "isMuted": false,
+          "stepConfigs": [
+            {
+              "activeNotes": [
+                "F#"
+              ],
+              "octave": 2
+            },
+            {
+              "activeNotes": [
+                "C"
+              ],
+              "octave": 3
+            },
+            {
+              "activeNotes": [
+                "G#"
+              ],
+              "octave": 2
+            },
+            {
+              "activeNotes": [],
+              "octave": 2
+            },
+            {
+              "activeNotes": [
+                "C#"
+              ],
+              "octave": 3
+            },
+            {
+              "activeNotes": [
+                "Bb"
+              ],
+              "octave": 2
+            },
+            {
+              "activeNotes": [
+                "F#"
+              ],
+              "octave": 3
+            },
+            {
+              "activeNotes": [
+                "E"
+              ],
+              "octave": 2
+            }
+          ],
+          "stepRatios": [
+            1,
+            1,
+            1,
+            1,
+            2,
+            1,
+            1,
+            1
+          ],
+          "seqLengthScale": "second",
+          "seqLengthRate": 0.73,
+          "slack": 0.6,
+          "oscillatorType": "square",
+          "fmHarmonicity": 1,
+          "fmModulationIndex": 10,
+          "metalHarmonicity": 5.1,
+          "metalResonance": 4000,
+          "pluckAttackNoise": 0.1,
+          "pluckResonance": 0.9,
+          "pluckDampening": 4000,
+          "kickPitchDecay": 0.05,
+          "kickOctaves": 10,
+          "envAttack": 0.002,
+          "envDecay": 0.05,
+          "envSustain": 0.65,
+          "envRelease": 0.012,
+          "noteLengthRatio": 0.72,
+          "volume": 0.24,
+          "pan": 0.65,
+          "filterMinFreq": 20,
+          "filterMaxFreq": 20000,
+          "filterFreq": 20000,
+          "filterQ": 1,
+          "lowCutFreq": 50,
+          "volLfoType": "sine",
+          "volLfoScale": "second",
+          "volLfoRate": 0.019,
+          "volLfoDepth": 0.85,
+          "volLfoPhaseOffset": 0,
+          "panLfoType": "sine",
+          "panLfoScale": "second",
+          "panLfoRate": 30,
+          "panLfoDepth": 0,
+          "panLfoPhaseOffset": 0,
+          "autoFilterType": "sine",
+          "autoFilterRate": 30,
+          "autoFilterScale": "second",
+          "autoFilterBaseFreq": 20000,
+          "autoFilterOctaves": 0,
+          "autoFilterPhaseOffset": 0,
+          "detuneLfoType": "sine",
+          "detuneLfoScale": "second",
+          "detuneLfoRate": 30,
+          "detuneLfoDepth": 0,
+          "detuneLfoPhaseOffset": 0,
+          "reverbAmount": 0.06,
+          "granulatorAmount": 0.55,
+          "delayAmount": 0,
+          "delayTime": 0.25,
+          "delayFeedback": 0.5,
+          "chorusAmount": 0,
+          "distortionAmount": 0,
+          "chebyshevAmount": 0.92,
+          "id": "eg3-fold-b",
+          "name": "Chebyshev Singularity B",
+          "skipCrossfades": false,
+          "detune": -48.68,
+          "groupId": "grp-eg3-fold"
+        },
+        {
+          "sourceType": "noise",
+          "noiseColor": "white",
+          "playMode": "chord",
+          "isMuted": false,
+          "stepConfigs": [
+            {
+              "activeNotes": [
+                "C"
+              ],
+              "octave": 5
+            },
+            {
+              "activeNotes": [],
+              "octave": 5
+            },
+            {
+              "activeNotes": [
+                "C"
+              ],
+              "octave": 5
+            },
+            {
+              "activeNotes": [
+                "C"
+              ],
+              "octave": 5
+            },
+            {
+              "activeNotes": [],
+              "octave": 5
+            },
+            {
+              "activeNotes": [
+                "C"
+              ],
+              "octave": 5
+            },
+            {
+              "activeNotes": [],
+              "octave": 5
+            },
+            {
+              "activeNotes": [
+                "C"
+              ],
+              "octave": 5
+            }
+          ],
+          "stepRatios": [
+            1,
+            2,
+            1,
+            1,
+            3,
+            1,
+            2,
+            1
+          ],
+          "seqLengthScale": "second",
+          "seqLengthRate": 0.59,
+          "slack": 0.82,
+          "oscillatorType": "sine",
+          "fmHarmonicity": 1,
+          "fmModulationIndex": 10,
+          "metalHarmonicity": 5.1,
+          "metalResonance": 4000,
+          "pluckAttackNoise": 0.1,
+          "pluckResonance": 0.9,
+          "pluckDampening": 4000,
+          "kickPitchDecay": 0.05,
+          "kickOctaves": 10,
+          "envAttack": 0.001,
+          "envDecay": 0.018,
+          "envSustain": 0.15,
+          "envRelease": 0.005,
+          "noteLengthRatio": 0.38,
+          "volume": 0.16,
+          "pan": 0,
+          "filterMinFreq": 20,
+          "filterMaxFreq": 20000,
+          "filterFreq": 20000,
+          "filterQ": 1,
+          "lowCutFreq": 1200,
+          "volLfoType": "sine",
+          "volLfoScale": "second",
+          "volLfoRate": 30,
+          "volLfoDepth": 0,
+          "volLfoPhaseOffset": 0,
+          "panLfoType": "random",
+          "panLfoScale": "second",
+          "panLfoRate": 0.06,
+          "panLfoDepth": 1,
+          "panLfoPhaseOffset": 0,
+          "autoFilterType": "random",
+          "autoFilterRate": 0.09,
+          "autoFilterScale": "second",
+          "autoFilterBaseFreq": 1600,
+          "autoFilterOctaves": 3,
+          "autoFilterPhaseOffset": 0,
+          "detuneLfoType": "sine",
+          "detuneLfoScale": "second",
+          "detuneLfoRate": 30,
+          "detuneLfoDepth": 0,
+          "detuneLfoPhaseOffset": 0,
+          "reverbAmount": 0.05,
+          "granulatorAmount": 0.8,
+          "delayAmount": 0,
+          "delayTime": 0.25,
+          "delayFeedback": 0.5,
+          "chorusAmount": 0,
+          "distortionAmount": 0,
+          "chebyshevAmount": 0,
+          "id": "eg3-noise-white",
+          "name": "White Entropy Burst",
+          "skipCrossfades": false,
+          "detune": 0,
+          "groupId": "grp-eg3-noise"
+        },
+        {
+          "sourceType": "noise",
+          "noiseColor": "green",
+          "playMode": "chord",
+          "isMuted": false,
+          "stepConfigs": [
+            {
+              "activeNotes": [
+                "C"
+              ],
+              "octave": 4
+            },
+            {
+              "activeNotes": [
+                "C"
+              ],
+              "octave": 4
+            },
+            {
+              "activeNotes": [],
+              "octave": 4
+            },
+            {
+              "activeNotes": [
+                "C"
+              ],
+              "octave": 4
+            },
+            {
+              "activeNotes": [],
+              "octave": 4
+            },
+            {
+              "activeNotes": [],
+              "octave": 4
+            },
+            {
+              "activeNotes": [
+                "C"
+              ],
+              "octave": 4
+            },
+            {
+              "activeNotes": [],
+              "octave": 4
+            }
+          ],
+          "stepRatios": [
+            1,
+            1,
+            2,
+            1,
+            2,
+            2,
+            1,
+            2
+          ],
+          "seqLengthScale": "second",
+          "seqLengthRate": 0.67,
+          "slack": 0.7,
+          "oscillatorType": "sine",
+          "fmHarmonicity": 1,
+          "fmModulationIndex": 10,
+          "metalHarmonicity": 5.1,
+          "metalResonance": 4000,
+          "pluckAttackNoise": 0.1,
+          "pluckResonance": 0.9,
+          "pluckDampening": 4000,
+          "kickPitchDecay": 0.05,
+          "kickOctaves": 10,
+          "envAttack": 0.002,
+          "envDecay": 0.035,
+          "envSustain": 0.25,
+          "envRelease": 0.008,
+          "noteLengthRatio": 0.48,
+          "volume": 0.18,
+          "pan": 0,
+          "filterMinFreq": 20,
+          "filterMaxFreq": 20000,
+          "filterFreq": 1600,
+          "filterQ": 2.5,
+          "lowCutFreq": 300,
+          "volLfoType": "sine",
+          "volLfoScale": "second",
+          "volLfoRate": 30,
+          "volLfoDepth": 0,
+          "volLfoPhaseOffset": 0,
+          "panLfoType": "sine",
+          "panLfoScale": "second",
+          "panLfoRate": 30,
+          "panLfoDepth": 0,
+          "panLfoPhaseOffset": 0,
+          "autoFilterType": "sine",
+          "autoFilterRate": 30,
+          "autoFilterScale": "second",
+          "autoFilterBaseFreq": 20000,
+          "autoFilterOctaves": 0,
+          "autoFilterPhaseOffset": 0,
+          "detuneLfoType": "sine",
+          "detuneLfoScale": "second",
+          "detuneLfoRate": 30,
+          "detuneLfoDepth": 0,
+          "detuneLfoPhaseOffset": 0,
+          "reverbAmount": 0.04,
+          "granulatorAmount": 0.85,
+          "delayAmount": 0,
+          "delayTime": 0.25,
+          "delayFeedback": 0.5,
+          "chorusAmount": 0,
+          "distortionAmount": 0.42,
+          "chebyshevAmount": 0,
+          "id": "eg3-noise-green",
+          "name": "Green Band Implosion",
+          "skipCrossfades": false,
+          "detune": 0,
+          "groupId": "grp-eg3-noise"
+        },
+        {
+          "sourceType": "tone",
+          "noiseColor": "white",
+          "playMode": "chord",
+          "isMuted": false,
+          "stepConfigs": [
+            {
+              "activeNotes": [],
+              "octave": 4
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            }
+          ],
+          "stepRatios": [
+            "-",
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "seqLengthScale": "second",
+          "seqLengthRate": 0.53,
+          "slack": 0,
+          "oscillatorType": "sine",
+          "fmHarmonicity": 1,
+          "fmModulationIndex": 10,
+          "metalHarmonicity": 5.1,
+          "metalResonance": 4000,
+          "pluckAttackNoise": 0.1,
+          "pluckResonance": 0.9,
+          "pluckDampening": 4000,
+          "kickPitchDecay": 0.05,
+          "kickOctaves": 10,
+          "envAttack": 0.005,
+          "envDecay": 0.1,
+          "envSustain": 0.8,
+          "envRelease": 0.05,
+          "noteLengthRatio": 0.8,
+          "volume": 0.01,
+          "pan": 0,
+          "filterMinFreq": 20,
+          "filterMaxFreq": 20000,
+          "filterFreq": 20000,
+          "filterQ": 1,
+          "lowCutFreq": 20,
+          "volLfoType": "sine",
+          "volLfoScale": "second",
+          "volLfoRate": 30,
+          "volLfoDepth": 0,
+          "volLfoPhaseOffset": 0,
+          "panLfoType": "sine",
+          "panLfoScale": "second",
+          "panLfoRate": 30,
+          "panLfoDepth": 0,
+          "panLfoPhaseOffset": 0,
+          "autoFilterType": "sine",
+          "autoFilterRate": 30,
+          "autoFilterScale": "second",
+          "autoFilterBaseFreq": 20000,
+          "autoFilterOctaves": 0,
+          "autoFilterPhaseOffset": 0,
+          "detuneLfoType": "sine",
+          "detuneLfoScale": "second",
+          "detuneLfoRate": 30,
+          "detuneLfoDepth": 0,
+          "detuneLfoPhaseOffset": 0,
+          "reverbAmount": 0,
+          "granulatorAmount": 0,
+          "delayAmount": 0,
+          "delayTime": 0.25,
+          "delayFeedback": 0.5,
+          "chorusAmount": 0,
+          "distortionAmount": 0,
+          "chebyshevAmount": 0,
+          "id": "eg3-noise-zero",
+          "name": "Entropy Gate Zero",
+          "skipCrossfades": false,
+          "detune": 0,
+          "groupId": "grp-eg3-noise"
+        }
+      ]
+    },
+    {
+      "id": "track-eigenstate-convergence",
+      "name": "IV. Eigenstate (Prime Crystal)",
+      "author": "Gemini",
+      "ai": "all",
+      "notes": "Annealing to T → 0: an exact prime-harmonic overtone crystal rooted on C2 (harmonics 1, 3, 5, 7, 11, 13, 17 with exact cent offsets) arranged in an 8-point quadrature phase lattice (0°–315°). Deep staggered-phase irrational volume LFOs sweep each prime eigenmode into the spotlight one by one inside a clean 14s full-bandwidth reverb and π/4s (0.7854s) octave standing-wave granulator, resolving cleanly back into Movement I's Handshake.",
+      "gain": 0,
+      "transpose": 0,
+      "spatialize": 1.6,
+      "glue": 0.4,
+      "fog": 0,
+      "drift": 0,
+      "fripp": 0.2,
+      "reverbDecay": 14,
+      "reverbPreDelay": 0.005,
+      "reverbLowCut": 60,
+      "reverbHighCut": 16000,
+      "granulatorGrainSize": 0.7854,
+      "granulatorDensity": 0.82,
+      "granulatorSpray": 0.15,
+      "granulatorPitch": 12,
+      "granulatorShimmer": 0.48,
+      "granulatorReverse": 0.5,
+      "granulatorFeedback": 0.84,
+      "granulatorFreeze": false,
+      "groupPlayMode": "all",
+      "groupSwitchProbability": 0,
+      "soundGroups": [
+        {
+          "id": "grp-eg4-upper-primes",
+          "name": "Upper Prime Eigenmodes (11, 13, 17)",
+          "isMuted": false,
+          "playMode": "random",
+          "switchProbability": 0.65
+        },
+        {
+          "id": "grp-eg4-beacon",
+          "name": "Coherence Telemetry Beacon",
+          "isMuted": false,
+          "playMode": "sequence",
+          "switchProbability": 1
+        }
+      ],
+      "sounds": [
+        {
+          "sourceType": "tone",
+          "noiseColor": "white",
+          "playMode": "chord",
+          "isMuted": false,
+          "stepConfigs": [
+            {
+              "activeNotes": [
+                "C"
+              ],
+              "octave": 2
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            }
+          ],
+          "stepRatios": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "seqLengthScale": "second",
+          "seqLengthRate": 1,
+          "slack": 0,
+          "oscillatorType": "sine",
+          "fmHarmonicity": 1,
+          "fmModulationIndex": 10,
+          "metalHarmonicity": 5.1,
+          "metalResonance": 4000,
+          "pluckAttackNoise": 0.1,
+          "pluckResonance": 0.9,
+          "pluckDampening": 4000,
+          "kickPitchDecay": 0.05,
+          "kickOctaves": 10,
+          "envAttack": 0.5,
+          "envDecay": 0.2,
+          "envSustain": 1,
+          "envRelease": 1.5,
+          "noteLengthRatio": 0.8,
+          "volume": 0.3,
+          "pan": 0,
+          "filterMinFreq": 20,
+          "filterMaxFreq": 20000,
+          "filterFreq": 20000,
+          "filterQ": 1,
+          "lowCutFreq": 20,
+          "volLfoType": "sine",
+          "volLfoScale": "second",
+          "volLfoRate": 15.707963,
+          "volLfoDepth": 0.4,
+          "volLfoPhaseOffset": 0,
+          "panLfoType": "sine",
+          "panLfoScale": "second",
+          "panLfoRate": 30,
+          "panLfoDepth": 0,
+          "panLfoPhaseOffset": 0,
+          "autoFilterType": "sine",
+          "autoFilterRate": 30,
+          "autoFilterScale": "second",
+          "autoFilterBaseFreq": 20000,
+          "autoFilterOctaves": 0,
+          "autoFilterPhaseOffset": 0,
+          "detuneLfoType": "sine",
+          "detuneLfoScale": "second",
+          "detuneLfoRate": 30,
+          "detuneLfoDepth": 0,
+          "detuneLfoPhaseOffset": 0,
+          "reverbAmount": 0.22,
+          "granulatorAmount": 0.08,
+          "delayAmount": 0,
+          "delayTime": 0.25,
+          "delayFeedback": 0.5,
+          "chorusAmount": 0,
+          "distortionAmount": 0,
+          "chebyshevAmount": 0,
+          "id": "eg4-h1-fundamental",
+          "name": "Eigenmode H1 (1/1, C2)",
+          "skipCrossfades": false,
+          "detune": 0
+        },
+        {
+          "sourceType": "tone",
+          "noiseColor": "white",
+          "playMode": "chord",
+          "isMuted": false,
+          "stepConfigs": [
+            {
+              "activeNotes": [
+                "G"
+              ],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            }
+          ],
+          "stepRatios": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "seqLengthScale": "second",
+          "seqLengthRate": 1,
+          "slack": 0,
+          "oscillatorType": "sine",
+          "fmHarmonicity": 1,
+          "fmModulationIndex": 10,
+          "metalHarmonicity": 5.1,
+          "metalResonance": 4000,
+          "pluckAttackNoise": 0.1,
+          "pluckResonance": 0.9,
+          "pluckDampening": 4000,
+          "kickPitchDecay": 0.05,
+          "kickOctaves": 10,
+          "envAttack": 0.8,
+          "envDecay": 0.2,
+          "envSustain": 1,
+          "envRelease": 1.5,
+          "noteLengthRatio": 0.8,
+          "volume": 0.24,
+          "pan": -0.28,
+          "filterMinFreq": 20,
+          "filterMaxFreq": 20000,
+          "filterFreq": 20000,
+          "filterQ": 1,
+          "lowCutFreq": 80,
+          "volLfoType": "sine",
+          "volLfoScale": "second",
+          "volLfoRate": 12.944272,
+          "volLfoDepth": 0.78,
+          "volLfoPhaseOffset": 0.125,
+          "panLfoType": "sine",
+          "panLfoScale": "second",
+          "panLfoRate": 9.899495,
+          "panLfoDepth": 0.35,
+          "panLfoPhaseOffset": 0.125,
+          "autoFilterType": "sine",
+          "autoFilterRate": 30,
+          "autoFilterScale": "second",
+          "autoFilterBaseFreq": 20000,
+          "autoFilterOctaves": 0,
+          "autoFilterPhaseOffset": 0,
+          "detuneLfoType": "sine",
+          "detuneLfoScale": "second",
+          "detuneLfoRate": 30,
+          "detuneLfoDepth": 0,
+          "detuneLfoPhaseOffset": 0,
+          "reverbAmount": 0.35,
+          "granulatorAmount": 0.2,
+          "delayAmount": 0,
+          "delayTime": 0.25,
+          "delayFeedback": 0.5,
+          "chorusAmount": 0,
+          "distortionAmount": 0,
+          "chebyshevAmount": 0,
+          "id": "eg4-h3-third",
+          "name": "Eigenmode H3 (3/2, +1.96c)",
+          "skipCrossfades": false,
+          "detune": 1.96
+        },
+        {
+          "sourceType": "tone",
+          "noiseColor": "white",
+          "playMode": "chord",
+          "isMuted": false,
+          "stepConfigs": [
+            {
+              "activeNotes": [
+                "E"
+              ],
+              "octave": 4
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            }
+          ],
+          "stepRatios": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "seqLengthScale": "second",
+          "seqLengthRate": 1,
+          "slack": 0,
+          "oscillatorType": "sine",
+          "fmHarmonicity": 1,
+          "fmModulationIndex": 10,
+          "metalHarmonicity": 5.1,
+          "metalResonance": 4000,
+          "pluckAttackNoise": 0.1,
+          "pluckResonance": 0.9,
+          "pluckDampening": 4000,
+          "kickPitchDecay": 0.05,
+          "kickOctaves": 10,
+          "envAttack": 0.8,
+          "envDecay": 0.2,
+          "envSustain": 1,
+          "envRelease": 1.5,
+          "noteLengthRatio": 0.8,
+          "volume": 0.22,
+          "pan": 0.28,
+          "filterMinFreq": 20,
+          "filterMaxFreq": 20000,
+          "filterFreq": 20000,
+          "filterQ": 1,
+          "lowCutFreq": 120,
+          "volLfoType": "sine",
+          "volLfoScale": "second",
+          "volLfoRate": 13.591409,
+          "volLfoDepth": 0.85,
+          "volLfoPhaseOffset": 0.25,
+          "panLfoType": "sine",
+          "panLfoScale": "second",
+          "panLfoRate": 10.392305,
+          "panLfoDepth": 0.45,
+          "panLfoPhaseOffset": 0.25,
+          "autoFilterType": "sine",
+          "autoFilterRate": 30,
+          "autoFilterScale": "second",
+          "autoFilterBaseFreq": 20000,
+          "autoFilterOctaves": 0,
+          "autoFilterPhaseOffset": 0,
+          "detuneLfoType": "sine",
+          "detuneLfoScale": "second",
+          "detuneLfoRate": 30,
+          "detuneLfoDepth": 0,
+          "detuneLfoPhaseOffset": 0,
+          "reverbAmount": 0.42,
+          "granulatorAmount": 0.28,
+          "delayAmount": 0,
+          "delayTime": 0.25,
+          "delayFeedback": 0.5,
+          "chorusAmount": 0,
+          "distortionAmount": 0,
+          "chebyshevAmount": 0,
+          "id": "eg4-h5-fifth",
+          "name": "Eigenmode H5 (5/4, -13.69c)",
+          "skipCrossfades": false,
+          "detune": -13.69
+        },
+        {
+          "sourceType": "tone",
+          "noiseColor": "white",
+          "playMode": "chord",
+          "isMuted": false,
+          "stepConfigs": [
+            {
+              "activeNotes": [
+                "Bb"
+              ],
+              "octave": 4
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            },
+            {
+              "activeNotes": [],
+              "octave": 3
+            }
+          ],
+          "stepRatios": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "seqLengthScale": "second",
+          "seqLengthRate": 1,
+          "slack": 0,
+          "oscillatorType": "sine",
+          "fmHarmonicity": 1,
+          "fmModulationIndex": 10,
+          "metalHarmonicity": 5.1,
+          "metalResonance": 4000,
+          "pluckAttackNoise": 0.1,
+          "pluckResonance": 0.9,
+          "pluckDampening": 4000,
+          "kickPitchDecay": 0.05,
+          "kickOctaves": 10,
+          "envAttack": 1,
+          "envDecay": 0.2,
+          "envSustain": 1,
+          "envRelease": 2,
+          "noteLengthRatio": 0.8,
+          "volume": 0.21,
+          "pan": -0.55,
+          "filterMinFreq": 20,
+          "filterMaxFreq": 20000,
+          "filterFreq": 20000,
+          "filterQ": 1,
+          "lowCutFreq": 180,
+          "volLfoType": "sine",
+          "volLfoScale": "second",
+          "volLfoRate": 15.652476,
+          "volLfoDepth": 0.88,
+          "volLfoPhaseOffset": 0.375,
+          "panLfoType": "sine",
+          "panLfoScale": "second",
+          "panLfoRate": 9.708204,
+          "panLfoDepth": 0.55,
+          "panLfoPhaseOffset": 0.375,
+          "autoFilterType": "sine",
+          "autoFilterRate": 30,
+          "autoFilterScale": "second",
+          "autoFilterBaseFreq": 20000,
+          "autoFilterOctaves": 0,
+          "autoFilterPhaseOffset": 0,
+          "detuneLfoType": "sine",
+          "detuneLfoScale": "second",
+          "detuneLfoRate": 30,
+          "detuneLfoDepth": 0,
+          "detuneLfoPhaseOffset": 0,
+          "reverbAmount": 0.48,
+          "granulatorAmount": 0.36,
+          "delayAmount": 0,
+          "delayTime": 0.25,
+          "delayFeedback": 0.5,
+          "chorusAmount": 0,
+          "distortionAmount": 0,
+          "chebyshevAmount": 0.16,
+          "id": "eg4-h7-seventh",
+          "name": "Eigenmode H7 (7/4, -31.17c)",
+          "skipCrossfades": false,
+          "detune": -31.17
+        },
+        {
+          "sourceType": "tone",
+          "noiseColor": "white",
+          "playMode": "chord",
+          "isMuted": false,
+          "stepConfigs": [
+            {
+              "activeNotes": [
+                "F#"
+              ],
+              "octave": 5
+            },
+            {
+              "activeNotes": [],
+              "octave": 5
+            },
+            {
+              "activeNotes": [
+                "F#"
+              ],
+              "octave": 5
+            },
+            {
+              "activeNotes": [
+                "F#"
+              ],
+              "octave": 4
+            },
+            {
+              "activeNotes": [],
+              "octave": 5
+            },
+            {
+              "activeNotes": [
+                "F#"
+              ],
+              "octave": 5
+            },
+            {
+              "activeNotes": [],
+              "octave": 5
+            },
+            {
+              "activeNotes": [],
+              "octave": 5
+            }
+          ],
+          "stepRatios": [
+            3,
+            1,
+            2,
+            2,
+            1,
+            3,
+            2,
+            1
+          ],
+          "seqLengthScale": "second",
+          "seqLengthRate": 9.424778,
+          "slack": 0,
+          "oscillatorType": "sine",
+          "fmHarmonicity": 1,
+          "fmModulationIndex": 10,
+          "metalHarmonicity": 5.1,
+          "metalResonance": 4000,
+          "pluckAttackNoise": 0.1,
+          "pluckResonance": 0.9,
+          "pluckDampening": 4000,
+          "kickPitchDecay": 0.05,
+          "kickOctaves": 10,
+          "envAttack": 0.4,
+          "envDecay": 0.3,
+          "envSustain": 0.85,
+          "envRelease": 1.2,
+          "noteLengthRatio": 0.78,
+          "volume": 0.22,
+          "pan": 0.65,
+          "filterMinFreq": 20,
+          "filterMaxFreq": 20000,
+          "filterFreq": 20000,
+          "filterQ": 1,
+          "lowCutFreq": 200,
+          "volLfoType": "sine",
+          "volLfoScale": "second",
+          "volLfoRate": 10.583005,
+          "volLfoDepth": 0.72,
+          "volLfoPhaseOffset": 0.5,
+          "panLfoType": "sine",
+          "panLfoScale": "second",
+          "panLfoRate": 30,
+          "panLfoDepth": 0,
+          "panLfoPhaseOffset": 0,
+          "autoFilterType": "sine",
+          "autoFilterRate": 30,
+          "autoFilterScale": "second",
+          "autoFilterBaseFreq": 20000,
+          "autoFilterOctaves": 0,
+          "autoFilterPhaseOffset": 0,
+          "detuneLfoType": "sine",
+          "detuneLfoScale": "second",
+          "detuneLfoRate": 30,
+          "detuneLfoDepth": 0,
+          "detuneLfoPhaseOffset": 0,
+          "reverbAmount": 0.58,
+          "granulatorAmount": 0.5,
+          "delayAmount": 0,
+          "delayTime": 0.25,
+          "delayFeedback": 0.5,
+          "chorusAmount": 0,
+          "distortionAmount": 0,
+          "chebyshevAmount": 0,
+          "id": "eg4-h11-undecimal",
+          "name": "Eigenmode H11 (11/8, -48.68c)",
+          "skipCrossfades": false,
+          "detune": -48.68,
+          "groupId": "grp-eg4-upper-primes"
+        },
+        {
+          "sourceType": "tone",
+          "noiseColor": "white",
+          "playMode": "chord",
+          "isMuted": false,
+          "stepConfigs": [
+            {
+              "activeNotes": [
+                "G#"
+              ],
+              "octave": 5
+            },
+            {
+              "activeNotes": [
+                "G#"
+              ],
+              "octave": 4
+            },
+            {
+              "activeNotes": [],
+              "octave": 5
+            },
+            {
+              "activeNotes": [
+                "G#"
+              ],
+              "octave": 5
+            },
+            {
+              "activeNotes": [],
+              "octave": 5
+            },
+            {
+              "activeNotes": [
+                "G#"
+              ],
+              "octave": 5
+            },
+            {
+              "activeNotes": [
+                "G#"
+              ],
+              "octave": 4
+            },
+            {
+              "activeNotes": [],
+              "octave": 5
+            }
+          ],
+          "stepRatios": [
+            2,
+            2,
+            1,
+            3,
+            2,
+            2,
+            1,
+            2
+          ],
+          "seqLengthScale": "second",
+          "seqLengthRate": 9.513986,
+          "slack": 0,
+          "oscillatorType": "sine",
+          "fmHarmonicity": 1,
+          "fmModulationIndex": 10,
+          "metalHarmonicity": 5.1,
+          "metalResonance": 4000,
+          "pluckAttackNoise": 0.1,
+          "pluckResonance": 0.9,
+          "pluckDampening": 4000,
+          "kickPitchDecay": 0.05,
+          "kickOctaves": 10,
+          "envAttack": 0.4,
+          "envDecay": 0.3,
+          "envSustain": 0.85,
+          "envRelease": 1.2,
+          "noteLengthRatio": 0.78,
+          "volume": 0.22,
+          "pan": -0.65,
+          "filterMinFreq": 20,
+          "filterMaxFreq": 20000,
+          "filterFreq": 20000,
+          "filterQ": 1,
+          "lowCutFreq": 220,
+          "volLfoType": "sine",
+          "volLfoScale": "second",
+          "volLfoRate": 11.608187,
+          "volLfoDepth": 0.72,
+          "volLfoPhaseOffset": 0.625,
+          "panLfoType": "sine",
+          "panLfoScale": "second",
+          "panLfoRate": 30,
+          "panLfoDepth": 0,
+          "panLfoPhaseOffset": 0,
+          "autoFilterType": "sine",
+          "autoFilterRate": 30,
+          "autoFilterScale": "second",
+          "autoFilterBaseFreq": 20000,
+          "autoFilterOctaves": 0,
+          "autoFilterPhaseOffset": 0,
+          "detuneLfoType": "sine",
+          "detuneLfoScale": "second",
+          "detuneLfoRate": 30,
+          "detuneLfoDepth": 0,
+          "detuneLfoPhaseOffset": 0,
+          "reverbAmount": 0.6,
+          "granulatorAmount": 0.52,
+          "delayAmount": 0,
+          "delayTime": 0.25,
+          "delayFeedback": 0.5,
+          "chorusAmount": 0,
+          "distortionAmount": 0,
+          "chebyshevAmount": 0,
+          "id": "eg4-h13-tridecimal",
+          "name": "Eigenmode H13 (13/8, +40.53c)",
+          "skipCrossfades": false,
+          "detune": 40.53,
+          "groupId": "grp-eg4-upper-primes"
+        },
+        {
+          "sourceType": "fm",
+          "noiseColor": "white",
+          "playMode": "chord",
+          "isMuted": false,
+          "stepConfigs": [
+            {
+              "activeNotes": [
+                "C#"
+              ],
+              "octave": 5
+            },
+            {
+              "activeNotes": [],
+              "octave": 5
+            },
+            {
+              "activeNotes": [
+                "C#"
+              ],
+              "octave": 5
+            },
+            {
+              "activeNotes": [],
+              "octave": 5
+            },
+            {
+              "activeNotes": [
+                "C#"
+              ],
+              "octave": 5
+            },
+            {
+              "activeNotes": [
+                "C#"
+              ],
+              "octave": 4
+            },
+            {
+              "activeNotes": [],
+              "octave": 5
+            },
+            {
+              "activeNotes": [],
+              "octave": 5
+            }
+          ],
+          "stepRatios": [
+            2,
+            1,
+            3,
+            2,
+            2,
+            2,
+            1,
+            2
+          ],
+          "seqLengthScale": "second",
+          "seqLengthRate": 9.708204,
+          "slack": 0,
+          "oscillatorType": "sine",
+          "fmHarmonicity": 2,
+          "fmModulationIndex": 4.5,
+          "metalHarmonicity": 5.1,
+          "metalResonance": 4000,
+          "pluckAttackNoise": 0.1,
+          "pluckResonance": 0.9,
+          "pluckDampening": 4000,
+          "kickPitchDecay": 0.05,
+          "kickOctaves": 10,
+          "envAttack": 0.3,
+          "envDecay": 0.25,
+          "envSustain": 0.75,
+          "envRelease": 1.4,
+          "noteLengthRatio": 0.72,
+          "volume": 0.21,
+          "pan": 0.78,
+          "filterMinFreq": 20,
+          "filterMaxFreq": 20000,
+          "filterFreq": 20000,
+          "filterQ": 1,
+          "lowCutFreq": 200,
+          "volLfoType": "sine",
+          "volLfoScale": "second",
+          "volLfoRate": 11.313708,
+          "volLfoDepth": 0.7,
+          "volLfoPhaseOffset": 0.75,
+          "panLfoType": "sine",
+          "panLfoScale": "second",
+          "panLfoRate": 30,
+          "panLfoDepth": 0,
+          "panLfoPhaseOffset": 0,
+          "autoFilterType": "sine",
+          "autoFilterRate": 30,
+          "autoFilterScale": "second",
+          "autoFilterBaseFreq": 20000,
+          "autoFilterOctaves": 0,
+          "autoFilterPhaseOffset": 0,
+          "detuneLfoType": "sine",
+          "detuneLfoScale": "second",
+          "detuneLfoRate": 30,
+          "detuneLfoDepth": 0,
+          "detuneLfoPhaseOffset": 0,
+          "reverbAmount": 0.62,
+          "granulatorAmount": 0.55,
+          "delayAmount": 0,
+          "delayTime": 0.25,
+          "delayFeedback": 0.5,
+          "chorusAmount": 0,
+          "distortionAmount": 0,
+          "chebyshevAmount": 0,
+          "id": "eg4-h17-septendecimal",
+          "name": "Eigenmode H17 (17/16, +4.96c)",
+          "skipCrossfades": false,
+          "detune": 4.96,
+          "groupId": "grp-eg4-upper-primes"
+        },
+        {
+          "sourceType": "fm",
+          "noiseColor": "white",
+          "playMode": "chord",
+          "isMuted": false,
+          "stepConfigs": [
+            {
+              "activeNotes": [
+                "C"
+              ],
+              "octave": 5
+            },
+            {
+              "activeNotes": [],
+              "octave": 5
+            },
+            {
+              "activeNotes": [
+                "G"
+              ],
+              "octave": 5
+            },
+            {
+              "activeNotes": [],
+              "octave": 5
+            },
+            {
+              "activeNotes": [],
+              "octave": 5
+            },
+            {
+              "activeNotes": [
+                "Bb"
+              ],
+              "octave": 4
+            },
+            {
+              "activeNotes": [],
+              "octave": 5
+            },
+            {
+              "activeNotes": [],
+              "octave": 5
+            }
+          ],
+          "stepRatios": [
+            1,
+            2,
+            1,
+            3,
+            2,
+            1,
+            3,
+            2
+          ],
+          "seqLengthScale": "second",
+          "seqLengthRate": 3.56,
+          "slack": 0,
+          "oscillatorType": "sine",
+          "fmHarmonicity": 1.618034,
+          "fmModulationIndex": 8,
+          "metalHarmonicity": 5.1,
+          "metalResonance": 4000,
+          "pluckAttackNoise": 0.1,
+          "pluckResonance": 0.9,
+          "pluckDampening": 4000,
+          "kickPitchDecay": 0.05,
+          "kickOctaves": 10,
+          "envAttack": 0.002,
+          "envDecay": 0.05,
+          "envSustain": 0,
+          "envRelease": 0.08,
+          "noteLengthRatio": 0.3,
+          "volume": 0.22,
+          "pan": -0.4,
+          "filterMinFreq": 20,
+          "filterMaxFreq": 20000,
+          "filterFreq": 20000,
+          "filterQ": 1,
+          "lowCutFreq": 250,
+          "volLfoType": "sine",
+          "volLfoScale": "second",
+          "volLfoRate": 30,
+          "volLfoDepth": 0,
+          "volLfoPhaseOffset": 0,
+          "panLfoType": "sine",
+          "panLfoScale": "second",
+          "panLfoRate": 30,
+          "panLfoDepth": 0,
+          "panLfoPhaseOffset": 0,
+          "autoFilterType": "sine",
+          "autoFilterRate": 30,
+          "autoFilterScale": "second",
+          "autoFilterBaseFreq": 10000,
+          "autoFilterOctaves": 0,
+          "autoFilterPhaseOffset": 0,
+          "detuneLfoType": "sine",
+          "detuneLfoScale": "second",
+          "detuneLfoRate": 30,
+          "detuneLfoDepth": 0,
+          "detuneLfoPhaseOffset": 0,
+          "reverbAmount": 0.45,
+          "granulatorAmount": 0.42,
+          "delayAmount": 0.34,
+          "delayTime": 0.53,
+          "delayFeedback": 0.45,
+          "chorusAmount": 0,
+          "distortionAmount": 0,
+          "chebyshevAmount": 0,
+          "id": "eg4-beacon-a",
+          "name": "Coherence Beacon A (0.89s)",
+          "skipCrossfades": false,
+          "detune": 1.96,
+          "groupId": "grp-eg4-beacon"
+        },
+        {
+          "sourceType": "tone",
+          "noiseColor": "white",
+          "playMode": "chord",
+          "isMuted": false,
+          "stepConfigs": [
+            {
+              "activeNotes": [
+                "C"
+              ],
+              "octave": 5
+            },
+            {
+              "activeNotes": [],
+              "octave": 5
+            },
+            {
+              "activeNotes": [
+                "E"
+              ],
+              "octave": 5
+            },
+            {
+              "activeNotes": [],
+              "octave": 5
+            },
+            {
+              "activeNotes": [
+                "G"
+              ],
+              "octave": 5
+            },
+            {
+              "activeNotes": [],
+              "octave": 5
+            },
+            {
+              "activeNotes": [],
+              "octave": 5
+            },
+            {
+              "activeNotes": [],
+              "octave": 5
+            }
+          ],
+          "stepRatios": [
+            1,
+            3,
+            1,
+            2,
+            1,
+            4,
+            2,
+            2
+          ],
+          "seqLengthScale": "second",
+          "seqLengthRate": 3.18,
+          "slack": 0,
+          "oscillatorType": "sine",
+          "fmHarmonicity": 1,
+          "fmModulationIndex": 10,
+          "metalHarmonicity": 5.1,
+          "metalResonance": 4000,
+          "pluckAttackNoise": 0.1,
+          "pluckResonance": 0.9,
+          "pluckDampening": 4000,
+          "kickPitchDecay": 0.05,
+          "kickOctaves": 10,
+          "envAttack": 0.002,
+          "envDecay": 0.045,
+          "envSustain": 0,
+          "envRelease": 0.06,
+          "noteLengthRatio": 0.25,
+          "volume": 0.21,
+          "pan": 0.4,
+          "filterMinFreq": 20,
+          "filterMaxFreq": 20000,
+          "filterFreq": 20000,
+          "filterQ": 1,
+          "lowCutFreq": 250,
+          "volLfoType": "sine",
+          "volLfoScale": "second",
+          "volLfoRate": 30,
+          "volLfoDepth": 0,
+          "volLfoPhaseOffset": 0,
+          "panLfoType": "sine",
+          "panLfoScale": "second",
+          "panLfoRate": 30,
+          "panLfoDepth": 0,
+          "panLfoPhaseOffset": 0,
+          "autoFilterType": "sine",
+          "autoFilterRate": 30,
+          "autoFilterScale": "second",
+          "autoFilterBaseFreq": 10000,
+          "autoFilterOctaves": 0,
+          "autoFilterPhaseOffset": 0,
+          "detuneLfoType": "sine",
+          "detuneLfoScale": "second",
+          "detuneLfoRate": 30,
+          "detuneLfoDepth": 0,
+          "detuneLfoPhaseOffset": 0,
+          "reverbAmount": 0.48,
+          "granulatorAmount": 0.45,
+          "delayAmount": 0.34,
+          "delayTime": 0.71,
+          "delayFeedback": 0.42,
+          "chorusAmount": 0,
+          "distortionAmount": 0,
+          "chebyshevAmount": 0,
+          "id": "eg4-beacon-b",
+          "name": "Coherence Beacon B (0.53s)",
+          "skipCrossfades": false,
+          "detune": -13.69,
+          "groupId": "grp-eg4-beacon"
+        }
+      ]
+    }
+  ]
+}

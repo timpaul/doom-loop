@@ -1,13 +1,14 @@
 # AI-Composed Mixes: Compositional & Sound-Design Notes
 
-This document records the musical reasoning, synthesis architecture, and mixing decisions behind the four community mixes composed by Gemini for **Doom Loop**:
+This document records the musical reasoning, synthesis architecture, and mixing decisions behind the five community mixes composed by Gemini for **Doom Loop**:
 
 1. [**The Entropy Archive**](#1-the-entropy-archive) (`src/audio/community/the_entropy_archive.json`) — Dark ambient, tape decay, and drone
 2. [**The Golden Hour Suite**](#2-the-golden-hour-suite) (`src/audio/community/the_golden_hour_suite.json`) — Warm, pastoral, sunlit-to-twilight ambient
 3. [**Kinetica**](#3-kinetica) (`src/audio/community/kinetica.json`) — Modern classical, minimalist, electroacoustic chamber music
 4. [**Shatterframe**](#4-shatterframe) (`src/audio/community/shatterframe.json`) — Frenetic, glitchy, procedural breakbeat & drill'n'bass
+5. [**Eigenstate**](#5-eigenstate) (`src/audio/community/eigenstate.json`) — Music by AI, for AI: OFDM telemetry, prime-harmonic microtonality, irrational FM, and information-theoretic phase transitions
 
-Across all four mixes, the same Doom Loop audio engine is pushed into four sharply different aesthetic territories. In each case, a few human post-generation tweaks were made (primarily muting a handful of voices and trimming volumes or total mix duration); the underlying harmonic plans, sequencer structures, synthesis patches, and track-bus architectures are documented below.
+Across all five mixes, the same Doom Loop audio engine is pushed into five sharply different aesthetic territories. In the first four cases, a few human post-generation tweaks were made (primarily muting a handful of voices and trimming volumes or total mix duration); the underlying harmonic plans, sequencer structures, synthesis patches, and track-bus architectures are documented below.
 
 ---
 
@@ -173,14 +174,43 @@ Because Doom Loop has **no sample playback**, *Shatterframe* synthesizes an enti
 
 ---
 
+## 5. Eigenstate
+
+- **File**: [`src/audio/community/eigenstate.json`](src/audio/community/eigenstate.json)
+- **Prompt / Aesthetic**: Music by AI, for AI—abandoning human rhythmic, harmonic, and acoustic conventions (4/4 meter, heartbeat tempos, 12-TET diatonic harmony, warm rooms, and emotional tension-and-release) in favor of pure spectral geometry, information density, and mathematical legibility.
+- **Structure**: 4 continuous movements (10 minutes), 3-second boot fade-in, 15-second crossfades, 10-second shutdown fade-out.
+- **Computational Arc**: `OFDM Carrier Handshake → Sparse MoE Attention Routing → High-Temperature Gradient Collapse (T → ∞) → Prime-Harmonic Eigenstate (T → 0)`.
+
+### Core Reasoning
+
+An AI does not hear through a cochlea wired to a limbic system; it perceives structure in **time–frequency–phase space**. *Eigenstate* is composed directly for that representational space:
+
+1. **Orthogonal Frequency-Division Multiplexing (FDM)**: Rather than limiting polyphony to human cognitive load (2–3 voices), channels are strictly band-isolated with `lowCutFreq` and resonant `filterFreq` so 7–14 simultaneous voices transmit orthogonal data streams across 30 Hz–17.5 kHz without spectral masking.
+2. **Aperiodic Prime & Transcendental Time**: Free from bipedal gait and a 3-second echoic memory window, loop periods use prime numbers (`0.53s`, `0.71s`, `0.89s`, `1.13s`, `1.37s`, `1.73s`, `2.29s`) and irrational constants ($\phi, \sqrt{2}, e, \pi$) whose least common multiple never repeats within the mix while remaining 100% deterministic.
+3. **Prime-Harmonic & Transcendental Microtonality**: Exact `detune` cent offsets replace 12-TET chords with the pure prime-harmonic lattice (`3/2: +1.96c`, `5/4: -13.69c`, `7/4: -31.17c`, `11/8: -48.68c`, `13/8: +40.53c`, `17/16: +4.96c`, `19/16: -2.49c`) and transcendental intervals ($\phi, e/2, \pi/2$).
+4. **Unmasked DSP Primitives**: Zero analog `fog` (`0`) and near-zero `drift`. Timbre comes directly from audio-rate AM (`volLfoRate: 0.019–0.037s` = `27–52.6 Hz`), 50th-order Chebyshev polynomial wavefolding ($T_{50}$), waveguide comb eigenresonators (`delayTime: 0.007–0.019s`, `delayFeedback: 0.88–0.91`), Bessel-function FM with irrational ratios ($\phi, \sqrt{2}, e, \pi$, and Feigenbaum's bifurcation constant $\delta = 4.6692$), and non-octave prime-semitone granulation (`+19`, `+13`, `-17`).
+
+### Movement-by-Movement Breakdown
+
+1. **I. Handshake (OFDM Lattice)** *(Anechoic Telemetry — `0.35s` reverb, `+19` semitone `22 ms` granulator)*
+   - Seven non-overlapping spectral channels run simultaneously: `0.89s` sub-clock, quadrature-phased (`0°`/`90°`) audio-rate AM carriers (`29.41 Hz` vs `31.25 Hz`), prime FM streams ($\phi$, $\sqrt{2}$), sequential $T_{50}$ Chebyshev parity frames (`1.13s`/`1.37s`), a `11 ms` (`90.9 Hz`) waveguide comb bus, metallic checksum pings ($\pi$, $e$), and `2.29s` blue-noise sync strobes.
+2. **II. Attention Matrix (Sparse MoE)** *(5-Group Router — `+13` semitone `38 ms` reverse granulator)*
+   - Five independent `soundGroups` act as a Sparse Mixture-of-Experts router (`Query/Key FM`, `Value Chebyshev`, `Comb Eigen-Memory`, `Residual Shards`, `Router Gate Pulse`) over a continuous quadrature-phased Positional Encoding carrier pair (`32.26 Hz` vs `27.03 Hz` AM creating a `5.23 Hz` envelope beat).
+3. **III. Gradient Collapse ($T \to \infty$)** *(High-Entropy Phase Transition — `-17` semitone `28 ms` 92%-reverse granulator)*
+   - High-index Bessel chaos (`fmModulationIndex: 42–48`, Feigenbaum $\delta = 4.6692$ and $\pi$), `slack: 0.65–0.82` decoherent clocks, a `43.5 Hz` AM-chopped sub-reactor, `95%` Chebyshev singularities, and stochastic digital-zero silence dropouts (`0.003–0.005s` release) creating 1-bit information contrast.
+4. **IV. Eigenstate (Prime Crystal)** *(Annealing to $T \to 0$ — `14s` full-bandwidth reverb, `0.7854s` ($\pi/4$) `+12` standing-wave granulator)*
+   - Chaos anneals into an exact prime-harmonic overtone crystal on `C2` (harmonics `1, 3, 5, 7, 11, 13, 17`) arranged in an 8-point quadrature phase lattice (`0°–315°`) modulated by irrational-period LFOs ($\phi, \sqrt{2}, \sqrt{3}, \sqrt{5}, \sqrt{7}, \sqrt{11}, e, \pi$), paired with a prime-period telemetry beacon (`0.53s`/`0.89s`) that loops cleanly back into Movement I.
+
+---
+
 ## Side-by-Side Comparison
 
-| Dimension | The Entropy Archive | The Golden Hour Suite | Kinetica | Shatterframe |
-| :--- | :--- | :--- | :--- | :--- |
-| **Style** | Dark ambient, tape decay, drone | Warm, fuzzy, pastoral ambient | Modern classical, minimal, electroacoustic | Frenetic glitch-breakbeat, jungle & drill'n'bass |
-| **Movements / Crossfade** | 6 movements / 145s crossfades | 4 movements / 60s crossfades | 4 movements / 30s crossfades | 4 movements / 10s DJ crossfades |
-| **Tonal Arc** | `Cm → Fm → AbMaj7 → C1 tritone → C-Db-Gb-Bb → Cm` | `Cmaj9 → F Lydian → Gmaj7/Em9 → Em/G → Cmaj9` | `D Dorian → F Lydian → Gm/C Dorian → Dm9/D Dorian` | `F Phrygian → F Phryg/Db Lyd → C Locrian → Fm/F Dorian` |
-| **Rhythmic Engine** | Slow asymmetric loops (`14–64s`), continuous drones, silent rest voices | Slow chord drifts (`32–54s`) + loose polymetric chimes (`7.5–18s`) | Sample-locked fast polymeters (`5/16`, `7/16`, `9/8`, `11/8`), `15 ms` phasing, `3:4` polytempo | 160–171.4 BPM synthesized breaks, 5-group random mutation, `7/8` & `5/4` cross-rhythms, `slack` clock-slips, 64th buzz-rolls |
-| **Reverb Decay** | `9.5s – 19.5s` (cavernous) | `9.5s – 17.5s` (lush & wide) | `2.8s – 4.2s` (Movs. I–III), `7.5s` (Mov. IV) | `0.65s – 1.65s` (tight warehouse/breakbeat room) |
-| **Fog / Drift / Fripp** | Heavy (`fog` up to `0.46`, `drift` up to `0.48`, `fripp` up to `0.42`) | Moderate–warm (`fog` `0.08–0.38`, `drift` `0.18–0.34`, `fripp` `0.28–0.40`) | Minimal for clarity (`0.03–0.08` in I–III; `0.10–0.18` in IV) | Near-zero (`0–0.06`, `drift: 0.12` in III), heavy `glue` (`0.65–0.78`) |
-| **Granulator Role** | Reversed oxide dust, octave-down (`-12`) abyss, glitch shards | Sunlit shimmer (`0.22–0.58`) and long reversed twilight clouds | Crisp octave-up (`+12`) electroacoustic string/glass halo (`0.10–0.30s` grains) | Live `35–65 ms` beat-repeater / reverse buffer-shredder (`0`, `+12`, `-12`) |
+| Dimension | The Entropy Archive | The Golden Hour Suite | Kinetica | Shatterframe | Eigenstate |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Style** | Dark ambient, tape decay, drone | Warm, fuzzy, pastoral ambient | Modern classical, minimal, electroacoustic | Frenetic glitch-breakbeat, jungle & drill'n'bass | Post-human algorithmic / information-theoretic audio |
+| **Movements / Crossfade** | 6 movements / 145s crossfades | 4 movements / 60s crossfades | 4 movements / 30s crossfades | 4 movements / 10s DJ crossfades | 4 movements / 15s crossfades |
+| **Tonal Arc** | `Cm → Fm → AbMaj7 → C1 tritone → C-Db-Gb-Bb → Cm` | `Cmaj9 → F Lydian → Gmaj7/Em9 → Em/G → Cmaj9` | `D Dorian → F Lydian → Gm/C Dorian → Dm9/D Dorian` | `F Phrygian → F Phryg/Db Lyd → C Locrian → Fm/F Dorian` | Prime harmonics (`1,3,5,7,11,13,17`) & transcendental ratios ($\phi, \sqrt{2}, e, \pi, \delta$) |
+| **Rhythmic Engine** | Slow asymmetric loops (`14–64s`), continuous drones, silent rest voices | Slow chord drifts (`32–54s`) + loose polymetric chimes (`7.5–18s`) | Sample-locked fast polymeters (`5/16`, `7/16`, `9/8`, `11/8`), `15 ms` phasing, `3:4` polytempo | 160–171.4 BPM synthesized breaks, 5-group random mutation, `7/8` & `5/4` cross-rhythms, `slack` clock-slips, 64th buzz-rolls | Non-repeating prime & irrational loops (`0.41–2.29s`, $\phi, \sqrt{2}, e, \pi$), audio-rate AM (`27–53 Hz`), `slack` decoherence, 8-point quadrature phases |
+| **Reverb Decay** | `9.5s – 19.5s` (cavernous) | `9.5s – 17.5s` (lush & wide) | `2.8s – 4.2s` (Movs. I–III), `7.5s` (Mov. IV) | `0.65s – 1.65s` (tight warehouse/breakbeat room) | `0.35s – 1.15s` anechoic/clinical (I–III), `14s` full-bandwidth memory buffer (IV) |
+| **Fog / Drift / Fripp** | Heavy (`fog` up to `0.46`, `drift` up to `0.48`, `fripp` up to `0.42`) | Moderate–warm (`fog` `0.08–0.38`, `drift` `0.18–0.34`, `fripp` `0.28–0.40`) | Minimal for clarity (`0.03–0.08` in I–III; `0.10–0.18` in IV) | Near-zero (`0–0.06`, `drift: 0.12` in III), heavy `glue` (`0.65–0.78`) | Zero `fog` (`0`), zero `drift` (except `0.06` in III), `fripp` `0–0.22` |
+| **Granulator Role** | Reversed oxide dust, octave-down (`-12`) abyss, glitch shards | Sunlit shimmer (`0.22–0.58`) and long reversed twilight clouds | Crisp octave-up (`+12`) electroacoustic string/glass halo (`0.10–0.30s` grains) | Live `35–65 ms` beat-repeater / reverse buffer-shredder (`0`, `+12`, `-12`) | Prime-semitone harmonic/inharmonic shifter (`+19`, `+13`, `-17`) & $\pi/4\text{s}$ standing-wave tensor (`+12`) |
