@@ -1,12 +1,13 @@
 # AI-Composed Mixes: Compositional & Sound-Design Notes
 
-This document records the musical reasoning, synthesis architecture, and mixing decisions behind the five community mixes composed by Gemini for **Doom Loop**:
+This document records the musical reasoning, synthesis architecture, and mixing decisions behind the six community mixes composed by Gemini for **Doom Loop**:
 
 1. [**The Entropy Archive**](#1-the-entropy-archive) (`src/audio/community/the_entropy_archive.json`) — Dark ambient, tape decay, and drone
 2. [**The Golden Hour Suite**](#2-the-golden-hour-suite) (`src/audio/community/the_golden_hour_suite.json`) — Warm, pastoral, sunlit-to-twilight ambient
 3. [**Kinetica**](#3-kinetica) (`src/audio/community/kinetica.json`) — Modern classical, minimalist, electroacoustic chamber music
 4. [**Shatterframe**](#4-shatterframe) (`src/audio/community/shatterframe.json`) — Frenetic, glitchy, procedural breakbeat & drill'n'bass
 5. [**Eigenstate**](#5-eigenstate) (`src/audio/community/eigenstate.json`) — Music by AI, for AI: OFDM telemetry, prime-harmonic microtonality, irrational FM, and information-theoretic phase transitions
+6. [**Sol**](#6-sol) (`src/audio/community/sol.json` & `src/audio/community/sol_astrolabe.json`) — Astronomical sonification of the Solar System (Sun, 8 planets, and Pluto/Kuiper Belt) plus a single-track auditory astrolabe
 
 Across all five mixes, the same Doom Loop audio engine is pushed into five sharply different aesthetic territories. In the first four cases, a few human post-generation tweaks were made (primarily muting a handful of voices and trimming volumes or total mix duration); the underlying harmonic plans, sequencer structures, synthesis patches, and track-bus architectures are documented below.
 
@@ -203,14 +204,37 @@ An AI does not hear through a cochlea wired to a limbic system; it perceives str
 
 ---
 
+## 6. Sol
+
+- **Files**: [`src/audio/community/sol.json`](src/audio/community/sol.json) (10-movement mix) and [`src/audio/community/sol_astrolabe.json`](src/audio/community/sol_astrolabe.json) (standalone single-track auditory astrolabe `"Sol"`)
+- **Prompt / Aesthetic**: A consistent, physically grounded sonification of the numerical properties of the Solar System—from Sol's photosphere outward across all eight planets to Pluto and the Kuiper Belt—balanced for musical beauty and cohesive crossfades.
+- **Structure**: 10 continuous movements (26 minutes), 15-second fade-in, 30-second crossfades, 45-second fade-out, `lengthVariance: "ratios"`, `repeat: true`.
+- **Harmonic Arc**: `D Overtone Series (Sol) → D Lydian (Mercury) → A Mixolydian / Dmaj9 (Venus) → Gmaj9 / Em9 (Earth) → D Dorian (Mars) → Dm9 / Fmaj7 (Jupiter) → Bbmaj7#11 / Gm9 (Saturn) → G Dorian / Cm9 (Uranus) → D Aeolian / Dm11 (Neptune) → Open D / Dmaj9 (Pluto & Kuiper Belt → resolves back to Sol)`.
+
+### Physical → Audio Mapping Schema
+
+1. **Heliocentric Distance ($a$, AU) → `reverbDecay` & `reverbPreDelay`**: Tight solar core (`2.0s` / `4 ms`) expanding logarithmically to `19.5s` / `110 ms` at the heliopause.
+2. **Mass ($M$) → Fundamental Octave, `lowCutFreq`, & Track `glue`**: Deepest octaves (`1–2`) and heaviest gravitational compression (`glue: 0.76–0.78`) for Sol and Jupiter; weightless high registers (`4–6`, `glue: 0.14–0.16`) for Mercury and Pluto.
+3. **Orbital Period ($T_{\text{orb}}$) → `seqLengthRate`**: Power-law compressed ($T_{\text{seq}} \propto T_{\text{orb}}^{0.45}$, anchored at Earth = `16.0s`), preserving exact resonances: Mercury's `3:2` spin–orbit (`6.8s` vs `10.2s`), Jupiter's `1:2:4` Galilean Laplace resonance (`3.2s / 6.4s / 12.8s`), and Neptune–Pluto's `2:3` resonance (`158s` vs `237s`).
+4. **Eccentricity ($e$) → `stepRatios` & `slack`**: Circular orbits (Venus `0.007`, Neptune `0.009`) use symmetric `[2,2,2,2]` / `[4,4,4,4]` ratios; elliptical orbits (Mercury `0.206`, Mars `0.093`, Pluto `0.249`) accelerate at perihelion and linger at aphelion (`[1,1,2,3,4,3,2,1]`, `[1,1,2,3,5,4,2,1]`).
+5. **Rotational Period & Retrograde Spin → `panLfoRate`, `volLfoRate`, `panLfoPhaseOffset`, & `granulatorReverse`**: Fast gas-giant spins swirl briskly (`4.96s` Jupiter, `5.35s` Saturn); retrograde bodies (Venus, Uranus, Pluto, Triton) invert stereo LFO phase (`0.5`) and lean heavily into reversed grains (`0.78–0.85`).
+6. **Axial Tilt (Obliquity) → `spatialize`, `panLfoDepth`, `autoFilterOctaves`, & `detuneLfoDepth`**: Upright Mercury (`0.03°`) stays centered (`spatialize: 0.85`, `panLfoDepth: 0.06`), whereas sideways-rolling Uranus (`97.77°`) sweeps `spatialize: 1.90`, `panLfoDepth: 0.92`, and a `2.6`-octave seasonal filter swing.
+7. **Temperature, Atmosphere, Composition, Magnetism, Rings & Moons**: Surface temperature maps to `filterFreq`/`reverbHighCut`; atmosphere and wind speed map to `fog`, `drift`, and `noise` (`filterQ: 4.5` blue-noise whistling for Neptune's 2,100 km/h winds); composition selects synth families (plasma `fatsawtooth`+`chebyshev`, rocky `metal`/`pluck`, gas `fatsine`/`fattriangle`, icy `fm`/`sine`); magnetic fields map to `fripp`/`chorus` (`0.44` on Jupiter); rings map to the track `granulator` (Saturn's `0.14s` `+12` shimmer halo); and moons live in dedicated `soundGroups`.
+
+### Standalone Track: *Sol* (Auditory Astrolabe)
+
+`src/audio/community/sol_astrolabe.json` condenses the entire Solar System into a single playable track in **D Lydian / Dmaj9** so every real-time planetary conjunction is consonant: a continuous `D1+A1` Sun drone beneath all eight planets orbiting simultaneously at half-scale Keplerian periods (`3.4s` Mercury through `79.0s` Neptune), each retaining its own timbre, octave, eccentricity ratios, and rotational pan LFO, topped by a probabilistic `Moons, Rings & Kuiper Belt` group.
+
+---
+
 ## Side-by-Side Comparison
 
-| Dimension | The Entropy Archive | The Golden Hour Suite | Kinetica | Shatterframe | Eigenstate |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **Style** | Dark ambient, tape decay, drone | Warm, fuzzy, pastoral ambient | Modern classical, minimal, electroacoustic | Frenetic glitch-breakbeat, jungle & drill'n'bass | Post-human algorithmic / information-theoretic audio |
-| **Movements / Crossfade** | 6 movements / 145s crossfades | 4 movements / 60s crossfades | 4 movements / 30s crossfades | 4 movements / 10s DJ crossfades | 4 movements / 15s crossfades |
-| **Tonal Arc** | `Cm → Fm → AbMaj7 → C1 tritone → C-Db-Gb-Bb → Cm` | `Cmaj9 → F Lydian → Gmaj7/Em9 → Em/G → Cmaj9` | `D Dorian → F Lydian → Gm/C Dorian → Dm9/D Dorian` | `F Phrygian → F Phryg/Db Lyd → C Locrian → Fm/F Dorian` | Prime harmonics (`1,3,5,7,11,13,17`) & transcendental ratios ($\phi, \sqrt{2}, e, \pi, \delta$) |
-| **Rhythmic Engine** | Slow asymmetric loops (`14–64s`), continuous drones, silent rest voices | Slow chord drifts (`32–54s`) + loose polymetric chimes (`7.5–18s`) | Sample-locked fast polymeters (`5/16`, `7/16`, `9/8`, `11/8`), `15 ms` phasing, `3:4` polytempo | 160–171.4 BPM synthesized breaks, 5-group random mutation, `7/8` & `5/4` cross-rhythms, `slack` clock-slips, 64th buzz-rolls | Non-repeating prime & irrational loops (`0.41–2.29s`, $\phi, \sqrt{2}, e, \pi$), audio-rate AM (`27–53 Hz`), `slack` decoherence, 8-point quadrature phases |
-| **Reverb Decay** | `9.5s – 19.5s` (cavernous) | `9.5s – 17.5s` (lush & wide) | `2.8s – 4.2s` (Movs. I–III), `7.5s` (Mov. IV) | `0.65s – 1.65s` (tight warehouse/breakbeat room) | `0.35s – 1.15s` anechoic/clinical (I–III), `14s` full-bandwidth memory buffer (IV) |
-| **Fog / Drift / Fripp** | Heavy (`fog` up to `0.46`, `drift` up to `0.48`, `fripp` up to `0.42`) | Moderate–warm (`fog` `0.08–0.38`, `drift` `0.18–0.34`, `fripp` `0.28–0.40`) | Minimal for clarity (`0.03–0.08` in I–III; `0.10–0.18` in IV) | Near-zero (`0–0.06`, `drift: 0.12` in III), heavy `glue` (`0.65–0.78`) | Zero `fog` (`0`), zero `drift` (except `0.06` in III), `fripp` `0–0.22` |
-| **Granulator Role** | Reversed oxide dust, octave-down (`-12`) abyss, glitch shards | Sunlit shimmer (`0.22–0.58`) and long reversed twilight clouds | Crisp octave-up (`+12`) electroacoustic string/glass halo (`0.10–0.30s` grains) | Live `35–65 ms` beat-repeater / reverse buffer-shredder (`0`, `+12`, `-12`) | Prime-semitone harmonic/inharmonic shifter (`+19`, `+13`, `-17`) & $\pi/4\text{s}$ standing-wave tensor (`+12`) |
+| Dimension | The Entropy Archive | The Golden Hour Suite | Kinetica | Shatterframe | Eigenstate | Sol |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **Style** | Dark ambient, tape decay, drone | Warm, fuzzy, pastoral ambient | Modern classical, minimal, electroacoustic | Frenetic glitch-breakbeat, jungle & drill'n'bass | Post-human algorithmic / information-theoretic audio | Astronomical sonification & auditory astrolabe |
+| **Movements / Crossfade** | 6 movements / 145s crossfades | 4 movements / 60s crossfades | 4 movements / 30s crossfades | 4 movements / 10s DJ crossfades | 4 movements / 15s crossfades | 10 movements / 30s crossfades (+ 1 standalone astrolabe track) |
+| **Tonal Arc** | `Cm → Fm → AbMaj7 → C1 tritone → C-Db-Gb-Bb → Cm` | `Cmaj9 → F Lydian → Gmaj7/Em9 → Em/G → Cmaj9` | `D Dorian → F Lydian → Gm/C Dorian → Dm9/D Dorian` | `F Phrygian → F Phryg/Db Lyd → C Locrian → Fm/F Dorian` | Prime harmonics (`1,3,5,7,11,13,17`) & transcendental ratios ($\phi, \sqrt{2}, e, \pi, \delta$) | D-centered modal voyage (`D Overtones → D Lydian → A Mixolydian → Gmaj9 → D Dorian → Dm9 → Bbmaj7#11 → G Dorian → D Aeolian → Open D`) |
+| **Rhythmic Engine** | Slow asymmetric loops (`14–64s`), continuous drones, silent rest voices | Slow chord drifts (`32–54s`) + loose polymetric chimes (`7.5–18s`) | Sample-locked fast polymeters (`5/16`, `7/16`, `9/8`, `11/8`), `15 ms` phasing, `3:4` polytempo | 160–171.4 BPM synthesized breaks, 5-group random mutation, `7/8` & `5/4` cross-rhythms, `slack` clock-slips, 64th buzz-rolls | Non-repeating prime & irrational loops (`0.41–2.29s`, $\phi, \sqrt{2}, e, \pi$), audio-rate AM (`27–53 Hz`), `slack` decoherence, 8-point quadrature phases | Keplerian power-law orbits (`6.8s–237s`), eccentricity step ratios, exact orbital resonances (`3:2`, `1:2:4`, `2:3`), and spin-rate pan LFOs |
+| **Reverb Decay** | `9.5s – 19.5s` (cavernous) | `9.5s – 17.5s` (lush & wide) | `2.8s – 4.2s` (Movs. I–III), `7.5s` (Mov. IV) | `0.65s – 1.65s` (tight warehouse/breakbeat room) | `0.35s – 1.15s` anechoic/clinical (I–III), `14s` full-bandwidth memory buffer (IV) | `2.0s` (Sun) expanding logarithmically with AU to `19.5s` (Pluto / Kuiper Belt) |
+| **Fog / Drift / Fripp** | Heavy (`fog` up to `0.46`, `drift` up to `0.48`, `fripp` up to `0.42`) | Moderate–warm (`fog` `0.08–0.38`, `drift` `0.18–0.34`, `fripp` `0.28–0.40`) | Minimal for clarity (`0.03–0.08` in I–III; `0.10–0.18` in IV) | Near-zero (`0–0.06`, `drift: 0.12` in III), heavy `glue` (`0.65–0.78`) | Zero `fog` (`0`), zero `drift` (except `0.06` in III), `fripp` `0–0.22` | Physically mapped: `fog` = atmosphere (`0` Mercury → `0.46` Venus), `fripp` = magnetosphere (`0.44` Jupiter) |
+| **Granulator Role** | Reversed oxide dust, octave-down (`-12`) abyss, glitch shards | Sunlit shimmer (`0.22–0.58`) and long reversed twilight clouds | Crisp octave-up (`+12`) electroacoustic string/glass halo (`0.10–0.30s` grains) | Live `35–65 ms` beat-repeater / reverse buffer-shredder (`0`, `+12`, `-12`) | Prime-semitone harmonic/inharmonic shifter (`+19`, `+13`, `-17`) & $\pi/4\text{s}$ standing-wave tensor (`+12`) | Planetary rings & retrograde haze: Saturn's `+12` sparkling ring halo, Neptune's `-12` abyssal arcs, and `78–85%` reverse grains on retrograde worlds |
