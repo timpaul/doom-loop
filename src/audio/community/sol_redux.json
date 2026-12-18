@@ -12,8 +12,8 @@
     "lengthMinutes": 10.208689723347673,
     "shuffle": false,
     "repeat": false,
-    "fadeInMinutes": 0,
-    "fadeOutMinutes": 0,
+    "fadeInMinutes": 1,
+    "fadeOutMinutes": 1,
     "crossFadeMinutes": 0,
     "lengthVariance": "random",
     "spread": 0
