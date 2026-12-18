@@ -109,6 +109,8 @@ export class MixPlayer {
         const mixTrackIds = new Set(mix.items.map(i => i.trackId));
         this.tracks.clear();
         for (const t of tracks) {
+            // Preserve first-match precedence (matching savedTracks.find(...) || communityTracks.find(...) elsewhere)
+            if (this.tracks.has(t.id)) continue;
             this.tracks.set(t.id, t);
             // Pre-generate and cache reverb IR buffers only for tracks in this mix
             // so crossfades never pay IR generation cost and large libraries never thrash the LRU cache.
@@ -146,6 +148,8 @@ export class MixPlayer {
         const mixTrackIds = new Set(mix.items.map(i => i.trackId));
         this.tracks.clear();
         for (const t of tracks) {
+            // Preserve first-match precedence (matching savedTracks.find(...) || communityTracks.find(...) elsewhere)
+            if (this.tracks.has(t.id)) continue;
             this.tracks.set(t.id, t);
             // Pre-generate and cache reverb IR buffers only for tracks in this mix
             // so crossfades never pay IR generation cost and large libraries never thrash the LRU cache.
