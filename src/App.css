@@ -105,16 +105,20 @@ header {
 }
 
 @keyframes record-pulse {
-    0%, 100% {
+
+    0%,
+    100% {
         opacity: 1;
     }
+
     50% {
         opacity: 0.55;
     }
 }
 
 /* Hide audio recording on mobile / touch-only devices */
-@media (max-width: 768px), (hover: none) and (pointer: coarse) {
+@media (max-width: 768px),
+(hover: none) and (pointer: coarse) {
     .record-btn-wrap {
         display: none;
     }
@@ -421,15 +425,15 @@ header {
 
 .noise-name-input {
     position: absolute;
-    left: 50%;
-    transform: translateX(-50%);
+    left: 35%;
+    transform: translateX(-20%);
     background: transparent;
     border: none;
     color: var(--text-primary);
-    font-size: 1.5rem;
+    font-size: 1rem;
     font-weight: 400;
     text-align: center;
-    width: 200px;
+    width: 300px;
     outline: none;
     pointer-events: auto;
 }
