@@ -106,12 +106,15 @@ export class MixPlayer {
         this.stop();
         this.mix = mix;
         this._currentTime = 0;
+        const mixTrackIds = new Set(mix.items.map(i => i.trackId));
         this.tracks.clear();
         for (const t of tracks) {
             this.tracks.set(t.id, t);
-            // Pre-generate and cache reverb IR buffers ahead of playback so crossfades
-            // never pay IR generation cost when starting an incoming track.
-            AudioEngine.getOrGenerateReverbBuffer(t.reverbDecay ?? 4, t.reverbPreDelay ?? 0.01);
+            // Pre-generate and cache reverb IR buffers only for tracks in this mix
+            // so crossfades never pay IR generation cost and large libraries never thrash the LRU cache.
+            if (mixTrackIds.has(t.id)) {
+                AudioEngine.getOrGenerateReverbBuffer(t.reverbDecay ?? 4, t.reverbPreDelay ?? 0.01);
+            }
         }
         this.regenerateSelection();
     }
@@ -140,12 +143,15 @@ export class MixPlayer {
         const newStopAfter = this.getEffectiveStopAfter(mix);
 
         this.mix = mix;
+        const mixTrackIds = new Set(mix.items.map(i => i.trackId));
         this.tracks.clear();
         for (const t of tracks) {
             this.tracks.set(t.id, t);
-            // Pre-generate and cache reverb IR buffers ahead of playback so crossfades
-            // never pay IR generation cost when starting an incoming track.
-            AudioEngine.getOrGenerateReverbBuffer(t.reverbDecay ?? 4, t.reverbPreDelay ?? 0.01);
+            // Pre-generate and cache reverb IR buffers only for tracks in this mix
+            // so crossfades never pay IR generation cost and large libraries never thrash the LRU cache.
+            if (mixTrackIds.has(t.id)) {
+                AudioEngine.getOrGenerateReverbBuffer(t.reverbDecay ?? 4, t.reverbPreDelay ?? 0.01);
+            }
         }
 
         if (!this.isPlaying) {
