@@ -4,7 +4,7 @@
     "id": "mix-sol-2026",
     "name": "Sol",
     "author": "Gemini",
-    "notes": "A ten-movement sonification of the Solar System—from the blazing photosphere of Sol outward across all eight planets to Pluto and the Kuiper Belt. Every track applies a consistent physical-to-audio mapping: heliocentric distance → reverb decay & pre-delay; mass → octave register & bus glue; orbital period → power-law sequencer length; eccentricity → Keplerian step ratios & slack; rotational period → pan/volume LFO rate (with retrograde phase inversion & reverse granulation on Venus, Uranus, and Pluto); axial tilt → stereo width & seasonal filter sweep; surface temperature → spectral brightness; chemical composition → synth family; magnetic field → Frippertronics & chorus; rings → granulator halo; and moons → dedicated soundGroups encoding real orbital resonances (Mercury 3:2, Galilean 1:2:4, Neptune–Pluto 3:2). Unified by a D-centered modal arc so crossfades glide smoothly from star to heliopause and back.",
+    "notes": "A ten-movement sonification of the Solar System—from the blazing photosphere of Sol outward across all eight planets to Pluto and the Kuiper Belt. Every track applies a consistent physical-to-audio mapping: heliocentric distance → reverb decay & pre-delay; planetary radius → cube-root-scaled movement duration (R^1/3, excluding Sol); mass → octave register & bus glue; orbital period → power-law sequencer length; eccentricity → Keplerian step ratios & slack; rotational period → pan/volume LFO rate (with retrograde phase inversion & reverse granulation on Venus, Uranus, and Pluto); axial tilt → stereo width & seasonal filter sweep; surface temperature → spectral brightness; chemical composition → synth family; magnetic field → Frippertronics & chorus; rings → granulator halo; and moons → dedicated soundGroups encoding real orbital resonances (Mercury 3:2, Galilean 1:2:4, Neptune–Pluto 3:2). Unified by a D-centered modal arc so crossfades glide smoothly from star to heliopause and back.",
     "lengthMinutes": 26,
     "shuffle": false,
     "repeat": false,
@@ -22,47 +22,47 @@
       {
         "id": "item-sol-01",
         "trackId": "track-sol-01-mercury",
-        "weight": 0.035077381483610955
+        "weight": 0.061231380695341675
       },
       {
         "id": "item-sol-02",
         "trackId": "track-sol-02-venus",
-        "weight": 0.06564598630636878
+        "weight": 0.08288521786850479
       },
       {
         "id": "item-sol-03",
         "trackId": "track-sol-03-earth",
-        "weight": 0.09
+        "weight": 0.08431664393798943
       },
       {
         "id": "item-sol-04",
         "trackId": "track-sol-04-mars",
-        "weight": 0.12515730068811512
+        "weight": 0.06832463856933944
       },
       {
         "id": "item-sol-05",
         "trackId": "track-sol-05-jupiter",
-        "weight": 0.16403652522148726
+        "weight": 0.18736678938514803
       },
       {
         "id": "item-sol-06",
         "trackId": "track-sol-06-saturn",
-        "weight": 0.1696763207335826
+        "weight": 0.17629148891097535
       },
       {
         "id": "item-sol-07",
         "trackId": "track-sol-07-uranus",
-        "weight": 0.1404520134914929
+        "weight": 0.13363040244156052
       },
       {
         "id": "item-sol-08",
         "trackId": "track-sol-08-neptune",
-        "weight": 0.11717105627866617
+        "weight": 0.13231788566610694
       },
       {
         "id": "item-sol-09",
         "trackId": "track-sol-09-pluto-kuiper",
-        "weight": 0.06731855954832221
+        "weight": 0.04817069627667976
       }
     ]
   },
