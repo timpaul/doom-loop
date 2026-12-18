@@ -981,8 +981,23 @@ input[type="range"]:focus-visible::-webkit-slider-thumb {
     transform: scale(1.02);
 }
 
-.welcome-import-link {
+.welcome-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
     margin-top: 8px;
+}
+
+.welcome-links-sep {
+    color: var(--text-secondary);
+    opacity: 0.6;
+    user-select: none;
+}
+
+.welcome-import-link,
+.welcome-about-link {
     font-size: 0.95rem;
 }
 
@@ -1438,6 +1453,40 @@ body:has(.modal-overlay) {
 }
 
 /* Footer and Markdown About content */
+.about-screen {
+    gap: 0;
+}
+
+.about-close-bar {
+    position: sticky;
+    top: 16px;
+    z-index: 10;
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 16px;
+    pointer-events: none;
+}
+
+.about-close-btn {
+    pointer-events: auto;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background-color: rgba(18, 18, 18, 0.85);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: var(--text-primary);
+    opacity: 0.7;
+    transition: opacity 0.2s, background-color 0.2s, border-color 0.2s;
+}
+
+.about-close-btn:hover {
+    opacity: 1;
+    background-color: rgba(38, 38, 38, 0.95);
+    border-color: rgba(255, 255, 255, 0.2);
+}
+
 .app-footer {
     text-align: center;
     padding: 32px 16px;

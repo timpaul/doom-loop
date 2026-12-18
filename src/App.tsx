@@ -2042,9 +2042,40 @@ const useAudioActions = () => {
 
               function AboutScreen() {
   const navigate = useNavigate();
-              return (
-              <div className="app-container load-screen">
-                <div className="modal-track-list" style={{ maxWidth: '800px', backgroundColor: 'transparent', margin: '40px auto' }}>
+  const handleClose = useCallback(() => {
+    if (window.history.state && window.history.state.idx > 0) {
+      navigate(-1);
+    } else {
+      navigate('/tracks');
+    }
+  }, [navigate]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        handleClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [handleClose]);
+
+  return (
+              <div className="app-container load-screen about-screen">
+                <div className="about-close-bar">
+                  <button
+                    className="modal-close-btn about-close-btn"
+                    onClick={handleClose}
+                    aria-label="Close about page"
+                    title="Close (Esc)"
+                  >
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                      <line x1="18" y1="6" x2="6" y2="18"></line>
+                      <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                  </button>
+                </div>
+                <div className="modal-track-list" style={{ maxWidth: '800px', backgroundColor: 'transparent', margin: '0 auto 40px auto' }}>
                   <div style={{ textAlign: 'center', marginBottom: '32px' }}>
                     <img src={`${import.meta.env.BASE_URL}doom-logo.png`} alt="Doom Loop Logo" style={{ width: '50%', height: 'auto', opacity: 0.8 }} />
                   </div>
@@ -2052,7 +2083,7 @@ const useAudioActions = () => {
                     <ReactMarkdown>{aboutMarkdown}</ReactMarkdown>
                   </div>
                   <div className="modal-actions" style={{ marginTop: '48px' }}>
-                    <button className="create-track-btn" onClick={() => navigate(-1)}>
+                    <button className="create-track-btn" onClick={handleClose}>
                       Go Back
                     </button>
                   </div>
@@ -3023,7 +3054,7 @@ function SectionTabs({ activeTab }: { activeTab: 'library' | 'community' }) {
                         <section className="welcome-panel">
                           <h1 className="welcome-title">Welcome to Doom Loop</h1>
                           <p className="welcome-subtitle">
-                            Build evolving ambient tracks from scratch, or explore mixes crafted by the community.
+                            Build evolving ambient tracks in your browser.
                           </p>
                           <div className="welcome-actions">
                             <button className="create-track-btn" onClick={handleCreateNewTrack}>
@@ -3033,9 +3064,15 @@ function SectionTabs({ activeTab }: { activeTab: 'library' | 'community' }) {
                               Browse community mixes
                             </button>
                           </div>
-                          <button className="import-track-link welcome-import-link" onClick={handleImportClick}>
-                            Or import an existing track or mix
-                          </button>
+                          <div className="welcome-links">
+                            <button className="import-track-link welcome-about-link" onClick={() => navigate('/about')}>
+                              Read the docs
+                            </button>
+                            <span className="welcome-links-sep" aria-hidden="true">&middot;</span>
+                            <button className="import-track-link welcome-import-link" onClick={handleImportClick}>
+                              Import an existing track or mix
+                            </button>
+                          </div>
                           <input
                             type="file"
                             accept=".json"
