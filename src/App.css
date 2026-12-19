@@ -826,7 +826,7 @@ header {
     white-space: nowrap;
     pointer-events: none;
     user-select: none;
-    z-index: 100;
+    z-index: 101;
     opacity: 0;
     visibility: hidden;
     transition: opacity 0.2s ease, visibility 0s linear 0.2s;
@@ -843,6 +843,37 @@ header {
     border-color: #57B4A6 transparent transparent transparent;
 }
 
+.slider-hover-display {
+    position: absolute;
+    bottom: calc(100% + 2px);
+    transform: translateX(-50%);
+    background-color: #4a4a4a;
+    color: #ffffff;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    pointer-events: none;
+    user-select: none;
+    z-index: 100;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.15s ease, visibility 0s linear 0.15s;
+}
+
+.slider-hover-display::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    border-width: 6px 6px 0 6px;
+    border-style: solid;
+    border-color: #4a4a4a transparent transparent transparent;
+}
+
 .slider-wrapper:has(input[type="range"]:active) .slider-value-display,
 .slider-wrapper:has(input[type="range"]:focus-visible) .slider-value-display {
     opacity: 1;
@@ -852,6 +883,12 @@ header {
 
 @media (hover: hover) and (pointer: fine) {
     .slider-wrapper:hover .slider-value-display {
+        opacity: 1;
+        visibility: visible;
+        transition-delay: 0s;
+    }
+
+    .slider-wrapper:hover:not(:has(input[type="range"]:active)):not(:has(input[type="range"]:disabled)) .slider-hover-display {
         opacity: 1;
         visibility: visible;
         transition-delay: 0s;

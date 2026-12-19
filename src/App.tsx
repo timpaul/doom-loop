@@ -728,6 +728,7 @@ const UngroupIcon = () => (
                               value={sound.fmHarmonicity ?? 1}
                               onChange={(e) => update({ fmHarmonicity: parseFloat(e.target.value) })}
                               displayValue={formatRatioDisplay(sound.fmHarmonicity ?? 1)}
+                              formatValue={formatRatioDisplay}
                             />
                           </div>
                           <div className="control-row">
@@ -756,6 +757,7 @@ const UngroupIcon = () => (
                               value={sound.metalHarmonicity ?? 5.1}
                               onChange={(e) => update({ metalHarmonicity: parseFloat(e.target.value) })}
                               displayValue={formatRatioDisplay(sound.metalHarmonicity ?? 5.1)}
+                              formatValue={formatRatioDisplay}
                             />
                           </div>
                           <div className="control-row">
@@ -765,6 +767,7 @@ const UngroupIcon = () => (
                               value={sound.metalResonance ?? 4000}
                               onChange={(e) => update({ metalResonance: parseFloat(e.target.value) })}
                               displayValue={formatFreqDisplay(sound.metalResonance ?? 4000)}
+                              formatValue={formatFreqDisplay}
                             />
                           </div>
                         </>
@@ -784,6 +787,7 @@ const UngroupIcon = () => (
                               value={sound.pluckAttackNoise ?? 0.1}
                               onChange={(e) => update({ pluckAttackNoise: parseFloat(e.target.value) })}
                               displayValue={formatSecondsDisplay(sound.pluckAttackNoise ?? 0.1)}
+                              formatValue={formatSecondsDisplay}
                             />
                           </div>
                           <div className="control-row">
@@ -793,6 +797,7 @@ const UngroupIcon = () => (
                               value={sound.pluckResonance ?? 0.7}
                               onChange={(e) => update({ pluckResonance: parseFloat(e.target.value) })}
                               displayValue={formatPercentDisplay(sound.pluckResonance ?? 0.7)}
+                              formatValue={formatPercentDisplay}
                             />
                           </div>
                           <div className="control-row">
@@ -802,6 +807,7 @@ const UngroupIcon = () => (
                               value={sound.pluckDampening ?? 4000}
                               onChange={(e) => update({ pluckDampening: parseFloat(e.target.value) })}
                               displayValue={formatFreqDisplay(sound.pluckDampening ?? 4000)}
+                              formatValue={formatFreqDisplay}
                             />
                           </div>
                         </>
@@ -821,6 +827,7 @@ const UngroupIcon = () => (
                               value={sound.kickPitchDecay ?? 0.05}
                               onChange={(e) => update({ kickPitchDecay: parseFloat(e.target.value) })}
                               displayValue={formatSecondsDisplay(sound.kickPitchDecay ?? 0.05)}
+                              formatValue={formatSecondsDisplay}
                             />
                           </div>
                           <div className="control-row">
@@ -830,6 +837,7 @@ const UngroupIcon = () => (
                               value={sound.kickOctaves ?? 10}
                               onChange={(e) => update({ kickOctaves: parseFloat(e.target.value) })}
                               displayValue={formatOctavesDisplay(sound.kickOctaves ?? 10)}
+                              formatValue={formatOctavesDisplay}
                             />
                           </div>
                         </>
@@ -888,6 +896,7 @@ const UngroupIcon = () => (
                             onChange={e => update({ slack: parseFloat(e.target.value) })}
                             aria-label="Sequencer Timing"
                             displayValue={formatPercentDisplay(sound.slack || 0)}
+                            formatValue={formatPercentDisplay}
                           />
                         </div>
                         {sound.sourceType !== 'noise' && (
@@ -1070,6 +1079,7 @@ const UngroupIcon = () => (
                               onChange={e => update({ envAttack: Math.pow(parseFloat(e.target.value), 3) * 10 })}
                               aria-label="Attack"
                               displayValue={formatSecondsDisplay(sound.envAttack)}
+                              formatValue={v => formatSecondsDisplay(Math.pow(v, 3) * 10)}
                             />
                           </div>
                           <div className="control-row">
@@ -1080,6 +1090,7 @@ const UngroupIcon = () => (
                               onChange={e => update({ envDecay: Math.pow(parseFloat(e.target.value), 3) * 10 })}
                               aria-label="Decay"
                               displayValue={formatSecondsDisplay(sound.envDecay)}
+                              formatValue={v => formatSecondsDisplay(Math.pow(v, 3) * 10)}
                             />
                           </div>
                           <div className="control-row">
@@ -1090,6 +1101,7 @@ const UngroupIcon = () => (
                               onChange={e => update({ envSustain: parseFloat(e.target.value) })}
                               aria-label="Sustain"
                               displayValue={formatPercentDisplay(sound.envSustain || 0)}
+                              formatValue={formatPercentDisplay}
                             />
                           </div>
                           <div className="control-row">
@@ -1100,6 +1112,7 @@ const UngroupIcon = () => (
                               onChange={e => update({ envRelease: Math.pow(parseFloat(e.target.value), 3) * 10 })}
                               aria-label="Release"
                               displayValue={formatSecondsDisplay(sound.envRelease)}
+                              formatValue={v => formatSecondsDisplay(Math.pow(v, 3) * 10)}
                             />
                           </div>
                           <div className="control-row" style={{ marginTop: '8px', borderTop: '1px solid var(--border-color)', paddingTop: '8px' }}>
@@ -1112,6 +1125,7 @@ const UngroupIcon = () => (
                               onChange={e => update({ noteLengthRatio: parseFloat(e.target.value) })}
                               aria-label="Note Length Ratio"
                               displayValue={formatPercentDisplay(sound.noteLengthRatio ?? 1.0)}
+                              formatValue={formatPercentDisplay}
                             />
                           </div>
                         </>
@@ -1131,6 +1145,7 @@ const UngroupIcon = () => (
                             onChange={e => update({ volume: parseFloat(e.target.value) })}
                             aria-label="Volume Level"
                             displayValue={formatPercentDisplay(sound.volume)}
+                            formatValue={formatPercentDisplay}
                           />
                         </div>
 
@@ -1161,6 +1176,7 @@ const UngroupIcon = () => (
                                   onChange={e => update({ volLfoDepth: parseFloat(e.target.value) })}
                                   aria-label="Volume LFO Depth"
                                   displayValue={formatPercentDisplay(sound.volLfoDepth ?? 0)}
+                                  formatValue={formatPercentDisplay}
                                 />
                               </div>
                               {(sound.volLfoType || 'sine') !== 'random' && (
@@ -1172,6 +1188,7 @@ const UngroupIcon = () => (
                                     onChange={e => update({ volLfoPhaseOffset: parseFloat(e.target.value) })}
                                     aria-label="Volume LFO Phase Offset"
                                     displayValue={formatPercentDisplay(sound.volLfoPhaseOffset ?? 0)}
+                                    formatValue={formatPercentDisplay}
                                   />
                                 </div>
                               )}
@@ -1193,6 +1210,7 @@ const UngroupIcon = () => (
                             onChange={e => update({ pan: parseFloat(e.target.value) })}
                             aria-label="Pan"
                             displayValue={formatPanDisplay(sound.pan)}
+                            formatValue={formatPanDisplay}
                           />
                         </div>
 
@@ -1223,6 +1241,7 @@ const UngroupIcon = () => (
                                   onChange={e => update({ panLfoDepth: parseFloat(e.target.value) })}
                                   aria-label="Pan LFO Depth"
                                   displayValue={formatPercentDisplay(sound.panLfoDepth || 0)}
+                                  formatValue={formatPercentDisplay}
                                 />
                               </div>
                               {(sound.panLfoType || 'sine') !== 'random' && (
@@ -1234,6 +1253,7 @@ const UngroupIcon = () => (
                                     onChange={e => update({ panLfoPhaseOffset: parseFloat(e.target.value) })}
                                     aria-label="Pan LFO Phase Offset"
                                     displayValue={formatPercentDisplay(sound.panLfoPhaseOffset ?? 0)}
+                                    formatValue={formatPercentDisplay}
                                   />
                                 </div>
                               )}
@@ -1256,6 +1276,7 @@ const UngroupIcon = () => (
                             onChange={handleFilterBaseFreqChange}
                             aria-label="Filter High Cut"
                             displayValue={formatFreqDisplay(sound.autoFilterBaseFreq || 8000)}
+                            formatValue={v => formatFreqDisplay(Math.pow(10, filterMinLog + (v / 100) * (filterMaxLog - filterMinLog)))}
                           />
                         </div>
                         <div className="control-row">
@@ -1266,6 +1287,7 @@ const UngroupIcon = () => (
                             onChange={e => update({ lowCutFreq: parseFloat(e.target.value) })}
                             aria-label="Filter Low Cut"
                             displayValue={(sound.lowCutFreq ?? 20) <= 20 ? 'Off' : `${Math.round(sound.lowCutFreq ?? 20)} Hz`}
+                            formatValue={v => v <= 20 ? 'Off' : `${Math.round(v)} Hz`}
                           />
                         </div>
 
@@ -1296,6 +1318,7 @@ const UngroupIcon = () => (
                                   onChange={e => update({ autoFilterOctaves: Math.round(parseFloat(e.target.value) * 100) / 10 })}
                                   aria-label="Filter LFO Depth"
                                   displayValue={formatPercentDisplay((sound.autoFilterOctaves ?? 0) / 10)}
+                                  formatValue={formatPercentDisplay}
                                 />
                               </div>
                               {(sound.autoFilterType || 'sine') !== 'random' && (
@@ -1307,6 +1330,7 @@ const UngroupIcon = () => (
                                     onChange={e => update({ autoFilterPhaseOffset: parseFloat(e.target.value) })}
                                     aria-label="Filter LFO Phase Offset"
                                     displayValue={formatPercentDisplay(sound.autoFilterPhaseOffset ?? 0)}
+                                    formatValue={formatPercentDisplay}
                                   />
                                 </div>
                               )}
@@ -1329,6 +1353,7 @@ const UngroupIcon = () => (
                             onChange={e => update({ reverbAmount: parseFloat(e.target.value) })}
                             aria-label="Reverb"
                             displayValue={formatPercentDisplay(sound.reverbAmount)}
+                            formatValue={formatPercentDisplay}
                           />
                         </div>
                         <div className="control-row">
@@ -1339,6 +1364,7 @@ const UngroupIcon = () => (
                             onChange={e => update({ granulatorAmount: parseFloat(e.target.value) })}
                             aria-label="Granulator"
                             displayValue={formatPercentDisplay(sound.granulatorAmount ?? 0)}
+                            formatValue={formatPercentDisplay}
                           />
                         </div>
                         <div className="control-row">
@@ -1349,6 +1375,7 @@ const UngroupIcon = () => (
                             onChange={e => update({ distortionAmount: parseFloat(e.target.value) })}
                             aria-label="Distortion"
                             displayValue={formatPercentDisplay(sound.distortionAmount ?? 0)}
+                            formatValue={formatPercentDisplay}
                           />
                         </div>
 
@@ -1360,6 +1387,7 @@ const UngroupIcon = () => (
                             onChange={e => update({ chorusAmount: parseFloat(e.target.value) })}
                             aria-label="Chorus"
                             displayValue={formatPercentDisplay(sound.chorusAmount)}
+                            formatValue={formatPercentDisplay}
                           />
                         </div>
                         <div className="control-row">
@@ -1370,6 +1398,7 @@ const UngroupIcon = () => (
                             onChange={e => update({ chebyshevAmount: parseFloat(e.target.value) })}
                             aria-label="Chebyshev"
                             displayValue={formatPercentDisplay(sound.chebyshevAmount ?? 0)}
+                            formatValue={formatPercentDisplay}
                           />
                         </div>
                       </>
@@ -1388,6 +1417,7 @@ const UngroupIcon = () => (
                             onChange={e => update({ delayAmount: parseFloat(e.target.value) })}
                             aria-label="Delay Amount"
                             displayValue={formatPercentDisplay(sound.delayAmount)}
+                            formatValue={formatPercentDisplay}
                           />
                         </div>
                         <div className="control-row">
@@ -1398,6 +1428,7 @@ const UngroupIcon = () => (
                             onChange={e => update({ delayTime: parseFloat(e.target.value) })}
                             aria-label="Delay Time"
                             displayValue={formatSecondsDisplay(sound.delayTime ?? 0.25)}
+                            formatValue={formatSecondsDisplay}
                           />
                         </div>
                         <div className="control-row">
@@ -1408,6 +1439,7 @@ const UngroupIcon = () => (
                             onChange={e => update({ delayFeedback: parseFloat(e.target.value) })}
                             aria-label="Delay Feedback"
                             displayValue={formatPercentDisplay(sound.delayFeedback ?? 0.5)}
+                            formatValue={formatPercentDisplay}
                           />
                         </div>
                       </>
@@ -1426,6 +1458,7 @@ const UngroupIcon = () => (
                             onChange={e => update({ detune: parseInt(e.target.value, 10) })}
                             aria-label="Detune"
                             displayValue={formatDetuneDisplay(sound.detune ?? 0)}
+                            formatValue={formatDetuneDisplay}
                           />
                         </div>
 
@@ -1456,6 +1489,7 @@ const UngroupIcon = () => (
                                   onChange={e => update({ detuneLfoDepth: parseFloat(e.target.value) })}
                                   aria-label="Detune LFO Depth"
                                   displayValue={formatPercentDisplay(sound.detuneLfoDepth ?? 0)}
+                                  formatValue={formatPercentDisplay}
                                 />
                               </div>
                               {(sound.detuneLfoType || 'sine') !== 'random' && (
@@ -1467,6 +1501,7 @@ const UngroupIcon = () => (
                                     onChange={e => update({ detuneLfoPhaseOffset: parseFloat(e.target.value) })}
                                     aria-label="Detune LFO Phase Offset"
                                     displayValue={formatPercentDisplay(sound.detuneLfoPhaseOffset ?? 0)}
+                                    formatValue={formatPercentDisplay}
                                   />
                                 </div>
                               )}
@@ -1666,6 +1701,7 @@ function SoundGroupPanel({
                       onChange={e => onUpdateGroup({ switchProbability: parseFloat(e.target.value) })}
                       aria-label="Group Switch"
                       displayValue={formatPercentDisplay(switchProb)}
+                      formatValue={formatPercentDisplay}
                     />
                   </div>
                 )}
@@ -1683,6 +1719,7 @@ function SoundGroupPanel({
                     }}
                     aria-label="Group Start"
                     displayValue={formatPercentDisplay(startDelay)}
+                    formatValue={v => formatPercentDisplay(Math.min(v, Math.max(0, Math.round((0.99 - endPadding) * 100) / 100)))}
                   />
                 </div>
                 <div className="control-row">
@@ -1699,6 +1736,7 @@ function SoundGroupPanel({
                     }}
                     aria-label="Group End"
                     displayValue={formatPercentDisplay(endPadding)}
+                    formatValue={v => formatPercentDisplay(Math.min(v, Math.max(0, Math.round((0.99 - startDelay) * 100) / 100)))}
                   />
                 </div>
                 {(startDelay > 0 || endPadding > 0) && (
@@ -1712,6 +1750,7 @@ function SoundGroupPanel({
                       onChange={e => onUpdateGroup({ fadeDuration: parseInt(e.target.value, 10) })}
                       aria-label="Group Fade"
                       displayValue={formatSecondsDisplay(fadeDuration)}
+                      formatValue={formatSecondsDisplay}
                     />
                   </div>
                 )}
@@ -2034,6 +2073,7 @@ function SoundGroupPanel({
                                       onChange={e => updateSettings({ spread: parseFloat(e.target.value) })}
                                       aria-label="Variance amount"
                                       displayValue={formatPercentDisplay(mix.spread || 0)}
+                                      formatValue={formatPercentDisplay}
                                     />
                                   </div>
                                 ) : mix.items.length === 0 ? (
@@ -2060,6 +2100,7 @@ function SoundGroupPanel({
                                           })}
                                           aria-label={`${trackName} length ratio`}
                                           displayValue={`${Math.round(fraction * 100)}%`}
+                                          formatValue={v => `${Math.round(v * 100)}%`}
                                         />
                                       </div>
                                     );
@@ -2078,6 +2119,7 @@ function SoundGroupPanel({
                             value={Math.log10(mix.lengthMinutes)}
                             onChange={e => updateSettings({ lengthMinutes: Math.pow(10, parseFloat(e.target.value)) })}
                             displayValue={formatLength(mix.lengthMinutes + (mix.items.length > 1 ? (mix.items.length - 1) * mix.crossFadeMinutes : 0))}
+                            formatValue={v => formatLength(Math.pow(10, v) + (mix.items.length > 1 ? (mix.items.length - 1) * mix.crossFadeMinutes : 0))}
                           />
                         </div>
                         <div className="control-row">
@@ -2104,6 +2146,7 @@ function SoundGroupPanel({
                               value={effectiveStopAfter}
                               onChange={e => updateSettings({ stopAfter: parseInt(e.target.value, 10) })}
                               displayValue={`${effectiveStopAfter} track${effectiveStopAfter !== 1 ? 's' : ''}`}
+                              formatValue={v => `${Math.round(v)} track${Math.round(v) !== 1 ? 's' : ''}`}
                               aria-label="Stop after"
                             />
                           </div>
@@ -2115,6 +2158,7 @@ function SoundGroupPanel({
                             value={Math.round(mix.fadeInMinutes * 60)}
                             onChange={e => updateSettings({ fadeInMinutes: parseInt(e.target.value) / 60 })}
                             displayValue={formatSecondsDisplay(mix.fadeInMinutes * 60)}
+                            formatValue={formatSecondsDisplay}
                           />
                         </div>
                         <div className="control-row">
@@ -2124,6 +2168,7 @@ function SoundGroupPanel({
                             value={Math.round(mix.fadeOutMinutes * 60)}
                             onChange={e => updateSettings({ fadeOutMinutes: parseInt(e.target.value) / 60 })}
                             displayValue={formatSecondsDisplay(mix.fadeOutMinutes * 60)}
+                            formatValue={formatSecondsDisplay}
                           />
                         </div>
                         <div className="control-row">
@@ -2137,6 +2182,7 @@ function SoundGroupPanel({
                                 value={currentCrossFadeSec}
                                 onChange={e => updateSettings({ crossFadeMinutes: parseInt(e.target.value, 10) / 60 })}
                                 displayValue={formatSecondsDisplay(currentCrossFadeSec)}
+                                formatValue={formatSecondsDisplay}
                               />
                             );
                           })()}
@@ -2846,6 +2892,7 @@ const useAudioActions = () => {
                                   onChange={e => dispatch({ type: 'UPDATE_TRACK_META', payload: { gain: parseFloat(e.target.value) } })}
                                   aria-label="Track gain"
                                   displayValue={(currentTrack?.gain ?? 0) > 0 ? `+${currentTrack?.gain} dB` : `${currentTrack?.gain ?? 0} dB`}
+                                  formatValue={v => v > 0 ? `+${v} dB` : `${v} dB`}
                                 />
                               </div>
                               <div className="control-row">
@@ -2856,6 +2903,7 @@ const useAudioActions = () => {
                                   onChange={e => dispatch({ type: 'UPDATE_TRACK_META', payload: { transpose: parseInt(e.target.value, 10) } })}
                                   aria-label="Transpose"
                                   displayValue={(currentTrack?.transpose ?? 0) > 0 ? `+${currentTrack?.transpose} st` : `${currentTrack?.transpose ?? 0} st`}
+                                  formatValue={v => v > 0 ? `+${v} st` : `${v} st`}
                                 />
                               </div>
                               <div className="control-row">
@@ -2866,6 +2914,7 @@ const useAudioActions = () => {
                                   onChange={e => dispatch({ type: 'UPDATE_TRACK_META', payload: { spatialize: parseFloat(e.target.value) } })}
                                   aria-label="Spatialize"
                                   displayValue={(currentTrack?.spatialize ?? currentTrack?.stereoWidth ?? 1) === 0 ? '0% (Mono)' : `${Math.round((currentTrack?.spatialize ?? currentTrack?.stereoWidth ?? 1) * 100)}%`}
+                                  formatValue={v => v === 0 ? '0% (Mono)' : `${Math.round(v * 100)}%`}
                                 />
                               </div>
                               <div className="control-row">
@@ -2876,6 +2925,7 @@ const useAudioActions = () => {
                                   onChange={e => dispatch({ type: 'UPDATE_TRACK_META', payload: { glue: parseFloat(e.target.value) } })}
                                   aria-label="Glue compressor"
                                   displayValue={(currentTrack?.glue ?? 0) === 0 ? 'Off' : formatPercentDisplay(currentTrack?.glue ?? 0)}
+                                  formatValue={v => v === 0 ? 'Off' : formatPercentDisplay(v)}
                                 />
                               </div>
                               <div className="control-row">
@@ -2886,6 +2936,7 @@ const useAudioActions = () => {
                                   onChange={e => dispatch({ type: 'UPDATE_TRACK_META', payload: { fog: parseFloat(e.target.value) } })}
                                   aria-label="Fog filter"
                                   displayValue={(currentTrack?.fog ?? 0) === 0 ? 'Off' : formatPercentDisplay(currentTrack?.fog ?? 0)}
+                                  formatValue={v => v === 0 ? 'Off' : formatPercentDisplay(v)}
                                 />
                               </div>
                               <div className="control-row">
@@ -2896,6 +2947,7 @@ const useAudioActions = () => {
                                   onChange={e => dispatch({ type: 'UPDATE_TRACK_META', payload: { drift: parseFloat(e.target.value) } })}
                                   aria-label="Tape drift"
                                   displayValue={(currentTrack?.drift ?? 0) === 0 ? 'Off' : formatPercentDisplay(currentTrack?.drift ?? 0)}
+                                  formatValue={v => v === 0 ? 'Off' : formatPercentDisplay(v)}
                                 />
                               </div>
                               <div className="control-row">
@@ -2906,6 +2958,7 @@ const useAudioActions = () => {
                                   onChange={e => dispatch({ type: 'UPDATE_TRACK_META', payload: { fripp: parseFloat(e.target.value) } })}
                                   aria-label="Frippertronics tape loop"
                                   displayValue={(currentTrack?.fripp ?? 0) === 0 ? 'Off' : formatPercentDisplay(currentTrack?.fripp ?? 0)}
+                                  formatValue={v => v === 0 ? 'Off' : formatPercentDisplay(v)}
                                 />
                               </div>
                             </div>
@@ -2929,6 +2982,7 @@ const useAudioActions = () => {
                                   onChange={e => dispatch({ type: 'UPDATE_TRACK_META', payload: { reverbDecay: parseFloat(e.target.value) } })}
                                   aria-label="Reverb decay"
                                   displayValue={`${(currentTrack?.reverbDecay ?? 4).toFixed(1)}s`}
+                                  formatValue={v => `${v.toFixed(1)}s`}
                                 />
                               </div>
                               <div className="control-row">
@@ -2939,6 +2993,7 @@ const useAudioActions = () => {
                                   onChange={e => dispatch({ type: 'UPDATE_TRACK_META', payload: { reverbPreDelay: parseFloat(e.target.value) / 1000 } })}
                                   aria-label="Reverb pre-delay"
                                   displayValue={`${Math.round((currentTrack?.reverbPreDelay ?? 0.01) * 1000)}ms`}
+                                  formatValue={v => `${Math.round(v)}ms`}
                                 />
                               </div>
                               <div className="control-row">
@@ -2949,6 +3004,7 @@ const useAudioActions = () => {
                                   onChange={e => dispatch({ type: 'UPDATE_TRACK_META', payload: { reverbLowCut: parseFloat(e.target.value) } })}
                                   aria-label="Reverb low cut"
                                   displayValue={(currentTrack?.reverbLowCut ?? 20) <= 20 ? 'Off' : `${Math.round(currentTrack?.reverbLowCut ?? 20)} Hz`}
+                                  formatValue={v => v <= 20 ? 'Off' : `${Math.round(v)} Hz`}
                                 />
                               </div>
                               <div className="control-row">
@@ -2959,6 +3015,7 @@ const useAudioActions = () => {
                                   onChange={e => dispatch({ type: 'UPDATE_TRACK_META', payload: { reverbHighCut: parseFloat(e.target.value) } })}
                                   aria-label="Reverb high cut"
                                   displayValue={(currentTrack?.reverbHighCut ?? 20000) >= 20000 ? 'Off' : `${((currentTrack?.reverbHighCut ?? 20000) / 1000).toFixed(1)} kHz`}
+                                  formatValue={v => v >= 20000 ? 'Off' : `${(v / 1000).toFixed(1)} kHz`}
                                 />
                               </div>
                             </div>
@@ -2984,6 +3041,7 @@ const useAudioActions = () => {
                                     onChange={e => dispatch({ type: 'UPDATE_TRACK_META', payload: { granulatorGrainSize: parseFloat(e.target.value) } })}
                                     aria-label="Granulator grain size"
                                     displayValue={gran.grainSize < 1 ? `${Math.round(gran.grainSize * 1000)}ms` : `${gran.grainSize.toFixed(2)}s`}
+                                    formatValue={v => v < 1 ? `${Math.round(v * 1000)}ms` : `${v.toFixed(2)}s`}
                                   />
                                 </div>
                                 <div className="control-row">
@@ -2994,6 +3052,7 @@ const useAudioActions = () => {
                                     onChange={e => dispatch({ type: 'UPDATE_TRACK_META', payload: { granulatorDensity: parseFloat(e.target.value) } })}
                                     aria-label="Granulator density"
                                     displayValue={formatPercentDisplay(gran.density)}
+                                    formatValue={formatPercentDisplay}
                                   />
                                 </div>
                                 <div className="control-row">
@@ -3004,6 +3063,7 @@ const useAudioActions = () => {
                                     onChange={e => dispatch({ type: 'UPDATE_TRACK_META', payload: { granulatorSpray: parseFloat(e.target.value) } })}
                                     aria-label="Granulator spray"
                                     displayValue={formatPercentDisplay(gran.spray)}
+                                    formatValue={formatPercentDisplay}
                                   />
                                 </div>
                                 <div className="control-row">
@@ -3014,6 +3074,7 @@ const useAudioActions = () => {
                                     onChange={e => dispatch({ type: 'UPDATE_TRACK_META', payload: { granulatorPitch: parseInt(e.target.value, 10) } })}
                                     aria-label="Granulator pitch"
                                     displayValue={gran.pitch > 0 ? `+${gran.pitch} st` : `${gran.pitch} st`}
+                                    formatValue={v => v > 0 ? `+${v} st` : `${v} st`}
                                   />
                                 </div>
                                 <div className="control-row">
@@ -3024,6 +3085,7 @@ const useAudioActions = () => {
                                     onChange={e => dispatch({ type: 'UPDATE_TRACK_META', payload: { granulatorShimmer: parseFloat(e.target.value) } })}
                                     aria-label="Granulator shimmer"
                                     displayValue={gran.shimmer === 0 ? 'Off' : formatPercentDisplay(gran.shimmer)}
+                                    formatValue={v => v === 0 ? 'Off' : formatPercentDisplay(v)}
                                   />
                                 </div>
                                 <div className="control-row">
@@ -3034,6 +3096,7 @@ const useAudioActions = () => {
                                     onChange={e => dispatch({ type: 'UPDATE_TRACK_META', payload: { granulatorReverse: parseFloat(e.target.value) } })}
                                     aria-label="Granulator reverse"
                                     displayValue={gran.reverse === 0 ? 'Off' : formatPercentDisplay(gran.reverse)}
+                                    formatValue={v => v === 0 ? 'Off' : formatPercentDisplay(v)}
                                   />
                                 </div>
                                 <div className="control-row">
@@ -3044,6 +3107,7 @@ const useAudioActions = () => {
                                     onChange={e => dispatch({ type: 'UPDATE_TRACK_META', payload: { granulatorFeedback: parseFloat(e.target.value) } })}
                                     aria-label="Granulator feedback"
                                     displayValue={formatPercentDisplay(gran.feedback)}
+                                    formatValue={formatPercentDisplay}
                                   />
                                 </div>
                                 <div className="control-row">
@@ -3105,6 +3169,7 @@ const useAudioActions = () => {
                                     onChange={e => dispatch({ type: 'UPDATE_TRACK_META', payload: { groupSwitchProbability: parseFloat(e.target.value) } })}
                                     aria-label="Track Group Switch"
                                     displayValue={formatPercentDisplay(currentTrack?.groupSwitchProbability ?? 0)}
+                                    formatValue={formatPercentDisplay}
                                   />
                                 </div>
                               )}

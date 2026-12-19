@@ -46,6 +46,7 @@ export const RateSlider: React.FC<RateSliderProps> = ({ value, onChange, ...rest
     onChange={e => onChange(positionToRate(parseInt(e.target.value, 10)))}
     aria-label={rest['aria-label']}
     displayValue={formatDuration(value || RATE_MIN)}
+    formatValue={pos => formatDuration(positionToRate(pos))}
   />
 );
 
