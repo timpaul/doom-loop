@@ -877,6 +877,33 @@ export class AudioEngine {
         this.currentPlayingNotes = [];
     }
 
+    public triggerPreviewNote(note: string) {
+        if (this.isDisposed) return;
+        if (!this.isInitialized) {
+            this.initialize();
+        }
+        const now = Tone.now();
+        if (this.currentSynthVoice === 'metal') {
+            if (this.metalVoices.length > 0) {
+                this.metalVoices[0].triggerAttack(note, now);
+            }
+        } else if (this.polySynth) {
+            this.polySynth.triggerAttack([note], now);
+        }
+    }
+
+    public releasePreviewNote(note: string) {
+        if (this.isDisposed) return;
+        const now = Tone.now();
+        if (this.currentSynthVoice === 'metal') {
+            if (this.metalVoices.length > 0) {
+                this.metalVoices[0].triggerRelease(now);
+            }
+        } else if (this.polySynth) {
+            this.polySynth.triggerRelease([note], now);
+        }
+    }
+
     public stopSequence() {
         this.playToken++;
         if (this.sequencePart) {
@@ -1373,7 +1400,7 @@ export class AudioEngine {
             // For MetalSynth, keep sustain at 0 so it behaves as a crisp percussive strike that decays to silence
             const metalEnv = { ...envelope, sustain: 0 };
             this.metalVoices.forEach(voice => voice.set({ envelope: metalEnv }));
-        } else if ((this.currentSynthVoice === 'tone' || this.currentSynthVoice === 'fm') && this.polySynth) {
+        } else if ((this.currentSynthVoice === 'tone' || this.currentSynthVoice === 'fm' || this.currentSynthVoice === 'kick') && this.polySynth) {
             this.polySynth.set({ envelope });
         }
         this.noiseEnv?.set(envelope);

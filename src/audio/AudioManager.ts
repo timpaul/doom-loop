@@ -4,7 +4,7 @@ import { GranulatorEffect, type GranulateParams } from './GranulatorEffect';
 
 /** Length of the live capture buffer used by the track-level granulator. */
 export const TRACK_GRANULATOR_BUFFER_SECONDS = 16;
-import type { SoundState } from '../types';
+import { getTrackGranulatorParams, type SoundState, type TrackState } from '../types';
 
 export class TrackBus {
     public dryGain: Tone.Gain;
@@ -552,6 +552,7 @@ class AudioManager {
     private groupGainRamps: Map<string, { startGain: number; targetGain: number; startTime: number; endTime: number; version: number }> = new Map();
     private engineGroupRampVersions: Map<string, number> = new Map();
     private groupRampCounter = 0;
+    private activePreviewNotes: Map<string, Set<string>> = new Map();
 
     private isInitialized = false;
     private isPlaybackActive = false;
@@ -1089,6 +1090,97 @@ class AudioManager {
         }
     }
 
+    private applySoundParams(engine: AudioEngine, sound: SoundState, bus: TrackBus, mixItemId?: string, unmuteForPreview = false): boolean {
+        engine.setVolume(!unmuteForPreview && sound.isMuted ? 0 : sound.volume);
+        engine.setPan(sound.pan);
+        engine.setFilter(sound.filterFreq, sound.filterQ);
+        engine.setLowCut(sound.lowCutFreq ?? 20);
+        // Updated calls to use new LFO properties
+        engine.setVolLFO(sound.volLfoRate, sound.volLfoDepth, sound.volLfoType || 'sine', sound.volLfoPhaseOffset ?? 0);
+        engine.setPanLFO(sound.panLfoRate, sound.panLfoDepth, sound.panLfoType || 'sine', sound.panLfoPhaseOffset ?? 0);
+        engine.setAutoFilter(sound.autoFilterRate || 30, sound.autoFilterBaseFreq, sound.autoFilterOctaves, sound.autoFilterType || 'sine', sound.autoFilterPhaseOffset ?? 0);
+        engine.setDetuneLFO(sound.detuneLfoRate ?? 30, sound.detuneLfoDepth ?? 0, sound.detuneLfoType || 'sine', sound.detuneLfoPhaseOffset ?? 0);
+
+        engine.setReverb(sound.reverbAmount);
+        engine.setGranulatorSend(sound.granulatorAmount ?? 0);
+        this.updateBusGranulatorRouting(bus, mixItemId);
+        if (unmuteForPreview && (sound.granulatorAmount ?? 0) > 0.001) {
+            bus.activateGranulator();
+            if (sound.isMuted) {
+                bus.setGranulatorReverbBalance(Math.max(0, Math.min(1, sound.reverbAmount ?? 0)));
+            }
+        }
+        engine.setDelay(sound.delayAmount, sound.delayTime ?? 0.25, sound.delayFeedback ?? 0.5);
+        engine.setChorus(sound.chorusAmount);
+        engine.setDistortion(sound.distortionAmount ?? 0);
+        engine.setChebyshev(sound.chebyshevAmount ?? 0);
+        const synthRecreated = engine.setSynthConfig(sound);
+        const totalDetune = (sound.detune ?? 0) + (bus.transpose * 100);
+        engine.setDetune(totalDetune);
+        engine.setEnvelope({
+            attack: sound.envAttack,
+            decay: sound.envDecay,
+            sustain: sound.envSustain,
+            release: sound.envRelease
+        });
+        return Boolean(synthRecreated);
+    }
+
+    public async previewNoteStart(sound: SoundState, note: string, track?: Partial<TrackState>) {
+        if (sound.sourceType === 'noise') return;
+
+        let activeNotes = this.activePreviewNotes.get(sound.id);
+        if (!activeNotes) {
+            activeNotes = new Set();
+            this.activePreviewNotes.set(sound.id, activeNotes);
+        }
+        activeNotes.add(note);
+
+        if (!this.isInitialized || (Tone.getContext().state as string) !== 'running') {
+            await this.initialize();
+        }
+
+        // Bail if the key was released while AudioContext was initializing
+        if (!this.activePreviewNotes.get(sound.id)?.has(note)) {
+            return;
+        }
+
+        if (track) {
+            this.setTrackGain(track.gain ?? 0);
+            this.setTrackTranspose(track.transpose ?? 0);
+            this.setTrackSpatialize(track.spatialize ?? track.stereoWidth ?? 1);
+            this.setTrackGlue(track.glue ?? 0);
+            this.setTrackDrift(track.drift ?? 0);
+            this.setTrackFog(track.fog ?? 0);
+            this.setTrackFripp(track.fripp ?? 0);
+            this.setTrackGranulator(getTrackGranulatorParams(track));
+            this.setTrackReverb({
+                decay: track.reverbDecay ?? 4,
+                preDelay: track.reverbPreDelay ?? 0.01,
+                lowCut: track.reverbLowCut ?? 20,
+                highCut: track.reverbHighCut ?? 20000
+            });
+        }
+
+        const engine = this.getEngine(sound.id);
+        this.soundStates.set(sound.id, sound);
+        const bus = this.getTrackBus();
+        this.applySoundParams(engine, sound, bus, undefined, true);
+        engine.triggerPreviewNote(note);
+    }
+
+    public previewNoteStop(soundId: string, note: string) {
+        const activeNotes = this.activePreviewNotes.get(soundId);
+        if (activeNotes) {
+            activeNotes.delete(note);
+            if (activeNotes.size === 0) {
+                this.activePreviewNotes.delete(soundId);
+            }
+        }
+        const engine = this.engines.get(soundId);
+        engine?.releasePreviewNote(note);
+    }
+
     public syncSoundState(sound: SoundState, isPlaying: boolean, mixItemId?: string, isGroupStandby?: boolean) {
         const engineId = mixItemId ? `${mixItemId}-${sound.id}` : sound.id;
         // Skip instantiating an AudioEngine for a sound that is currently in group standby;
@@ -1108,32 +1200,7 @@ class AudioManager {
             }
         }
 
-        engine.setVolume(sound.isMuted ? 0 : sound.volume);
-        engine.setPan(sound.pan);
-        engine.setFilter(sound.filterFreq, sound.filterQ);
-        engine.setLowCut(sound.lowCutFreq ?? 20);
-        // Updated calls to use new LFO properties
-        engine.setVolLFO(sound.volLfoRate, sound.volLfoDepth, sound.volLfoType || 'sine', sound.volLfoPhaseOffset ?? 0);
-        engine.setPanLFO(sound.panLfoRate, sound.panLfoDepth, sound.panLfoType || 'sine', sound.panLfoPhaseOffset ?? 0);
-        engine.setAutoFilter(sound.autoFilterRate || 30, sound.autoFilterBaseFreq, sound.autoFilterOctaves, sound.autoFilterType || 'sine', sound.autoFilterPhaseOffset ?? 0);
-        engine.setDetuneLFO(sound.detuneLfoRate ?? 30, sound.detuneLfoDepth ?? 0, sound.detuneLfoType || 'sine', sound.detuneLfoPhaseOffset ?? 0);
-
-        engine.setReverb(sound.reverbAmount);
-        engine.setGranulatorSend(sound.granulatorAmount ?? 0);
-        this.updateBusGranulatorRouting(bus, mixItemId);
-        engine.setDelay(sound.delayAmount, sound.delayTime ?? 0.25, sound.delayFeedback ?? 0.5);
-        engine.setChorus(sound.chorusAmount);
-        engine.setDistortion(sound.distortionAmount ?? 0);
-        engine.setChebyshev(sound.chebyshevAmount ?? 0);
-        const synthRecreated = engine.setSynthConfig(sound);
-        const totalDetune = (sound.detune ?? 0) + (bus.transpose * 100);
-        engine.setDetune(totalDetune);
-        engine.setEnvelope({
-            attack: sound.envAttack,
-            decay: sound.envDecay,
-            sustain: sound.envSustain,
-            release: sound.envRelease
-        });
+        const synthRecreated = this.applySoundParams(engine, sound, bus, mixItemId, false);
 
         if (!isPlaying || sound.isMuted) {
             engine.stop();
@@ -1335,6 +1402,7 @@ class AudioManager {
     }
 
     public stopAll() {
+        this.activePreviewNotes.clear();
         for (const [, pending] of this.pendingDisposalEngines.entries()) {
             pending.engine.stop();
         }
@@ -1355,6 +1423,7 @@ class AudioManager {
     }
 
     public clearAll() {
+        this.activePreviewNotes.clear();
         for (const [, pending] of this.pendingDisposalEngines.entries()) {
             clearTimeout(pending.timer);
             pending.engine.dispose();

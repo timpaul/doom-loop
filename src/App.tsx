@@ -398,6 +398,123 @@ const UngroupIcon = () => (
             const activePlayingStep = isSoundAudible ? playingState.step : null;
             const activePlayingNotes = isSoundAudible ? playingState.notes : [];
 
+            const [previewingNotes, setPreviewingNotes] = useState<string[]>([]);
+            const keyHoldRef = useRef<Map<number, {
+              note: string;
+              noteWithOctave: string;
+              timer: ReturnType<typeof setTimeout> | null;
+              isHolding: boolean;
+              startX: number;
+              startY: number;
+            }>>(new Map());
+            const suppressClickNoteRef = useRef<{ note: string; timer: ReturnType<typeof setTimeout> } | null>(null);
+
+            const endKeyHold = (pointerId: number) => {
+              const entry = keyHoldRef.current.get(pointerId);
+              if (!entry) return;
+              keyHoldRef.current.delete(pointerId);
+              if (entry.timer !== null) {
+                clearTimeout(entry.timer);
+              }
+              if (entry.isHolding) {
+                audioManager.previewNoteStop(sound.id, entry.noteWithOctave);
+                const stillHoldingSameNote = Array.from(keyHoldRef.current.values()).some(
+                  other => other.isHolding && other.note === entry.note
+                );
+                if (!stillHoldingSameNote) {
+                  setPreviewingNotes(prev => prev.filter(n => n !== entry.note));
+                }
+                if (suppressClickNoteRef.current) {
+                  clearTimeout(suppressClickNoteRef.current.timer);
+                }
+                const timer = setTimeout(() => {
+                  if (suppressClickNoteRef.current?.timer === timer) {
+                    suppressClickNoteRef.current = null;
+                  }
+                }, 150);
+                suppressClickNoteRef.current = { note: entry.note, timer };
+              }
+            };
+
+            useEffect(() => {
+              const handleWindowPointerEnd = (e: PointerEvent) => {
+                if (keyHoldRef.current.has(e.pointerId)) {
+                  endKeyHold(e.pointerId);
+                }
+              };
+              window.addEventListener('pointerup', handleWindowPointerEnd);
+              window.addEventListener('pointercancel', handleWindowPointerEnd);
+              return () => {
+                window.removeEventListener('pointerup', handleWindowPointerEnd);
+                window.removeEventListener('pointercancel', handleWindowPointerEnd);
+                for (const entry of keyHoldRef.current.values()) {
+                  if (entry.timer !== null) clearTimeout(entry.timer);
+                  if (entry.isHolding) {
+                    audioManager.previewNoteStop(sound.id, entry.noteWithOctave);
+                  }
+                }
+                keyHoldRef.current.clear();
+                if (suppressClickNoteRef.current) {
+                  clearTimeout(suppressClickNoteRef.current.timer);
+                  suppressClickNoteRef.current = null;
+                }
+                setPreviewingNotes([]);
+              };
+            }, [sound.id]);
+
+            const handleKeyPointerDown = (e: React.PointerEvent<HTMLButtonElement>, note: string) => {
+              if (e.pointerType === 'mouse' && e.button !== 0) return;
+              // Unlock AudioContext synchronously inside the user gesture (important for iOS Safari)
+              void audioManager.initialize();
+
+              // Clean up any stale hold for this pointerId
+              if (keyHoldRef.current.has(e.pointerId)) {
+                endKeyHold(e.pointerId);
+              }
+
+              const octave = sound.stepConfigs?.[selectedStep]?.octave ?? 3;
+              const noteWithOctave = `${note}${octave}`;
+              const entry = {
+                note,
+                noteWithOctave,
+                timer: null as ReturnType<typeof setTimeout> | null,
+                isHolding: false,
+                startX: e.clientX,
+                startY: e.clientY
+              };
+              entry.timer = setTimeout(() => {
+                entry.timer = null;
+                entry.isHolding = true;
+                setPreviewingNotes(prev => (prev.includes(note) ? prev : [...prev, note]));
+                void audioManager.previewNoteStart(sound, noteWithOctave, currentTrack);
+              }, 180);
+              keyHoldRef.current.set(e.pointerId, entry);
+            };
+
+            const handleKeyPointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+              const entry = keyHoldRef.current.get(e.pointerId);
+              if (entry && !entry.isHolding && entry.timer !== null) {
+                if (Math.hypot(e.clientX - entry.startX, e.clientY - entry.startY) > 10) {
+                  clearTimeout(entry.timer);
+                  keyHoldRef.current.delete(e.pointerId);
+                }
+              }
+            };
+
+            const handleKeyClick = (note: string) => {
+              if (suppressClickNoteRef.current?.note === note) {
+                clearTimeout(suppressClickNoteRef.current.timer);
+                suppressClickNoteRef.current = null;
+                return;
+              }
+              if (!sound.stepConfigs) return;
+              const notes = sound.stepConfigs[selectedStep].activeNotes || [];
+              const newNotes = notes.includes(note) ? notes.filter(n => n !== note) : [...notes, note];
+              const newConfigs = [...sound.stepConfigs];
+              newConfigs[selectedStep] = { ...newConfigs[selectedStep], activeNotes: newNotes };
+              update({ stepConfigs: newConfigs });
+            };
+
             const [canDrag, setCanDrag] = useState(false);
 
             return (
@@ -821,19 +938,18 @@ const UngroupIcon = () => (
                               {['C#', 'Eb', 'F#', 'G#', 'Bb'].map(note => {
                                 const isNoteActive = Boolean(sound.stepConfigs?.[selectedStep]?.activeNotes?.includes(note));
                                 const isNotePlaying = activePlayingStep === selectedStep && activePlayingNotes.includes(note);
+                                const isNotePreviewing = previewingNotes.includes(note);
                                 const isDormant = isSoundAudible && !isNotePlaying;
                                 return (
                                   <button
                                     key={note}
-                                    className={`key-btn black-key ${isNoteActive ? 'active' : ''} ${isNoteActive && isDormant ? 'dormant' : ''}`}
-                                    onClick={() => {
-                                      if (!sound.stepConfigs) return;
-                                      const notes = sound.stepConfigs[selectedStep].activeNotes || [];
-                                      const newNotes = notes.includes(note) ? notes.filter(n => n !== note) : [...notes, note];
-                                      const newConfigs = [...sound.stepConfigs];
-                                      newConfigs[selectedStep] = { ...newConfigs[selectedStep], activeNotes: newNotes };
-                                      update({ stepConfigs: newConfigs });
-                                    }}
+                                    className={`key-btn black-key ${isNoteActive ? 'active' : ''} ${isNoteActive && isDormant ? 'dormant' : ''} ${isNotePreviewing ? 'previewing' : ''}`}
+                                    onPointerDown={(e) => handleKeyPointerDown(e, note)}
+                                    onPointerMove={handleKeyPointerMove}
+                                    onPointerUp={(e) => endKeyHold(e.pointerId)}
+                                    onPointerCancel={(e) => endKeyHold(e.pointerId)}
+                                    onContextMenu={(e) => e.preventDefault()}
+                                    onClick={() => handleKeyClick(note)}
                                     aria-pressed={isNoteActive}
                                     aria-label={note}
                                   />
@@ -844,19 +960,18 @@ const UngroupIcon = () => (
                               {['C', 'D', 'E', 'F', 'G', 'A', 'B'].map(note => {
                                 const isNoteActive = Boolean(sound.stepConfigs?.[selectedStep]?.activeNotes?.includes(note));
                                 const isNotePlaying = activePlayingStep === selectedStep && activePlayingNotes.includes(note);
+                                const isNotePreviewing = previewingNotes.includes(note);
                                 const isDormant = isSoundAudible && !isNotePlaying;
                                 return (
                                   <button
                                     key={note}
-                                    className={`key-btn white-key ${isNoteActive ? 'active' : ''} ${isNoteActive && isDormant ? 'dormant' : ''}`}
-                                    onClick={() => {
-                                      if (!sound.stepConfigs) return;
-                                      const notes = sound.stepConfigs[selectedStep].activeNotes || [];
-                                      const newNotes = notes.includes(note) ? notes.filter(n => n !== note) : [...notes, note];
-                                      const newConfigs = [...sound.stepConfigs];
-                                      newConfigs[selectedStep] = { ...newConfigs[selectedStep], activeNotes: newNotes };
-                                      update({ stepConfigs: newConfigs });
-                                    }}
+                                    className={`key-btn white-key ${isNoteActive ? 'active' : ''} ${isNoteActive && isDormant ? 'dormant' : ''} ${isNotePreviewing ? 'previewing' : ''}`}
+                                    onPointerDown={(e) => handleKeyPointerDown(e, note)}
+                                    onPointerMove={handleKeyPointerMove}
+                                    onPointerUp={(e) => endKeyHold(e.pointerId)}
+                                    onPointerCancel={(e) => endKeyHold(e.pointerId)}
+                                    onContextMenu={(e) => e.preventDefault()}
+                                    onClick={() => handleKeyClick(note)}
                                     aria-pressed={isNoteActive}
                                     aria-label={note}
                                   />
