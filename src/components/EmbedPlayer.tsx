@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import { audioManager } from '../audio/AudioManager';
 import { mixPlayer } from '../audio/MixPlayer';
 import { COMMUNITY_MIXES, COMMUNITY_TRACKS } from '../state/AppContext';
-import { migrateSound, type MixState, type TrackState } from '../types';
+import { getMaxCrossFadeMinutes, migrateSound, type MixState, type TrackState } from '../types';
 import { decodeEmbedPayload, type EmbeddedMixPayload } from '../utils/embed';
 
 const PlayIcon = () => (
@@ -38,12 +38,31 @@ function formatTrackByline(track: Pick<TrackState, 'author' | 'ai'>): string | n
   return null;
 }
 
-function formatLengthShort(minutes: number): string {
-  const rounded = Math.round(minutes);
-  if (rounded < 60) return `${rounded} min`;
-  const hrs = Math.floor(rounded / 60);
-  const mins = rounded % 60;
-  return mins > 0 ? `${hrs}h ${mins}m` : `${hrs}h`;
+function formatDurationColon(totalSec: number): string {
+  const s = Math.max(0, Math.round(totalSec));
+  const hrs = Math.floor(s / 3600);
+  const mins = Math.floor((s % 3600) / 60);
+  const secs = s % 60;
+  if (hrs > 0) {
+    return `${hrs}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  }
+  return `${mins}:${String(secs).padStart(2, '0')}`;
+}
+
+function getMixDurationSeconds(mix: MixState): number {
+  if (mixPlayer.currentMixId === mix.id && mixPlayer.mixDurationSec > 0) {
+    return mixPlayer.mixDurationSec;
+  }
+  const N = mix.items.length;
+  const crossfadeSec = Math.min(mix.crossFadeMinutes, getMaxCrossFadeMinutes(mix)) * 60;
+  const fullTargetSec = mix.lengthMinutes * 60 + (N > 1 ? (N - 1) * crossfadeSec : 0);
+  const isStopAfterActive = mix.shuffle && !mix.repeat && mix.stopAfter !== undefined && mix.stopAfter < N;
+  if (isStopAfterActive && N > 0) {
+    const effectiveStopAfter = Math.max(1, Math.min(mix.stopAfter!, N));
+    const avgItemSec = fullTargetSec / N;
+    return effectiveStopAfter * avgItemSec - (effectiveStopAfter > 1 ? (effectiveStopAfter - 1) * crossfadeSec : 0);
+  }
+  return fullTargetSec;
 }
 
 type LoadedEmbed =
@@ -294,7 +313,8 @@ export function EmbedPlayer() {
 
   if (embed.kind === 'track') {
     title = embed.track.name;
-    subtitle = formatTrackByline(embed.track) || 'Doom Loop';
+    const byline = formatTrackByline(embed.track);
+    subtitle = byline ? `∞ · ${byline}` : '∞ · Doom Loop';
     if (embed.communityId) {
       openHref = `${window.location.origin}/#/community/tracks`;
     } else if (embed.encodedData) {
@@ -308,16 +328,16 @@ export function EmbedPlayer() {
     const activeTrack = activeItem
       ? embed.tracks.find(t => t.id === activeItem.trackId)
       : undefined;
+    const durationStr = formatDurationColon(getMixDurationSeconds(embed.mix));
 
     if (hasStarted && activeTrack) {
       subtitle = items.length > 1
-        ? `${currentItemIndex + 1}/${items.length} · ${activeTrack.name}`
-        : activeTrack.name;
+        ? `${durationStr} · ${currentItemIndex + 1}/${items.length} · ${activeTrack.name}`
+        : `${durationStr} · ${activeTrack.name}`;
     } else {
-      const totalMin = embed.mix.lengthMinutes + (embed.mix.items.length > 1 ? (embed.mix.items.length - 1) * embed.mix.crossFadeMinutes : 0);
       subtitle = embed.mix.items.length > 0
-        ? `${embed.mix.items.length} track${embed.mix.items.length !== 1 ? 's' : ''} · ${formatLengthShort(totalMin)}`
-        : 'Doom Loop';
+        ? `${durationStr} · ${embed.mix.items.length} track${embed.mix.items.length !== 1 ? 's' : ''}`
+        : `${durationStr} · Doom Loop`;
     }
 
     if (embed.communityId) {
