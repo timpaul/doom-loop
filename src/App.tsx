@@ -14,6 +14,7 @@ import { aboutMarkdown } from './AboutContent'
 import { Slider } from './components/Slider'
 import { ControlLabel } from './components/ControlLabel'
 import { RateSlider } from './components/RateSlider'
+import { MobileActionMenu } from './components/MobileActionMenu'
 
 function formatPercentDisplay(val: number): string {
   const p = Math.round((val || 0) * 100);
@@ -403,8 +404,8 @@ const UngroupIcon = () => (
                   onChange={(e) => update({ name: e.target.value })}
                   aria-label="Sound Name"
                 />
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <div className="noise-header-actions">
+                <div className="noise-header-right">
+                  <div className="noise-header-actions desktop-actions">
                     <button className="icon-btn" data-tooltip="Duplicate" onClick={() => dispatch({ type: 'DUPLICATE_SOUND', payload: sound.id })} aria-label="Duplicate Sound">
                       <DuplicateIcon />
                     </button>
@@ -412,6 +413,23 @@ const UngroupIcon = () => (
                       <TrashIcon />
                     </button>
                   </div>
+                  <MobileActionMenu
+                    title={sound.name || 'Sound'}
+                    ariaLabel="Sound actions"
+                    items={[
+                      {
+                        label: 'Duplicate sound',
+                        icon: <DuplicateIcon />,
+                        onClick: () => dispatch({ type: 'DUPLICATE_SOUND', payload: sound.id }),
+                      },
+                      {
+                        label: 'Remove sound',
+                        icon: <TrashIcon />,
+                        onClick: onDelete,
+                        destructive: true,
+                      },
+                    ]}
+                  />
                   <button
                     className={`mute-toggle-btn ${sound.isMuted ? '' : (isStandby ? 'standby' : 'active')}`}
                     onClick={() => update({ isMuted: !sound.isMuted })}
@@ -443,7 +461,7 @@ const UngroupIcon = () => (
                           className={`color-btn ${sound.sourceType === 'fm' ? 'active' : ''}`}
                           onClick={() => update({ sourceType: 'fm' })}
                         >
-                          FM Synth
+                          FM<span className="hide-on-mobile"> Synth</span>
                         </button>
                         <button
                           className={`color-btn ${sound.sourceType === 'metal' ? 'active' : ''}`}
@@ -492,16 +510,15 @@ const UngroupIcon = () => (
                     <section className={`panel-group ${collapsedPanels['SYNTH'] ? 'collapsed' : ''}`}>
                       <h2 className="panel-title" onClick={() => togglePanel('SYNTH')}>SYNTH</h2>
                       {!collapsedPanels['SYNTH'] && (
-                        <div className="colour-picker-grid" role="group" aria-label="Select oscillator type" style={{ gap: '8px' }}>
+                        <div className="colour-picker-grid synth-picker-grid" role="group" aria-label="Select oscillator type">
                           {['sine', 'square', 'sawtooth', 'triangle', 'pulse', 'fatsine', 'fatsquare', 'fatsawtooth', 'fattriangle'].map(osc => (
                             <button
                               key={osc}
                               className={`color-btn ${sound.oscillatorType === osc ? 'active' : ''}`}
                               onClick={() => update({ oscillatorType: osc as OscillatorType })}
                               aria-pressed={sound.oscillatorType === osc}
-                              style={{ padding: '6px 8px', fontSize: '0.8rem', flexBasis: 'calc(33.333% - 8px)' }}
                             >
-                              {osc === 'fatsine' ? 'Fat Sine' : osc === 'fatsquare' ? 'Fat Square' : osc === 'fatsawtooth' ? 'Fat Saw' : osc === 'fattriangle' ? 'Fat Tri' : osc.charAt(0).toUpperCase() + osc.slice(1)}
+                              {osc === 'fatsine' ? 'Fat Sine' : osc === 'fatsquare' ? <>Fat Sq<span className="hide-on-mobile">uare</span></> : osc === 'fatsawtooth' ? 'Fat Saw' : osc === 'fattriangle' ? 'Fat Tri' : osc.charAt(0).toUpperCase() + osc.slice(1)}
                             </button>
                           ))}
                         </div>
@@ -515,7 +532,7 @@ const UngroupIcon = () => (
                       {!collapsedPanels['FM_SYNTH'] && (
                         <>
                           <div className="control-row">
-                            <ControlLabel help="FM_SYNTH.Ratio / Harm">Ratio / Harm</ControlLabel>
+                            <ControlLabel help="FM_SYNTH.Ratio / Harm">Ratio<span className="hide-on-mobile"> / Harm</span></ControlLabel>
                             <Slider
                               min="0.1" max="10" step="0.1"
                               value={sound.fmHarmonicity ?? 1}
@@ -1343,13 +1360,24 @@ function SoundGroupPanel({
         />
         <div className="sound-group-header-actions">
           <button
-            className="icon-btn ungroup-btn"
+            className="icon-btn ungroup-btn desktop-actions"
             data-tooltip="Ungroup"
             onClick={onUngroup}
             aria-label="Ungroup sounds"
           >
             <UngroupIcon />
           </button>
+          <MobileActionMenu
+            title={group.name || 'Group'}
+            ariaLabel="Group actions"
+            items={[
+              {
+                label: 'Ungroup sounds',
+                icon: <UngroupIcon />,
+                onClick: onUngroup,
+              },
+            ]}
+          />
           <button
             className={`mute-toggle-btn ${group.isMuted ? '' : (isStandby ? 'standby' : 'active')}`}
             onClick={onToggleMute}
@@ -1397,7 +1425,7 @@ function SoundGroupPanel({
                       className={`segment-btn ${playMode === 'sequence' ? 'active' : ''}`}
                       onClick={() => onUpdateGroup({ playMode: 'sequence' })}
                     >
-                      Sequence
+                      Seq<span className="hide-on-mobile">uence</span>
                     </button>
                   </div>
                 </div>
@@ -1889,7 +1917,7 @@ function SoundGroupPanel({
                           onDragEnd={handleMixDragEnd}
                           style={{ opacity: draggedIdx === index ? 0.5 : 1 }}
                         >
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flex: 1, minWidth: 0 }}>
+                          <div className="track-list-item-main">
                             <button
                               className={`track-play-btn ${isTrackPlaying ? 'active' : ''}`}
                               onClick={async (e) => {
@@ -1925,7 +1953,7 @@ function SoundGroupPanel({
                               </span>
                             </div>
                           </div>
-                          <div className="track-list-item-actions">
+                          <div className="track-list-item-actions desktop-actions">
                             <button
                               className="icon-btn"
                               data-tooltip="Edit"
@@ -1944,6 +1972,28 @@ function SoundGroupPanel({
                               <TrashIcon />
                             </button>
                           </div>
+                          <MobileActionMenu
+                            title={track.name}
+                            ariaLabel="Track actions"
+                            items={[
+                              {
+                                label: 'Edit track',
+                                icon: <EditIcon />,
+                                onClick: () => navigate(`/tracks/${track.id}`),
+                              },
+                              {
+                                label: 'Duplicate in mix',
+                                icon: <DuplicateIcon />,
+                                onClick: () => dispatch({ type: 'ADD_TRACK_TO_MIX', payload: item.trackId }),
+                              },
+                              {
+                                label: 'Remove from mix',
+                                icon: <TrashIcon />,
+                                onClick: () => dispatch({ type: 'REMOVE_MIX_ITEM', payload: item.id }),
+                                destructive: true,
+                              },
+                            ]}
+                          />
                           <PlaybackProgressBar visible={isTrackPlaying} mixItemId={item.id} />
                         </div>
                       )
@@ -2713,7 +2763,7 @@ const useAudioActions = () => {
                                     className={`segment-btn ${(currentTrack?.groupPlayMode ?? 'all') === 'sequence' ? 'active' : ''}`}
                                     onClick={() => dispatch({ type: 'UPDATE_TRACK_META', payload: { groupPlayMode: 'sequence' } })}
                                   >
-                                    Sequence
+                                    Seq<span className="hide-on-mobile">uence</span>
                                   </button>
                                 </div>
                               </div>
@@ -3015,8 +3065,8 @@ function SectionTabs({ activeTab }: { activeTab: 'library' | 'community' }) {
                   e.target.value = '';
   };
 
-  const handleExportTrack = (e: React.MouseEvent, track: TrackState) => {
-                    e.stopPropagation();
+  const handleExportTrack = (e: React.MouseEvent | undefined, track: TrackState) => {
+                    e?.stopPropagation();
                   const {id, name, author, notes, ...rest } = track;
                   const ordered = {id, name, author: author || '', notes: notes || '', ...rest };
                   const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(ordered, null, 2));
@@ -3028,8 +3078,8 @@ function SectionTabs({ activeTab }: { activeTab: 'library' | 'community' }) {
                   downloadAnchorNode.remove();
   };
 
-  const handleExportMix = (e: React.MouseEvent, mix: MixState) => {
-                    e.stopPropagation();
+  const handleExportMix = (e: React.MouseEvent | undefined, mix: MixState) => {
+                    e?.stopPropagation();
     const trackIdsInMix = new Set(mix.items.map(item => item.trackId));
     const bundledTracks = state.savedTracks.filter(track => trackIdsInMix.has(track.id));
                   const exportPayload = {type: 'doom-loop-mix', mix: mix, tracks: bundledTracks };
@@ -3126,7 +3176,7 @@ function SectionTabs({ activeTab }: { activeTab: 'library' | 'community' }) {
                                 const byline = formatTrackByline(track);
                                 return (
                                   <div key={track.id} className="track-list-item" onClick={() => navigate(`/tracks/${track.id}`)}>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flex: 1, minWidth: 0 }}>
+                                    <div className="track-list-item-main">
                                       <button
                                         className={`track-play-btn ${isTrackPlaying ? 'active' : ''}`}
                                         onClick={(e) => handleListTogglePlay(e, track)}
@@ -3145,7 +3195,7 @@ function SectionTabs({ activeTab }: { activeTab: 'library' | 'community' }) {
                                         )}
                                       </div>
                                     </div>
-                                    <div className="track-list-item-actions">
+                                    <div className="track-list-item-actions desktop-actions">
                                       <button className="icon-btn" data-tooltip="Export" onClick={(e) => handleExportTrack(e, track)} aria-label="Export Track">
                                         <ExportIcon />
                                       </button>
@@ -3156,6 +3206,28 @@ function SectionTabs({ activeTab }: { activeTab: 'library' | 'community' }) {
                                         <TrashIcon />
                                       </button>
                                     </div>
+                                    <MobileActionMenu
+                                      title={track.name}
+                                      ariaLabel="Track actions"
+                                      items={[
+                                        {
+                                          label: 'Export track',
+                                          icon: <ExportIcon />,
+                                          onClick: () => handleExportTrack(undefined, track),
+                                        },
+                                        {
+                                          label: 'Duplicate track',
+                                          icon: <DuplicateIcon />,
+                                          onClick: () => dispatch({ type: 'DUPLICATE_TRACK', payload: track.id }),
+                                        },
+                                        {
+                                          label: 'Delete track',
+                                          icon: <TrashIcon />,
+                                          onClick: () => dispatch({ type: 'DELETE_TRACK', payload: track.id }),
+                                          destructive: true,
+                                        },
+                                      ]}
+                                    />
                                   </div>
                                 );
                               })
@@ -3206,7 +3278,7 @@ function SectionTabs({ activeTab }: { activeTab: 'library' | 'community' }) {
 
                                 return (
                                   <div key={mix.id} className="track-list-item" onClick={() => navigate(`/mixes/${mix.id}`)}>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flex: 1, minWidth: 0 }}>
+                                    <div className="track-list-item-main">
                                       <button
                                         className={`track-play-btn ${isMixPlaying ? 'active' : ''}`}
                                         onClick={(e) => handleMixListTogglePlay(e, mix)}
@@ -3219,7 +3291,7 @@ function SectionTabs({ activeTab }: { activeTab: 'library' | 'community' }) {
                                       <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
                                         <span className="track-item-name" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{mix.name}</span>
                                         {mix.items.length > 0 && (
-                                          <span style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', opacity: 0.8, fontVariantNumeric: 'tabular-nums' }}>
+                                          <span style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', opacity: 0.8, fontVariantNumeric: 'tabular-nums', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                                             {isStopAfterActive && effectiveStopAfter < mix.items.length
                                               ? `${effectiveStopAfter} of ${mix.items.length} tracks`
                                               : `${mix.items.length} track${mix.items.length !== 1 ? 's' : ''}`} &middot; {formatLengthFullWords(totalLengthMin)}
@@ -3227,7 +3299,7 @@ function SectionTabs({ activeTab }: { activeTab: 'library' | 'community' }) {
                                         )}
                                       </div>
                                     </div>
-                                    <div className="track-list-item-actions">
+                                    <div className="track-list-item-actions desktop-actions">
                                       <button className="icon-btn" data-tooltip="Export" onClick={(e) => handleExportMix(e, mix)} aria-label="Export Mix">
                                         <ExportIcon />
                                       </button>
@@ -3238,6 +3310,28 @@ function SectionTabs({ activeTab }: { activeTab: 'library' | 'community' }) {
                                         <TrashIcon />
                                       </button>
                                     </div>
+                                    <MobileActionMenu
+                                      title={mix.name}
+                                      ariaLabel="Mix actions"
+                                      items={[
+                                        {
+                                          label: 'Export mix',
+                                          icon: <ExportIcon />,
+                                          onClick: () => handleExportMix(undefined, mix),
+                                        },
+                                        {
+                                          label: 'Duplicate mix',
+                                          icon: <DuplicateIcon />,
+                                          onClick: () => dispatch({ type: 'DUPLICATE_MIX', payload: mix.id }),
+                                        },
+                                        {
+                                          label: 'Delete mix',
+                                          icon: <TrashIcon />,
+                                          onClick: () => dispatch({ type: 'DELETE_MIX', payload: mix.id }),
+                                          destructive: true,
+                                        },
+                                      ]}
+                                    />
                                     <PlaybackProgressBar visible={isMixPlaying} />
                                   </div>
                                 );
@@ -3402,7 +3496,7 @@ function SectionTabs({ activeTab }: { activeTab: 'library' | 'community' }) {
 
                               return (
                                 <div key={track.id} className="track-list-item" onClick={(e) => handleTrackListTogglePlay(e, track)}>
-                                  <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flex: 1, minWidth: 0 }}>
+                                  <div className="track-list-item-main">
                                     <button
                                       className={`track-play-btn ${isTrackPlaying ? 'active' : ''}`}
                                       onClick={(e) => handleTrackListTogglePlay(e, track)}
@@ -3451,7 +3545,7 @@ function SectionTabs({ activeTab }: { activeTab: 'library' | 'community' }) {
 
                               return (
                                 <div key={mix.id} className="track-list-item" onClick={() => navigate(`/community/mixes/${mix.id}`)}>
-                                  <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flex: 1, minWidth: 0 }}>
+                                  <div className="track-list-item-main">
                                     <button
                                       className={`track-play-btn ${isMixPlaying ? 'active' : ''}`}
                                       onClick={(e) => handleMixListTogglePlay(e, mix)}
@@ -3464,7 +3558,7 @@ function SectionTabs({ activeTab }: { activeTab: 'library' | 'community' }) {
                                     <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
                                       <span className="track-item-name" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{mix.name}</span>
                                       {mix.items.length > 0 && (
-                                        <span style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', opacity: 0.8, fontVariantNumeric: 'tabular-nums' }}>
+                                        <span style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', opacity: 0.8, fontVariantNumeric: 'tabular-nums', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                                           {mix.items.length} track{mix.items.length !== 1 ? 's' : ''} &middot; {formatLengthFullWords(mix.lengthMinutes + (mix.items.length > 1 ? (mix.items.length - 1) * mix.crossFadeMinutes : 0))}
                                         </span>
                                       )}

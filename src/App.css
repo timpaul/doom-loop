@@ -254,9 +254,10 @@ header {
 }
 
 .sound-group-header {
-    display: flex;
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr) 72px;
     align-items: center;
-    justify-content: space-between;
+    gap: 8px;
     position: relative;
     cursor: grab;
     user-select: none;
@@ -267,10 +268,16 @@ header {
     cursor: grabbing;
 }
 
+.sound-group-header > .expand-btn {
+    justify-self: start;
+}
+
 .sound-group-header-actions {
     display: flex;
     align-items: center;
     gap: 8px;
+    flex-shrink: 0;
+    justify-self: end;
 }
 
 .sound-group-content {
@@ -318,10 +325,11 @@ header {
 }
 
 .noise-header {
-    display: flex;
+    display: grid;
+    grid-template-columns: 108px minmax(0, 1fr) 108px;
     align-items: center;
-    justify-content: space-between;
-    padding: 16px;
+    gap: 8px;
+    padding: 12px 16px;
     position: relative;
     cursor: grab;
 }
@@ -330,9 +338,22 @@ header {
     cursor: grabbing;
 }
 
+.noise-header > .expand-btn {
+    justify-self: start;
+}
+
+.noise-header-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+    justify-self: end;
+}
+
 .icon-btn {
     width: 32px;
     height: 32px;
+    flex-shrink: 0;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -424,18 +445,19 @@ header {
 }
 
 .noise-name-input {
-    position: absolute;
-    left: 35%;
-    transform: translateX(-20%);
+    width: 100%;
+    min-width: 0;
     background: transparent;
     border: none;
     color: var(--text-primary);
     font-size: 1rem;
     font-weight: 400;
     text-align: center;
-    width: 300px;
+    padding: 0 4px;
     outline: none;
     pointer-events: auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .noise-name-input:focus {
@@ -495,20 +517,29 @@ header {
 .segmented-control {
     display: flex;
     width: 100%;
+    min-width: 0;
     background-color: #333333;
     border-radius: 20px;
     padding: 4px;
     margin-top: 8px;
 }
 
+.control-row .segmented-control {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+}
+
 .segment-btn {
     flex: 1;
+    min-width: 0;
     border-radius: 16px;
     padding: 6px 16px;
     font-size: 0.85rem;
     font-weight: 500;
     color: var(--text-primary);
     text-align: center;
+    white-space: nowrap;
     transition: all 0.2s ease;
 }
 
@@ -603,6 +634,10 @@ header {
     margin-top: 8px;
 }
 
+.synth-picker-grid {
+    gap: 8px;
+}
+
 .color-btn {
     background: #333333;
     border: 4px solid #333333;
@@ -616,7 +651,13 @@ header {
     flex-basis: calc(33.333% - 8px);
     text-align: center;
     flex-grow: 1;
+    white-space: nowrap;
     transition: all 0.2s ease;
+}
+
+.synth-picker-grid .color-btn {
+    padding: 6px 8px;
+    font-size: 0.8rem;
 }
 
 .color-btn:hover {
@@ -1085,6 +1126,15 @@ input[type="range"]:focus-visible::-webkit-slider-thumb {
 
 .track-list-item {
     position: relative;
+    gap: 8px;
+}
+
+.track-list-item-main {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex: 1;
+    min-width: 0;
 }
 
 .track-list-item[draggable="true"],
@@ -1574,6 +1624,143 @@ body:has(.modal-overlay) {
     color: var(--text-secondary);
 }
 
+/* Mobile Action Menu (3-dots trigger & popup sheet) */
+.mobile-actions-trigger {
+    display: none;
+}
+
+.action-sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    background-color: rgba(0, 0, 0, 0.65);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    z-index: 1100;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 16px;
+    animation: actionSheetFadeIn 0.15s ease-out;
+}
+
+body:has(.action-sheet-backdrop) {
+    overflow: hidden;
+}
+
+.action-sheet-dialog {
+    width: 100%;
+    max-width: 400px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    animation: actionSheetSlideUp 0.18s ease-out;
+}
+
+.action-sheet-title {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+    text-align: center;
+    padding: 12px 16px 8px;
+    background-color: #1e1e1e;
+    border: 1px solid var(--border-color);
+    border-bottom: none;
+    border-radius: 16px 16px 0 0;
+    margin-bottom: -10px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.action-sheet-list {
+    display: flex;
+    flex-direction: column;
+    background-color: #1e1e1e;
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    overflow: hidden;
+}
+
+.action-sheet-title + .action-sheet-list {
+    border-radius: 0 0 16px 16px;
+}
+
+.action-sheet-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    min-height: 52px;
+    padding: 12px 18px;
+    font-size: 1rem;
+    font-weight: 500;
+    color: var(--text-primary);
+    text-align: left;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.action-sheet-item:last-child {
+    border-bottom: none;
+}
+
+.action-sheet-item:active {
+    background-color: #2a2a2a;
+}
+
+.action-sheet-item.destructive {
+    color: #e05a5a;
+}
+
+.action-sheet-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
+}
+
+.action-sheet-cancel {
+    width: 100%;
+    min-height: 50px;
+    padding: 12px 16px;
+    border-radius: 16px;
+    background-color: #252525;
+    border: 1px solid var(--border-color);
+    color: var(--text-primary);
+    font-size: 1rem;
+    font-weight: 600;
+    text-align: center;
+}
+
+.action-sheet-cancel:active {
+    background-color: #303030;
+}
+
+@keyframes actionSheetFadeIn {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes actionSheetSlideUp {
+    from {
+        opacity: 0;
+        transform: translateY(16px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
 /* Mobile Adjustments */
 .track-item-time-mobile {
     display: none;
@@ -1582,6 +1769,158 @@ body:has(.modal-overlay) {
 @media (max-width: 480px) {
     .hide-on-mobile {
         display: none;
+    }
+
+    .desktop-actions {
+        display: none !important;
+    }
+
+    .mobile-actions-trigger {
+        display: flex;
+    }
+
+    .app-container {
+        padding: 0 10px 40px 10px;
+        gap: 20px;
+    }
+
+    .quick-create-panel {
+        margin: 0;
+    }
+
+    .track-list {
+        gap: 20px;
+    }
+
+    .main-content {
+        gap: 16px;
+    }
+
+    .sounds-list-container {
+        gap: 16px;
+    }
+
+    .track-header {
+        margin-bottom: 16px;
+    }
+
+    .track-name-input {
+        font-size: 1.65rem;
+    }
+
+    .noise-header {
+        grid-template-columns: 64px minmax(0, 1fr) 64px;
+        padding: 12px;
+        gap: 4px;
+    }
+
+    .sound-group-header {
+        grid-template-columns: 64px minmax(0, 1fr) 64px;
+        gap: 4px;
+    }
+
+    .noise-header-right,
+    .sound-group-header-actions {
+        gap: 4px;
+    }
+
+    .mute-toggle-btn {
+        margin-left: 4px;
+    }
+
+    .noise-controls {
+        padding: 0 10px 12px 10px;
+        gap: 12px;
+    }
+
+    .panel-group {
+        padding: 10px 12px 12px 12px;
+    }
+
+    .panel-group.collapsed {
+        padding: 10px 12px;
+    }
+
+    .sub-panel {
+        padding: 10px !important;
+    }
+
+    .sound-group-panel {
+        padding: 10px;
+        gap: 10px;
+    }
+
+    .sound-group-content {
+        gap: 10px;
+    }
+
+    .control-label {
+        width: 82px;
+        font-size: 0.85rem;
+        padding-right: 6px;
+        white-space: nowrap;
+    }
+
+    .colour-picker-grid {
+        gap: 6px;
+    }
+
+    .color-btn {
+        padding: 6px 6px;
+        font-size: 0.8rem;
+        flex-basis: calc(33.333% - 4px);
+    }
+
+    .synth-picker-grid .color-btn {
+        padding: 6px 4px;
+        font-size: 0.78rem;
+    }
+
+    .segment-btn {
+        padding: 6px 8px;
+        font-size: 0.8rem;
+    }
+
+    .ratios-container {
+        gap: 3px;
+        padding: 0;
+    }
+
+    .ratio-input {
+        font-size: 0.85rem;
+    }
+
+    .track-list-item-main {
+        gap: 10px;
+    }
+
+    .track-play-btn {
+        width: 52px;
+        height: 52px;
+    }
+
+    .track-play-icon-circle {
+        width: 40px;
+        height: 40px;
+    }
+
+    .track-item-name {
+        font-size: 1.1rem;
+    }
+
+    .playback-progress {
+        top: auto;
+        bottom: 4px;
+        left: 14px;
+        right: 14px;
+    }
+
+    .add-library-btn {
+        padding: 6px 10px;
+        font-size: 0.8rem;
+        margin-right: 4px;
+        white-space: nowrap;
+        flex-shrink: 0;
     }
 
     .doom-logo-img {
@@ -1645,6 +1984,8 @@ body:has(.modal-overlay) {
     font-size: 0.85rem;
     font-weight: 500;
     margin-right: 8px;
+    white-space: nowrap;
+    flex-shrink: 0;
     transition: all 0.2s ease;
     border: none;
     cursor: pointer;
