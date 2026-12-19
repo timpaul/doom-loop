@@ -1,12 +1,5 @@
 /* App-specific styles (base resets and :root vars are in index.css) */
 
-@media screen and (min-width: 960px) {
-    html {
-        scrollbar-gutter: stable;
-    }
-}
-
-
 /* App Container */
 .app-container {
     width: 100%;
