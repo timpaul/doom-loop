@@ -38,7 +38,8 @@ export const CONTROL_HELP: Record<string, string> = {
 
   // Tones
   'TONES.Step': 'Choose which step of the sequence you are editing.',
-  'TONES.Octave': 'Octave that the selected step plays in.',
+  'TONES.Octave': 'Shift the keyboard to view and add notes in octaves 1 to 6 without moving existing notes.',
+  'TONES.Transpose': 'Shift all notes in the selected step down or up by one octave.',
   'TONES.Chord': 'Notes played by the selected step, e.g. "C E G" or "Am7".',
 
   // Envelope

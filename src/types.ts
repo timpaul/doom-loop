@@ -3,9 +3,63 @@ import type { SoundType, NoiseColor, OscillatorType } from './audio/AudioEngine'
 export type LFOScale = 'second' | 'minute' | 'hour';
 export type LFOType = 'sine' | 'random';
 
+export const MIN_OCTAVE = 1;
+export const MAX_OCTAVE = 6;
+
 export interface StepConfig {
     activeNotes: string[];
     octave: number;
+}
+
+const NOTE_OCTAVE_REGEX = /^([A-G][#b]?)(-?\d+)$/;
+
+/** Parses a note string like "C#4" or legacy "C#" into pitchClass + octave. */
+export function parseStepNote(note: string, fallbackOctave = 3): { pitchClass: string; octave: number } {
+    const match = NOTE_OCTAVE_REGEX.exec(note);
+    if (match) {
+        return { pitchClass: match[1], octave: parseInt(match[2], 10) };
+    }
+    return { pitchClass: note, octave: fallbackOctave };
+}
+
+/**
+ * Returns octave-qualified notes (e.g. ["C3", "Eb3", "G4"]) for a StepConfig.
+ * Legacy pitch-class-only notes (e.g. ["C", "Eb"]) inherit config.octave.
+ */
+export function normalizeStepNotes(config: StepConfig | undefined): string[] {
+    if (!config || !Array.isArray(config.activeNotes)) return [];
+    const fallbackOctave = config.octave ?? 3;
+    const seen = new Set<string>();
+    const result: string[] = [];
+    for (const raw of config.activeNotes) {
+        const { pitchClass, octave } = parseStepNote(raw, fallbackOctave);
+        const qualified = `${pitchClass}${octave}`;
+        if (!seen.has(qualified)) {
+            seen.add(qualified);
+            result.push(qualified);
+        }
+    }
+    return result;
+}
+
+/** Returns true if all notes in the step can shift by deltaOctaves without leaving [MIN_OCTAVE, MAX_OCTAVE]. */
+export function canTransposeStep(config: StepConfig | undefined, deltaOctaves: number): boolean {
+    const notes = normalizeStepNotes(config);
+    if (notes.length === 0) return false;
+    return notes.every(n => {
+        const nextOctave = parseStepNote(n, config?.octave ?? 3).octave + deltaOctaves;
+        return nextOctave >= MIN_OCTAVE && nextOctave <= MAX_OCTAVE;
+    });
+}
+
+/** Transposes all notes in the step by deltaOctaves, or returns null if any note would cross the octave bounds. */
+export function transposeStepNotes(config: StepConfig | undefined, deltaOctaves: number): string[] | null {
+    if (!canTransposeStep(config, deltaOctaves)) return null;
+    const notes = normalizeStepNotes(config);
+    return notes.map(n => {
+        const { pitchClass, octave } = parseStepNote(n, config?.octave ?? 3);
+        return `${pitchClass}${octave + deltaOctaves}`;
+    });
 }
 
 export type PlayMode = 'chord' | 'random';
@@ -327,14 +381,14 @@ export const DEFAULT_SOUND: Omit<SoundState, 'id' | 'name'> = {
     playMode: 'chord',
     isMuted: false,
     stepConfigs: [
-        { activeNotes: ['C', 'Eb', 'G', 'Bb'], octave: 3 },
-        { activeNotes: ['C', 'Eb', 'G', 'Bb'], octave: 3 },
-        { activeNotes: ['C', 'Eb', 'G', 'Bb'], octave: 3 },
-        { activeNotes: ['C', 'Eb', 'G', 'Bb'], octave: 3 },
-        { activeNotes: ['C', 'Eb', 'G', 'Bb'], octave: 3 },
-        { activeNotes: ['C', 'Eb', 'G', 'Bb'], octave: 3 },
-        { activeNotes: ['C', 'Eb', 'G', 'Bb'], octave: 3 },
-        { activeNotes: ['C', 'Eb', 'G', 'Bb'], octave: 3 },
+        { activeNotes: ['C3', 'Eb3', 'G3', 'Bb3'], octave: 3 },
+        { activeNotes: ['C3', 'Eb3', 'G3', 'Bb3'], octave: 3 },
+        { activeNotes: ['C3', 'Eb3', 'G3', 'Bb3'], octave: 3 },
+        { activeNotes: ['C3', 'Eb3', 'G3', 'Bb3'], octave: 3 },
+        { activeNotes: ['C3', 'Eb3', 'G3', 'Bb3'], octave: 3 },
+        { activeNotes: ['C3', 'Eb3', 'G3', 'Bb3'], octave: 3 },
+        { activeNotes: ['C3', 'Eb3', 'G3', 'Bb3'], octave: 3 },
+        { activeNotes: ['C3', 'Eb3', 'G3', 'Bb3'], octave: 3 },
     ],
     stepRatios: [null, null, null, null, null, null, null, null],
     seqLengthScale: 'minute',
@@ -416,7 +470,7 @@ export function migrateSound(sound: any): SoundState {
             id: sound.id || `s-${Date.now()}-${Math.random().toString(36).substring(7)}`,
             name: sound.name || "Untitled Sound",
             stepConfigs: Array.from({ length: 8 }, () => ({
-                activeNotes: defaultNotes,
+                activeNotes: normalizeStepNotes({ activeNotes: defaultNotes, octave: defaultOctave }),
                 octave: defaultOctave,
                 detune: defaultDetune
             })),
@@ -424,9 +478,17 @@ export function migrateSound(sound: any): SoundState {
         };
     }
 
-    // Modern format migration
+    // Modern format migration: ensure step notes are octave-qualified
+    const normalizedStepConfigs = Array.isArray(sound.stepConfigs)
+        ? sound.stepConfigs.map((cfg: StepConfig) => ({
+            ...cfg,
+            activeNotes: normalizeStepNotes(cfg)
+        }))
+        : base.stepConfigs;
+
     return {
         ...base,
-        ...sound
+        ...sound,
+        stepConfigs: normalizedStepConfigs
     };
 }

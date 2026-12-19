@@ -4,7 +4,7 @@ import { GranulatorEffect, type GranulateParams } from './GranulatorEffect';
 
 /** Length of the live capture buffer used by the track-level granulator. */
 export const TRACK_GRANULATOR_BUFFER_SECONDS = 16;
-import { getTrackGranulatorParams, type SoundState, type TrackState } from '../types';
+import { getTrackGranulatorParams, normalizeStepNotes, type SoundState, type TrackState } from '../types';
 
 export class TrackBus {
     public dryGain: Tone.Gain;
@@ -1232,7 +1232,7 @@ class AudioManager {
         let currentTime = 0;
 
         if (isContinuous) {
-            const notes = sound.stepConfigs[0].activeNotes.map(n => `${n}${sound.stepConfigs[0].octave}`);
+            const notes = normalizeStepNotes(sound.stepConfigs[0]);
             events.push({
                 time: 0,
                 notes,
@@ -1242,7 +1242,7 @@ class AudioManager {
             for (const step of validSteps) {
                 const stepRatio = step.ratio === '-' ? 1 : (step.ratio as number);
                 const stepDuration = stepRatio / totalRatio * totalDuration;
-                const notes = step.ratio === '-' ? [] : step.config.activeNotes.map(n => `${n}${step.config.octave}`);
+                const notes = step.ratio === '-' ? [] : normalizeStepNotes(step.config);
                 events.push({
                     time: currentTime,
                     notes,
@@ -1273,7 +1273,9 @@ class AudioManager {
             };
         } else {
             // Build cache key based on EVERYTHING that changes the sequence structurally
-            sourceConfigStr = `tone-${totalDuration}-${JSON.stringify(sound.stepRatios)}-${JSON.stringify(sound.stepConfigs)}-${sound.playMode}-${noteLengthRatio}-${isContinuous}-${sound.slack}`;
+            // (serialize normalized sounding notes, ignoring the UI's viewed keyboard octave)
+            const normalizedSteps = sound.stepConfigs.map(cfg => normalizeStepNotes(cfg));
+            sourceConfigStr = `tone-${totalDuration}-${JSON.stringify(sound.stepRatios)}-${JSON.stringify(normalizedSteps)}-${sound.playMode}-${noteLengthRatio}-${isContinuous}-${sound.slack}`;
             playArgs = {
                 events,
                 loopLength: totalDuration || 1,

@@ -656,10 +656,10 @@ export class AudioEngine {
                                 const playDuration = Math.max(0.01, event.duration * noteLengthRatio);
                                 if (playMode === 'random') {
                                     const randomNote = event.notes[Math.floor(Math.random() * event.notes.length)];
-                                    notesPlaying = [randomNote.replace(/[0-9]/g, '')];
+                                    notesPlaying = [randomNote];
                                     this.metalVoices[0].triggerAttackRelease(randomNote, playDuration, time);
                                 } else {
-                                    notesPlaying = event.notes.map((n: string) => n.replace(/[0-9]/g, ''));
+                                    notesPlaying = [...event.notes];
                                     event.notes.slice(0, this.metalVoices.length).forEach((note: string, i: number) => {
                                         this.metalVoices[i].triggerAttackRelease(note, playDuration, time);
                                     });
@@ -707,10 +707,10 @@ export class AudioEngine {
                                 const playDuration = Math.max(0.01, event.duration * noteLengthRatio);
                                 if (playMode === 'random') {
                                     const randomNote = event.notes[Math.floor(Math.random() * event.notes.length)];
-                                    notesPlaying = [randomNote.replace(/[0-9]/g, '')];
+                                    notesPlaying = [randomNote];
                                     this.metalVoices[0].triggerAttackRelease(randomNote, playDuration, time);
                                 } else {
-                                    notesPlaying = event.notes.map((n: string) => n.replace(/[0-9]/g, ''));
+                                    notesPlaying = [...event.notes];
                                     event.notes.slice(0, this.metalVoices.length).forEach((note: string, i: number) => {
                                         this.metalVoices[i].triggerAttackRelease(note, playDuration, time);
                                     });
@@ -762,10 +762,10 @@ export class AudioEngine {
                                 const playDuration = Math.max(0.01, event.duration * noteLengthRatio);
                                 if (playMode === 'random') {
                                     const randomNote = event.notes[Math.floor(Math.random() * event.notes.length)];
-                                    notesPlaying = [randomNote.replace(/[0-9]/g, '')];
+                                    notesPlaying = [randomNote];
                                     this.polySynth?.triggerAttackRelease([randomNote], playDuration, time);
                                 } else {
-                                    notesPlaying = event.notes.map((n: string) => n.replace(/[0-9]/g, ''));
+                                    notesPlaying = [...event.notes];
                                     this.polySynth?.triggerAttackRelease(event.notes, playDuration, time);
                                 }
                             }
@@ -811,10 +811,10 @@ export class AudioEngine {
                                 const playDuration = Math.max(0.01, event.duration * noteLengthRatio);
                                 if (playMode === 'random') {
                                     const randomNote = event.notes[Math.floor(Math.random() * event.notes.length)];
-                                    notesPlaying = [randomNote.replace(/[0-9]/g, '')];
+                                    notesPlaying = [randomNote];
                                     this.polySynth?.triggerAttackRelease([randomNote], playDuration, time);
                                 } else {
-                                    notesPlaying = event.notes.map((n: string) => n.replace(/[0-9]/g, ''));
+                                    notesPlaying = [...event.notes];
                                     this.polySynth?.triggerAttackRelease(event.notes, playDuration, time);
                                 }
                             }

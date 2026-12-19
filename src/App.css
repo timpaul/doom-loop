@@ -548,6 +548,15 @@ header {
     color: #000;
 }
 
+.segment-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+.octave-selector-control .segment-btn {
+    padding: 6px 0;
+}
+
 /* Sequencer Ratios */
 .sequencer-ratios-row {
     width: 100%;

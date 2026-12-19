@@ -8,7 +8,7 @@ import { audioManager } from './audio/AudioManager'
 import { audioRecorder } from './audio/AudioRecorder'
 import { mixPlayer } from './audio/MixPlayer'
 import type { SoundState, TrackState, LFOType, MixState, SoundGroupState } from './types'
-import { getTrackItems, getTrackGranulatorParams, getMaxCrossFadeMinutes } from './types'
+import { getTrackItems, getTrackGranulatorParams, getMaxCrossFadeMinutes, MIN_OCTAVE, MAX_OCTAVE, normalizeStepNotes, parseStepNote, canTransposeStep, transposeStepNotes } from './types'
 import type { NoiseColor, OscillatorType } from './audio/AudioEngine'
 import { aboutMarkdown } from './AboutContent'
 import { Slider } from './components/Slider'
@@ -327,10 +327,11 @@ const UngroupIcon = () => (
   // Update input text when external notes sequence changes (bi-directional sync)
   useEffect(() => {
     const currentConfig = sound.stepConfigs ? sound.stepConfigs[selectedStep] : null;
-          const notes = currentConfig?.activeNotes;
+    const normalizedNotes = currentConfig ? normalizeStepNotes(currentConfig) : [];
+    const pitchClasses = Array.from(new Set(normalizedNotes.map(n => parseStepNote(n, currentConfig?.octave ?? 3).pitchClass)));
 
-    if (sound.sourceType === 'tone' && notes && notes.length > 0) {
-      const detected = Chord.detect(notes);
+    if (sound.sourceType === 'tone' && pitchClasses.length > 0) {
+      const detected = Chord.detect(pitchClasses);
       if (detected.length > 0) {
         // Tonal returns multiple options, pick the primary one
         setChordInput(detected[0]);
@@ -345,28 +346,32 @@ const UngroupIcon = () => (
   const handleChordCommit = () => {
     if (!chordInput.trim() || !sound.stepConfigs) return;
 
+    const currentConfig = sound.stepConfigs[selectedStep];
+    const currentOctave = currentConfig?.octave ?? 3;
+
     const updateStepNotes = (newNotes: string[]) => {
       const newConfigs = [...sound.stepConfigs];
-          newConfigs[selectedStep] = {...newConfigs[selectedStep], activeNotes: newNotes };
-          update({stepConfigs: newConfigs });
+      newConfigs[selectedStep] = { ...newConfigs[selectedStep], activeNotes: newNotes };
+      update({ stepConfigs: newConfigs });
     }
 
-          // Parse the input via Tonal
-          const c = Chord.get(chordInput);
-          if (!c.empty) {
+    // Parse the input via Tonal
+    const c = Chord.get(chordInput);
+    if (!c.empty) {
       // Valid chord, map tonal's potentially weird accidentals (like F##) back to our explicit key array
       const mappedNotes = c.notes.map(n => {
         const pc = Note.pitchClass(n);
-          const midi = Note.midi(pc + '4')! % 12;
-          return myKeys[midi];
+        const midi = Note.midi(pc + '4')! % 12;
+        return `${myKeys[midi]}${currentOctave}`;
       });
-          // De-duplicate in case of weird mappings
-          const uniqueNotes = Array.from(new Set(mappedNotes));
-          updateStepNotes(uniqueNotes);
+      // De-duplicate in case of weird mappings
+      const uniqueNotes = Array.from(new Set(mappedNotes));
+      updateStepNotes(uniqueNotes);
     } else {
       // Invalid chord text, revert to whatever the active notes currently yield
-      const currentConfig = sound.stepConfigs[selectedStep];
-          const detected = Chord.detect(currentConfig.activeNotes || []);
+      const normalizedNotes = normalizeStepNotes(currentConfig);
+      const pitchClasses = Array.from(new Set(normalizedNotes.map(n => parseStepNote(n, currentOctave).pitchClass)));
+      const detected = Chord.detect(pitchClasses);
       setChordInput(detected.length > 0 ? detected[0] : '');
     }
   };
@@ -508,10 +513,43 @@ const UngroupIcon = () => (
                 return;
               }
               if (!sound.stepConfigs) return;
-              const notes = sound.stepConfigs[selectedStep].activeNotes || [];
-              const newNotes = notes.includes(note) ? notes.filter(n => n !== note) : [...notes, note];
+              const currentConfig = sound.stepConfigs[selectedStep];
+              const octave = currentConfig?.octave ?? 3;
+              const noteWithOctave = `${note}${octave}`;
+              const notes = normalizeStepNotes(currentConfig);
+              const newNotes = notes.includes(noteWithOctave)
+                ? notes.filter(n => n !== noteWithOctave)
+                : [...notes, noteWithOctave];
               const newConfigs = [...sound.stepConfigs];
-              newConfigs[selectedStep] = { ...newConfigs[selectedStep], activeNotes: newNotes };
+              newConfigs[selectedStep] = { ...currentConfig, activeNotes: newNotes };
+              update({ stepConfigs: newConfigs });
+            };
+
+            const handleOctaveChange = (nextOctave: number) => {
+              if (!sound.stepConfigs) return;
+              const currentConfig = sound.stepConfigs[selectedStep];
+              const newConfigs = [...sound.stepConfigs];
+              newConfigs[selectedStep] = {
+                ...currentConfig,
+                activeNotes: normalizeStepNotes(currentConfig),
+                octave: nextOctave
+              };
+              update({ stepConfigs: newConfigs });
+            };
+
+            const handleStepTranspose = (deltaOctaves: number) => {
+              if (!sound.stepConfigs) return;
+              const currentConfig = sound.stepConfigs[selectedStep];
+              const transposed = transposeStepNotes(currentConfig, deltaOctaves);
+              if (!transposed) return;
+              const currentOctave = currentConfig?.octave ?? 3;
+              const nextOctave = Math.max(MIN_OCTAVE, Math.min(MAX_OCTAVE, currentOctave + deltaOctaves));
+              const newConfigs = [...sound.stepConfigs];
+              newConfigs[selectedStep] = {
+                ...currentConfig,
+                activeNotes: transposed,
+                octave: nextOctave
+              };
               update({ stepConfigs: newConfigs });
             };
 
@@ -898,87 +936,122 @@ const UngroupIcon = () => (
                               ))}
                             </div>
                           </div>
-                          <div className="control-row">
-                            <ControlLabel help="TONES.Octave">Octave</ControlLabel>
-                            <Slider
-                              min="1" max="5" step="1"
-                              value={sound.stepConfigs?.[selectedStep]?.octave ?? 3}
-                              onChange={e => {
-                                if (!sound.stepConfigs) return;
-                                const newConfigs = [...sound.stepConfigs];
-                                newConfigs[selectedStep] = { ...newConfigs[selectedStep], octave: parseInt(e.target.value, 10) };
-                                update({ stepConfigs: newConfigs });
-                              }}
-                              aria-label="Octave"
-                              displayValue={sound.stepConfigs?.[selectedStep]?.octave ?? 3}
-                            />
-                          </div>
+                          {(() => {
+                            const currentStepConfig = sound.stepConfigs?.[selectedStep];
+                            const currentOctave = currentStepConfig?.octave ?? 3;
+                            const normalizedStepNotes = normalizeStepNotes(currentStepConfig);
+                            const canTransposeDown = canTransposeStep(currentStepConfig, -1);
+                            const canTransposeUp = canTransposeStep(currentStepConfig, 1);
+                            return (
+                              <>
+                                <div className="control-row">
+                                  <ControlLabel help="TONES.Octave">Octave</ControlLabel>
+                                  <div className="segmented-control octave-selector-control" style={{ marginTop: 0 }}>
+                                    {[1, 2, 3, 4, 5, 6].map(oct => (
+                                      <button
+                                        key={oct}
+                                        className={`segment-btn ${currentOctave === oct ? 'active' : ''}`}
+                                        onClick={() => handleOctaveChange(oct)}
+                                        aria-pressed={currentOctave === oct}
+                                      >
+                                        {oct}
+                                      </button>
+                                    ))}
+                                  </div>
+                                </div>
 
-                          <div className="control-row">
-                            <ControlLabel help="TONES.Chord">Chord</ControlLabel>
-                            <div className="slider-wrapper">
-                              <input
-                                type="text"
-                                className="chord-input"
-                                value={chordInput}
-                                onChange={(e) => setChordInput(e.target.value)}
-                                onKeyDown={(e) => {
-                                  if (e.key === 'Enter') handleChordCommit();
-                                }}
-                                onBlur={handleChordCommit}
-                                style={{ width: '100%', backgroundColor: 'var(--bg-color)' }}
-                                spellCheck={false}
-                                aria-label="Chord Notation"
-                              />
-                            </div>
-                          </div>
+                                <div className="control-row">
+                                  <ControlLabel help="TONES.Transpose">Transpose</ControlLabel>
+                                  <div className="segmented-control" style={{ marginTop: 0 }}>
+                                    <button
+                                      className="segment-btn"
+                                      onClick={() => handleStepTranspose(-1)}
+                                      disabled={!canTransposeDown}
+                                      aria-label="Transpose down one octave"
+                                    >
+                                      -1 oct
+                                    </button>
+                                    <button
+                                      className="segment-btn"
+                                      onClick={() => handleStepTranspose(1)}
+                                      disabled={!canTransposeUp}
+                                      aria-label="Transpose up one octave"
+                                    >
+                                      +1 oct
+                                    </button>
+                                  </div>
+                                </div>
 
-                          <div className="keyboard-container" style={{ marginTop: '21px' }} role="group" aria-label="Select notes">
-                            <div className="keyboard-row black-keys">
-                              {['C#', 'Eb', 'F#', 'G#', 'Bb'].map(note => {
-                                const isNoteActive = Boolean(sound.stepConfigs?.[selectedStep]?.activeNotes?.includes(note));
-                                const isNotePlaying = activePlayingStep === selectedStep && activePlayingNotes.includes(note);
-                                const isNotePreviewing = previewingNotes.includes(note);
-                                const isDormant = isSoundAudible && !isNotePlaying;
-                                return (
-                                  <button
-                                    key={note}
-                                    className={`key-btn black-key ${isNoteActive ? 'active' : ''} ${isNoteActive && isDormant ? 'dormant' : ''} ${isNotePreviewing ? 'previewing' : ''}`}
-                                    onPointerDown={(e) => handleKeyPointerDown(e, note)}
-                                    onPointerMove={handleKeyPointerMove}
-                                    onPointerUp={(e) => endKeyHold(e.pointerId)}
-                                    onPointerCancel={(e) => endKeyHold(e.pointerId)}
-                                    onContextMenu={(e) => e.preventDefault()}
-                                    onClick={() => handleKeyClick(note)}
-                                    aria-pressed={isNoteActive}
-                                    aria-label={note}
-                                  />
-                                );
-                              })}
-                            </div>
-                            <div className="keyboard-row white-keys">
-                              {['C', 'D', 'E', 'F', 'G', 'A', 'B'].map(note => {
-                                const isNoteActive = Boolean(sound.stepConfigs?.[selectedStep]?.activeNotes?.includes(note));
-                                const isNotePlaying = activePlayingStep === selectedStep && activePlayingNotes.includes(note);
-                                const isNotePreviewing = previewingNotes.includes(note);
-                                const isDormant = isSoundAudible && !isNotePlaying;
-                                return (
-                                  <button
-                                    key={note}
-                                    className={`key-btn white-key ${isNoteActive ? 'active' : ''} ${isNoteActive && isDormant ? 'dormant' : ''} ${isNotePreviewing ? 'previewing' : ''}`}
-                                    onPointerDown={(e) => handleKeyPointerDown(e, note)}
-                                    onPointerMove={handleKeyPointerMove}
-                                    onPointerUp={(e) => endKeyHold(e.pointerId)}
-                                    onPointerCancel={(e) => endKeyHold(e.pointerId)}
-                                    onContextMenu={(e) => e.preventDefault()}
-                                    onClick={() => handleKeyClick(note)}
-                                    aria-pressed={isNoteActive}
-                                    aria-label={note}
-                                  />
-                                );
-                              })}
-                            </div>
-                          </div>
+                                <div className="control-row">
+                                  <ControlLabel help="TONES.Chord">Chord</ControlLabel>
+                                  <div className="slider-wrapper">
+                                    <input
+                                      type="text"
+                                      className="chord-input"
+                                      value={chordInput}
+                                      onChange={(e) => setChordInput(e.target.value)}
+                                      onKeyDown={(e) => {
+                                        if (e.key === 'Enter') handleChordCommit();
+                                      }}
+                                      onBlur={handleChordCommit}
+                                      style={{ width: '100%', backgroundColor: 'var(--bg-color)' }}
+                                      spellCheck={false}
+                                      aria-label="Chord Notation"
+                                    />
+                                  </div>
+                                </div>
+
+                                <div className="keyboard-container" style={{ marginTop: '21px' }} role="group" aria-label="Select notes">
+                                  <div className="keyboard-row black-keys">
+                                    {['C#', 'Eb', 'F#', 'G#', 'Bb'].map(note => {
+                                      const noteWithOctave = `${note}${currentOctave}`;
+                                      const isNoteActive = normalizedStepNotes.includes(noteWithOctave);
+                                      const isNotePlaying = activePlayingStep === selectedStep && activePlayingNotes.includes(noteWithOctave);
+                                      const isNotePreviewing = previewingNotes.includes(note);
+                                      const isDormant = isSoundAudible && !isNotePlaying;
+                                      return (
+                                        <button
+                                          key={note}
+                                          className={`key-btn black-key ${isNoteActive ? 'active' : ''} ${isNoteActive && isDormant ? 'dormant' : ''} ${isNotePreviewing ? 'previewing' : ''}`}
+                                          onPointerDown={(e) => handleKeyPointerDown(e, note)}
+                                          onPointerMove={handleKeyPointerMove}
+                                          onPointerUp={(e) => endKeyHold(e.pointerId)}
+                                          onPointerCancel={(e) => endKeyHold(e.pointerId)}
+                                          onContextMenu={(e) => e.preventDefault()}
+                                          onClick={() => handleKeyClick(note)}
+                                          aria-pressed={isNoteActive}
+                                          aria-label={noteWithOctave}
+                                        />
+                                      );
+                                    })}
+                                  </div>
+                                  <div className="keyboard-row white-keys">
+                                    {['C', 'D', 'E', 'F', 'G', 'A', 'B'].map(note => {
+                                      const noteWithOctave = `${note}${currentOctave}`;
+                                      const isNoteActive = normalizedStepNotes.includes(noteWithOctave);
+                                      const isNotePlaying = activePlayingStep === selectedStep && activePlayingNotes.includes(noteWithOctave);
+                                      const isNotePreviewing = previewingNotes.includes(note);
+                                      const isDormant = isSoundAudible && !isNotePlaying;
+                                      return (
+                                        <button
+                                          key={note}
+                                          className={`key-btn white-key ${isNoteActive ? 'active' : ''} ${isNoteActive && isDormant ? 'dormant' : ''} ${isNotePreviewing ? 'previewing' : ''}`}
+                                          onPointerDown={(e) => handleKeyPointerDown(e, note)}
+                                          onPointerMove={handleKeyPointerMove}
+                                          onPointerUp={(e) => endKeyHold(e.pointerId)}
+                                          onPointerCancel={(e) => endKeyHold(e.pointerId)}
+                                          onContextMenu={(e) => e.preventDefault()}
+                                          onClick={() => handleKeyClick(note)}
+                                          aria-pressed={isNoteActive}
+                                          aria-label={noteWithOctave}
+                                        />
+                                      );
+                                    })}
+                                  </div>
+                                </div>
+                              </>
+                            );
+                          })()}
                         </>
                       )}
                     </section>
