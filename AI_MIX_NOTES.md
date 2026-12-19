@@ -222,9 +222,9 @@ An AI does not hear through a cochlea wired to a limbic system; it perceives str
 7. **Axial Tilt (Obliquity) → `spatialize`, `panLfoDepth`, `autoFilterOctaves`, & `detuneLfoDepth`**: Upright Mercury (`0.03°`) stays centered (`spatialize: 0.85`, `panLfoDepth: 0.06`), whereas sideways-rolling Uranus (`97.77°`) sweeps `spatialize: 1.90`, `panLfoDepth: 0.92`, and a `2.6`-octave seasonal filter swing.
 8. **Temperature, Atmosphere, Composition, Magnetism, Rings & Moons**: Surface temperature maps to `filterFreq`/`reverbHighCut`; atmosphere and wind speed map to `fog`, `drift`, and `noise` (`filterQ: 4.5` blue-noise whistling for Neptune's 2,100 km/h winds); composition selects synth families (plasma `fatsawtooth`+`chebyshev`, rocky/metallic `pwm`/`fatsquare`/`fattriangle` bowed-brass & string swells, gas `fatsine`/`fattriangle`, icy `fm`/`sine`); magnetic fields map to `fripp`/`chorus` (`0.44` on Jupiter); rings map to the track `granulator` (Saturn's `0.14s` `+12` shimmer halo); and moons live in dedicated `soundGroups`.
 
-### Standalone Track: *Sol* (Auditory Astrolabe)
+### Standalone Track: *Sol Redux* 
 
-`src/audio/community/sol_astrolabe.json` condenses the entire Solar System into a single playable track in **D Lydian / Dmaj9** so every real-time planetary conjunction is consonant: a continuous `D1+A1` Sun drone beneath all eight planets orbiting simultaneously at half-scale Keplerian periods (`3.4s` Mercury through `79.0s` Neptune), each retaining its own timbre, octave, eccentricity ratios, and rotational pan LFO, topped by a probabilistic `Moons, Rings & Kuiper Belt` group.
+`src/audio/community/sol_redux.json` condenses the entire Solar System into a single playable track in **D Lydian / Dmaj9** so every real-time planetary conjunction is consonant: a continuous `D1+A1` Sun drone beneath all eight planets orbiting simultaneously at half-scale Keplerian periods (`3.4s` Mercury through `79.0s` Neptune), each retaining its own timbre, octave, eccentricity ratios, and rotational pan LFO, topped by a probabilistic `Moons, Rings & Kuiper Belt` group. Halfway through the mix, the sun and inner planets fade away and we're left amongst the outer gas giants.
 
 ---
 
