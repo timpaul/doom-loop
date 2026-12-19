@@ -1385,10 +1385,10 @@ export class AudioEngine {
         });
     }
 
-    public setDetune(cents: number) {
+    public setDetune(cents: number, rampTime = 0.05) {
         if (this.currentDetune === cents) return;
         this.currentDetune = cents;
-        this.applyEffectiveDetune(0.05);
+        this.applyEffectiveDetune(rampTime);
     }
 
     public setEnvelope(envelope: { attack: number, decay: number, sustain: number, release: number }) {

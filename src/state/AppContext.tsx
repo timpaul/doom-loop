@@ -1290,8 +1290,9 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
 
                     const currentTrack = state.savedTracks.find(t => t.id === state.currentTrackId) || state.communityTracks.find(t => t.id === state.currentTrackId);
                     const trackGroupPlayMode = currentTrack?.groupPlayMode ?? 'all';
+                    const isLiveTrackUpdate = prevIsPlayingRef.current && !modeChanged && prevTrackIdRef.current === state.currentTrackId;
                     audioManager.setTrackGain(currentTrack?.gain ?? 0);
-                    audioManager.setTrackTranspose(currentTrack?.transpose ?? 0);
+                    audioManager.setTrackTranspose(currentTrack?.transpose ?? 0, undefined, isLiveTrackUpdate ? 1.0 : 0.05);
                     audioManager.setTrackSpatialize(currentTrack?.spatialize ?? currentTrack?.stereoWidth ?? 1);
                     audioManager.setTrackGlue(currentTrack?.glue ?? 0);
                     audioManager.setTrackDrift(currentTrack?.drift ?? 0);

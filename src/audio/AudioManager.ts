@@ -949,7 +949,7 @@ class AudioManager {
         this.setTrackReverb({ decay }, mixItemId);
     }
 
-    public setTrackTranspose(transpose: number, mixItemId?: string) {
+    public setTrackTranspose(transpose: number, mixItemId?: string, rampTime = 0.05) {
         const bus = mixItemId ? this.trackBuses.get(mixItemId) : this.mainTrackBus;
         if (bus) {
             bus.transpose = transpose;
@@ -963,7 +963,7 @@ class AudioManager {
             if (matchesTrack) {
                 const sound = this.soundStates.get(engineId);
                 const soundDetune = sound?.detune ?? 0;
-                engine.setDetune(soundDetune + transpose * 100);
+                engine.setDetune(soundDetune + transpose * 100, rampTime);
             }
         }
     }
