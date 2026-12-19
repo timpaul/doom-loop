@@ -1,0 +1,406 @@
+import { useEffect, useRef, useState, useCallback } from 'react';
+import { audioManager } from '../audio/AudioManager';
+import { mixPlayer } from '../audio/MixPlayer';
+import { COMMUNITY_MIXES, COMMUNITY_TRACKS } from '../state/AppContext';
+import { migrateSound, type MixState, type TrackState } from '../types';
+import { decodeEmbedPayload, type EmbeddedMixPayload } from '../utils/embed';
+
+const PlayIcon = () => (
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M8 5v14l11-7z" />
+  </svg>
+);
+
+const PauseIcon = () => (
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
+  </svg>
+);
+
+const PrevIcon = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M6 6h2v12H6zm3.5 6 8.5 6V6z" />
+  </svg>
+);
+
+const NextIcon = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z" />
+  </svg>
+);
+
+function formatTrackByline(track: Pick<TrackState, 'author' | 'ai'>): string | null {
+  const aiSuffix = track.ai === 'all' ? '(AI)' : track.ai === 'some' ? '(with AI)' : '';
+  const author = track.author?.trim();
+  if (author && aiSuffix) return `${author} ${aiSuffix}`;
+  if (author) return author;
+  if (aiSuffix) return aiSuffix;
+  return null;
+}
+
+function formatLengthShort(minutes: number): string {
+  const rounded = Math.round(minutes);
+  if (rounded < 60) return `${rounded} min`;
+  const hrs = Math.floor(rounded / 60);
+  const mins = rounded % 60;
+  return mins > 0 ? `${hrs}h ${mins}m` : `${hrs}h`;
+}
+
+type LoadedEmbed =
+  | { kind: 'track'; track: TrackState; syntheticMix: MixState; communityId?: string; encodedData?: string }
+  | { kind: 'mix'; mix: MixState; tracks: TrackState[]; communityId?: string; encodedData?: string };
+
+function parseEmbedHash(): { kind: 'track' | 'mix'; id?: string; data?: string } | null {
+  const rawHash = window.location.hash.replace(/^#/, '');
+  const [pathPart, queryPart] = rawHash.split('?');
+  const segments = pathPart.split('/').filter(Boolean);
+  if (segments[0] !== 'embed') return null;
+  const kind = segments[1];
+  if (kind !== 'track' && kind !== 'mix') return null;
+  const id = segments[2] ? decodeURIComponent(segments[2]) : undefined;
+  const params = new URLSearchParams(queryPart || '');
+  const data = params.get('d') || undefined;
+  return { kind, id, data };
+}
+
+export function EmbedPlayer() {
+  const [embed, setEmbed] = useState<LoadedEmbed | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [currentItemIndex, setCurrentItemIndex] = useState(0);
+  const [hasStarted, setHasStarted] = useState(false);
+  const progressFillRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    document.documentElement.classList.add('embed-mode');
+    document.body.classList.add('embed-mode');
+    return () => {
+      document.documentElement.classList.remove('embed-mode');
+      document.body.classList.remove('embed-mode');
+    };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function load() {
+      const parsed = parseEmbedHash();
+      if (!parsed) {
+        setError('Invalid embed URL.');
+        return;
+      }
+
+      try {
+        if (parsed.kind === 'track') {
+          let track: TrackState | undefined;
+          let communityId: string | undefined;
+
+          if (parsed.data) {
+            const raw = await decodeEmbedPayload<TrackState>(parsed.data);
+            track = { ...raw, sounds: (raw.sounds || []).map(migrateSound) };
+          } else if (parsed.id) {
+            const comm = COMMUNITY_TRACKS.find(t => t.id === parsed.id);
+            if (comm) {
+              track = comm;
+              communityId = comm.id;
+            }
+          }
+
+          if (!track) {
+            if (!cancelled) setError('Track not found.');
+            return;
+          }
+
+          const syntheticMix: MixState = {
+            id: `embed-track-${track.id}`,
+            name: track.name,
+            items: [{ id: `embed-item-${track.id}`, trackId: track.id, weight: 1 }],
+            lengthMinutes: 60,
+            crossFadeMinutes: 0,
+            fadeInMinutes: 0,
+            fadeOutMinutes: 0,
+            repeat: true,
+            shuffle: false,
+            spread: 0,
+          };
+
+          if (!cancelled) {
+            setEmbed({ kind: 'track', track, syntheticMix, communityId, encodedData: parsed.data });
+          }
+        } else {
+          let mix: MixState | undefined;
+          let tracks: TrackState[] = [];
+          let communityId: string | undefined;
+
+          if (parsed.data) {
+            const payload = await decodeEmbedPayload<EmbeddedMixPayload>(parsed.data);
+            if (payload && payload.mix) {
+              mix = payload.mix;
+              tracks = (payload.tracks || []).map(t => ({
+                ...t,
+                sounds: (t.sounds || []).map(migrateSound),
+              }));
+            }
+          } else if (parsed.id) {
+            const commMix = COMMUNITY_MIXES.find(m => m.id === parsed.id);
+            if (commMix) {
+              mix = commMix;
+              tracks = COMMUNITY_TRACKS;
+              communityId = commMix.id;
+            }
+          }
+
+          if (!mix) {
+            if (!cancelled) setError('Mix not found.');
+            return;
+          }
+
+          if (!cancelled) {
+            setEmbed({ kind: 'mix', mix, tracks, communityId, encodedData: parsed.data });
+          }
+        }
+      } catch (err) {
+        console.error('Failed to decode embed payload:', err);
+        if (!cancelled) setError('Could not load embedded player.');
+      }
+    }
+
+    load();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Load into MixPlayer once resolved
+  useEffect(() => {
+    if (!embed) return;
+    if (embed.kind === 'track') {
+      mixPlayer.loadMix(embed.syntheticMix, [embed.track]);
+    } else {
+      mixPlayer.loadMix(embed.mix, embed.tracks);
+    }
+
+    const handleEnded = () => setIsPlaying(false);
+    const handleSelectionChanged = () => {
+      const items = mixPlayer.selectedMixItems;
+      const playingIdx = items.findIndex(it => mixPlayer.isTrackPlaying(it.id));
+      if (playingIdx !== -1) setCurrentItemIndex(playingIdx);
+    };
+
+    window.addEventListener('mix-ended', handleEnded);
+    window.addEventListener('mix-selection-changed', handleSelectionChanged);
+
+    return () => {
+      window.removeEventListener('mix-ended', handleEnded);
+      window.removeEventListener('mix-selection-changed', handleSelectionChanged);
+      mixPlayer.stop();
+    };
+  }, [embed]);
+
+  // Keep active mix item index synced during playback
+  useEffect(() => {
+    if (!embed || embed.kind !== 'mix' || !isPlaying) return;
+    const interval = setInterval(() => {
+      const items = mixPlayer.selectedMixItems.length > 0 ? mixPlayer.selectedMixItems : embed.mix.items;
+      // Pick the latest active track during a crossfade so the label advances smoothly
+      let activeIdx = -1;
+      for (let i = 0; i < items.length; i++) {
+        if (mixPlayer.isTrackPlaying(items[i].id)) {
+          activeIdx = i;
+        }
+      }
+      if (activeIdx !== -1) {
+        setCurrentItemIndex(activeIdx);
+      }
+    }, 350);
+    return () => clearInterval(interval);
+  }, [embed, isPlaying]);
+
+  // Smooth progress bar for mix playback
+  useEffect(() => {
+    if (!embed || embed.kind !== 'mix' || !isPlaying) return;
+    let raf = 0;
+    const update = () => {
+      const p = mixPlayer.getMixProgress();
+      if (progressFillRef.current) {
+        progressFillRef.current.style.width = `${p * 100}%`;
+      }
+      raf = requestAnimationFrame(update);
+    };
+    update();
+    return () => cancelAnimationFrame(raf);
+  }, [embed, isPlaying]);
+
+  const handleTogglePlay = useCallback(async () => {
+    if (!embed) return;
+    if (isPlaying) {
+      mixPlayer.pause();
+      setIsPlaying(false);
+    } else {
+      await audioManager.initialize();
+      mixPlayer.play();
+      setIsPlaying(true);
+      setHasStarted(true);
+    }
+  }, [embed, isPlaying]);
+
+  const handleShuttle = useCallback(async (delta: -1 | 1) => {
+    if (!embed || embed.kind !== 'mix') return;
+    const items = mixPlayer.selectedMixItems.length > 0 ? mixPlayer.selectedMixItems : embed.mix.items;
+    if (items.length <= 1) return;
+
+    const nextIdx = (currentItemIndex + delta + items.length) % items.length;
+    const targetItem = items[nextIdx];
+    if (!targetItem) return;
+
+    await audioManager.initialize();
+    if (!isPlaying) {
+      mixPlayer.pendingSeekItemId = targetItem.id;
+      mixPlayer.play();
+      mixPlayer.seekToItem(targetItem.id);
+      mixPlayer.pendingSeekItemId = null;
+      setIsPlaying(true);
+      setHasStarted(true);
+    } else {
+      mixPlayer.seekToItem(targetItem.id);
+    }
+    setCurrentItemIndex(nextIdx);
+  }, [embed, currentItemIndex, isPlaying]);
+
+  if (error) {
+    return (
+      <div className="embed-player-shell">
+        <div className="track-list-item embed-player-card">
+          <span className="embed-error-text">{error}</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (!embed) {
+    return (
+      <div className="embed-player-shell">
+        <div className="track-list-item embed-player-card">
+          <span className="embed-error-text">Loading…</span>
+        </div>
+      </div>
+    );
+  }
+
+  let title = '';
+  let subtitle = '';
+  let canShuttle = false;
+  let openHref = 'https://doomloop.cc';
+
+  if (embed.kind === 'track') {
+    title = embed.track.name;
+    subtitle = formatTrackByline(embed.track) || 'Doom Loop';
+    if (embed.communityId) {
+      openHref = `${window.location.origin}/#/community/tracks`;
+    } else if (embed.encodedData) {
+      openHref = `${window.location.origin}/#/import/track?d=${embed.encodedData}`;
+    }
+  } else {
+    title = embed.mix.name;
+    const items = mixPlayer.selectedMixItems.length > 0 ? mixPlayer.selectedMixItems : embed.mix.items;
+    canShuttle = items.length > 1;
+    const activeItem = items[currentItemIndex] || items[0];
+    const activeTrack = activeItem
+      ? embed.tracks.find(t => t.id === activeItem.trackId)
+      : undefined;
+
+    if (hasStarted && activeTrack) {
+      subtitle = items.length > 1
+        ? `${currentItemIndex + 1}/${items.length} · ${activeTrack.name}`
+        : activeTrack.name;
+    } else {
+      const totalMin = embed.mix.lengthMinutes + (embed.mix.items.length > 1 ? (embed.mix.items.length - 1) * embed.mix.crossFadeMinutes : 0);
+      subtitle = embed.mix.items.length > 0
+        ? `${embed.mix.items.length} track${embed.mix.items.length !== 1 ? 's' : ''} · ${formatLengthShort(totalMin)}`
+        : 'Doom Loop';
+    }
+
+    if (embed.communityId) {
+      openHref = `${window.location.origin}/#/community/mixes/${encodeURIComponent(embed.communityId)}`;
+    } else if (embed.encodedData) {
+      openHref = `${window.location.origin}/#/import/mix?d=${embed.encodedData}`;
+    }
+  }
+
+  return (
+    <div className="embed-player-shell">
+      <div className="track-list-item embed-player-card">
+        <div className="track-list-item-main embed-player-main">
+          <button
+            type="button"
+            className={`track-play-btn ${isPlaying ? 'active' : ''}`}
+            onClick={handleTogglePlay}
+            aria-label={isPlaying ? 'Pause' : 'Play'}
+          >
+            <div className="track-play-icon-circle">
+              {isPlaying ? <PauseIcon /> : <PlayIcon />}
+            </div>
+          </button>
+
+          <div className="embed-player-meta">
+            <a
+              href={openHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="track-item-name embed-player-title embed-title-link"
+              title={`Open ${title} in Doom Loop`}
+            >
+              {title}
+            </a>
+            <span className="embed-player-subtitle">{subtitle}</span>
+          </div>
+        </div>
+
+        <div className="embed-player-controls">
+          {canShuttle && (
+            <>
+              <button
+                type="button"
+                className="icon-btn embed-shuttle-btn"
+                onClick={() => handleShuttle(-1)}
+                aria-label="Previous track"
+                title="Previous track"
+              >
+                <PrevIcon />
+              </button>
+              <button
+                type="button"
+                className="icon-btn embed-shuttle-btn"
+                onClick={() => handleShuttle(1)}
+                aria-label="Next track"
+                title="Next track"
+              >
+                <NextIcon />
+              </button>
+            </>
+          )}
+          <a
+            href={openHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="icon-btn embed-brand-link"
+            aria-label="Open in Doom Loop"
+            title="Doom Loop"
+          >
+            <img
+              src={`${import.meta.env.BASE_URL}grid-icon.png`}
+              alt="Doom Loop"
+              className="embed-brand-icon"
+            />
+          </a>
+        </div>
+
+        {embed.kind === 'mix' && (
+          <div className={`playback-progress embed-progress ${isPlaying ? 'visible' : ''}`} aria-hidden="true">
+            <div className="playback-progress-fill" ref={progressFillRef} />
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

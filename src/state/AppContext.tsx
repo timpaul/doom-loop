@@ -58,7 +58,8 @@ Object.values(communityFiles).forEach((module: any) => {
 });
 const commTrackMap = new Map<string, TrackState>();
 communityTracksList.forEach(t => commTrackMap.set(t.id, t));
-const COMMUNITY_TRACKS: TrackState[] = Array.from(commTrackMap.values()).sort((a, b) => a.name.localeCompare(b.name));
+export const COMMUNITY_TRACKS: TrackState[] = Array.from(commTrackMap.values()).sort((a, b) => a.name.localeCompare(b.name));
+export const COMMUNITY_MIXES: MixState[] = communityMixesList;
 
 
 import { DEFAULT_MIX, getMaxCrossFadeMinutes, rebalanceMixWeights, getStaggerIndexMap } from '../types';
@@ -118,7 +119,7 @@ export type Action =
     | { type: 'DUPLICATE_MIX'; payload: string }
     | { type: 'LOAD_MIX'; payload: string }
     | { type: 'LOAD_AND_PLAY_MIX'; payload: string }
-    | { type: 'IMPORT_MIX'; payload: { mix: Omit<MixState, 'items'> & { items: any[] }, tracks: TrackState[] } }
+    | { type: 'IMPORT_MIX'; payload: { mix: Omit<MixState, 'items'> & { items: any[] }, tracks: TrackState[], preserveId?: boolean } }
     | { type: 'ADD_COMMUNITY_TRACK'; payload: string }
     | { type: 'ADD_COMMUNITY_MIX'; payload: string }
     | { type: 'UPDATE_MIX_SETTINGS'; payload: Partial<MixState> }
@@ -724,7 +725,9 @@ const appReducer = (state: AppState, action: Action): AppState => {
                     : [];
 
                 const newTrack: TrackState = {
-                    id: `track-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+                    id: importData._preserveId && importData.id && !state.savedTracks.some(t => t.id === importData.id)
+                        ? importData.id
+                        : `track-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
                     name: importData.name || `Imported Track ${state.savedTracks.length + 1}`,
                     author: importData.author,
                     notes: importData.notes,
@@ -784,7 +787,9 @@ const appReducer = (state: AppState, action: Action): AppState => {
                 }
 
                 // Create the newly imported mix with generic ID to allow duplicate imports
-                const newMixId = `mix-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+                const newMixId = action.payload.preserveId && mix.id && !state.savedMixes.some(m => m.id === mix.id)
+                    ? mix.id
+                    : `mix-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
                 const newMixName = mix.name || `Imported Mix ${state.savedMixes.length + 1}`;
 
                 // Keep the exact same mix item IDs so tracks hook up properly

@@ -15,6 +15,8 @@ import { Slider } from './components/Slider'
 import { ControlLabel } from './components/ControlLabel'
 import { RateSlider } from './components/RateSlider'
 import { MobileActionMenu } from './components/MobileActionMenu'
+import { EmbedModal } from './components/EmbedModal'
+import { decodeEmbedPayload, type EmbeddedMixPayload } from './utils/embed'
 
 function exportTrackJson(track: TrackState) {
   const { id, name, author, notes, ...rest } = track;
@@ -244,6 +246,13 @@ const ExportIcon = () => (
         <path d="M12 4v12" />
         <path d="M16 8l-4-4-4 4" />
         <path d="M4 16v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" />
+      </svg>
+      )
+
+const EmbedIcon = () => (
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+        <polyline points="16 18 22 12 16 6" />
+        <polyline points="8 6 2 12 8 18" />
       </svg>
       )
 
@@ -1503,6 +1512,7 @@ function SoundGroupPanel({
             const [isTrackLengthsExpanded, setIsTrackLengthsExpanded] = useState(false);
             const [isMixInfoExpanded, setIsMixInfoExpanded] = useState(false);
             const [isAddTrackOpen, setIsAddTrackOpen] = useState(false);
+            const [isEmbedOpen, setIsEmbedOpen] = useState(false);
             const [selectedTracksToAdd, setSelectedTracksToAdd] = useState<string[]>([]);
             const [, setTick] = useState(0);
 
@@ -2034,6 +2044,14 @@ function SoundGroupPanel({
                       <button
                         type="button"
                         className="detail-action-btn"
+                        onClick={() => setIsEmbedOpen(true)}
+                      >
+                        <EmbedIcon />
+                        <span>Embed</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="detail-action-btn"
                         onClick={() => exportMixJson(mix, state.savedTracks)}
                       >
                         <ExportIcon />
@@ -2121,6 +2139,16 @@ function SoundGroupPanel({
                     </div>
                   </div>
                 )}
+                <EmbedModal
+                  isOpen={isEmbedOpen}
+                  onClose={() => setIsEmbedOpen(false)}
+                  onCopied={() => dispatch({ type: 'SET_TOAST', payload: 'Embed code copied' })}
+                  kind="mix"
+                  mix={mix}
+                  savedTracks={state.savedTracks}
+                  communityTracks={state.communityTracks}
+                  communityMixes={state.communityMixes}
+                />
               </div>
               );
 }
@@ -2213,6 +2241,7 @@ const useAudioActions = () => {
               const [isGranulatorExpanded, setIsGranulatorExpanded] = useState(false);
               const [isGroupSettingsExpanded, setIsGroupSettingsExpanded] = useState(false);
               const [isInfoExpanded, setIsInfoExpanded] = useState(false);
+              const [isEmbedOpen, setIsEmbedOpen] = useState(false);
 
   const currentTrack = state.savedTracks.find(t => t.id === id);
 
@@ -3024,6 +3053,14 @@ const useAudioActions = () => {
                       <button
                         type="button"
                         className="detail-action-btn"
+                        onClick={() => setIsEmbedOpen(true)}
+                      >
+                        <EmbedIcon />
+                        <span>Embed</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="detail-action-btn"
                         onClick={() => exportTrackJson(currentTrack)}
                       >
                         <ExportIcon />
@@ -3056,6 +3093,15 @@ const useAudioActions = () => {
 
                   <img src={`${import.meta.env.BASE_URL}doom-logo.png`} alt="Doom Loop Logo" className="doom-logo-img" />
                 </main>
+                <EmbedModal
+                  isOpen={isEmbedOpen}
+                  onClose={() => setIsEmbedOpen(false)}
+                  onCopied={() => dispatch({ type: 'SET_TOAST', payload: 'Embed code copied' })}
+                  kind="track"
+                  track={currentTrack}
+                  communityTracks={state.communityTracks}
+                  communityMixes={state.communityMixes}
+                />
               </div>
               );
 }
@@ -3918,6 +3964,64 @@ function SectionTabs({ activeTab }: { activeTab: 'library' | 'community' }) {
                   );
 }
 
+function ImportSharedScreen({ kind }: { kind: 'track' | 'mix' }) {
+  const { state, dispatch } = useAppState();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const handledRef = useRef(false);
+
+  useEffect(() => {
+    if (handledRef.current) return;
+    handledRef.current = true;
+
+    const params = new URLSearchParams(location.search);
+    const data = params.get('d');
+    if (!data) {
+      dispatch({ type: 'SET_TOAST', payload: 'Invalid share link.' });
+      navigate(kind === 'track' ? '/tracks' : '/mixes', { replace: true });
+      return;
+    }
+
+    (async () => {
+      try {
+        if (kind === 'track') {
+          const track = await decodeEmbedPayload<TrackState>(data);
+          const targetId = track.id || `track-${Date.now()}`;
+          const existing = state.savedTracks.find(t => t.id === targetId);
+          if (!existing) {
+            dispatch({ type: 'IMPORT_TRACK', payload: { ...track, id: targetId, _preserveId: true } });
+          }
+          navigate(`/tracks/${encodeURIComponent(targetId)}`, { replace: true });
+        } else {
+          const payload = await decodeEmbedPayload<EmbeddedMixPayload>(data);
+          if (!payload?.mix) {
+            throw new Error('Missing mix payload');
+          }
+          const targetId = payload.mix.id || `mix-${Date.now()}`;
+          const existing = state.savedMixes.find(m => m.id === targetId);
+          if (!existing) {
+            dispatch({
+              type: 'IMPORT_MIX',
+              payload: { mix: { ...payload.mix, id: targetId }, tracks: payload.tracks || [], preserveId: true },
+            });
+          }
+          navigate(`/mixes/${encodeURIComponent(targetId)}`, { replace: true });
+        }
+      } catch (err) {
+        console.error('Failed to open shared embed:', err);
+        dispatch({ type: 'SET_TOAST', payload: `Could not open shared ${kind}.` });
+        navigate(kind === 'track' ? '/tracks' : '/mixes', { replace: true });
+      }
+    })();
+  }, [kind, location.search, state.savedTracks, state.savedMixes, dispatch, navigate]);
+
+  return (
+    <div className="app-container load-screen">
+      <p className="empty-state" style={{ marginTop: '100px' }}>Opening in Doom Loop…</p>
+    </div>
+  );
+}
+
                   function RouteSync() {
   const {state, dispatch} = useAppState();
                   const navigate = useNavigate();
@@ -3998,6 +4102,9 @@ function SectionTabs({ activeTab }: { activeTab: 'library' | 'community' }) {
                       <Route path="/community/tracks" element={<CommunityListScreen listMode="tracks" />} />
                       <Route path="/community/mixes" element={<CommunityListScreen listMode="mixes" />} />
                       <Route path="/community/mixes/:id" element={<CommunityMixDetailScreen />} />
+
+                      <Route path="/import/track" element={<ImportSharedScreen kind="track" />} />
+                      <Route path="/import/mix" element={<ImportSharedScreen kind="mix" />} />
 
                       <Route path="/about" element={<AboutScreen />} />
                       <Route path="*" element={<NotFoundScreen />} />
