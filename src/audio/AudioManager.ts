@@ -852,6 +852,15 @@ class AudioManager {
     public async initialize() {
         // Set playback audio session synchronously inside the user gesture for iOS
         this.setAudioSessionType('playback');
+        // Kick off AudioContext.resume() synchronously inside the tap gesture (critical for iOS Safari iframes)
+        try {
+            const rawCtx = Tone.getContext().rawContext as AudioContext;
+            if (rawCtx && rawCtx.state !== 'running' && rawCtx.state !== 'closed') {
+                void rawCtx.resume();
+            }
+        } catch {
+            // Ignore if rawContext is not yet available
+        }
         if (this.isInitialized) {
             // Always resume inside the user gesture in case iOS suspended/interrupted the context
             const resumed = await this.resumeWithTimeout(1200);
