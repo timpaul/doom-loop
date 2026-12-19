@@ -1939,6 +1939,7 @@ function SoundGroupPanel({
                 onDragOver={handleMixDragOver}
                 onDrop={handleMixDrop}
               >
+                <SectionTabs activeTab="library" />
                 <div className="top-play-area">
                   <button
                     className="tracks-nav-btn"
@@ -2825,6 +2826,7 @@ const useAudioActions = () => {
                 onDragOver={handleContainerDragOver}
                 onDrop={handleDrop}
               >
+                <SectionTabs activeTab="library" />
                 <div className="top-play-area">
                   <button
                     className="tracks-nav-btn"
@@ -3525,8 +3527,8 @@ function SectionTabs({ activeTab }: { activeTab: 'library' | 'community' }) {
 
                   return (
                   <div className="app-container load-screen">
-                    <img src={`${import.meta.env.BASE_URL}doom-logo.png`} alt="Doom Loop Logo" className="doom-logo-img" />
                     <SectionTabs activeTab="library" />
+                    <img src={`${import.meta.env.BASE_URL}doom-logo.png`} alt="Doom Loop Logo" className="doom-logo-img" />
 
                     {isLibraryEmpty ? (
                       <main className="main-content">
@@ -3918,8 +3920,8 @@ function SectionTabs({ activeTab }: { activeTab: 'library' | 'community' }) {
 
                   return (
                   <div className="app-container load-screen">
-                    <img src={`${import.meta.env.BASE_URL}doom-logo.png`} alt="Doom Loop Logo" className="doom-logo-img" />
                     <SectionTabs activeTab="community" />
+                    <img src={`${import.meta.env.BASE_URL}doom-logo.png`} alt="Doom Loop Logo" className="doom-logo-img" />
 
                     <div className="segmented-control">
                       <button
@@ -4177,6 +4179,7 @@ function SectionTabs({ activeTab }: { activeTab: 'library' | 'community' }) {
 
                   return (
                   <div className="app-container">
+                    <SectionTabs activeTab="community" />
                     <div className="top-play-area">
                       <button
                         className="tracks-nav-btn"

@@ -2,8 +2,7 @@
 
 @media screen and (min-width: 960px) {
     html {
-        margin-left: calc(100vw - 100%);
-        margin-right: 0;
+        scrollbar-gutter: stable;
     }
 }
 
@@ -32,7 +31,7 @@ header {
     width: 100%;
     margin: 0 auto;
     padding: 32px 1rem 32px 1rem;
-    border-bottom: 2px solid #222222;
+    border-bottom: 3px solid #222222;
     position: relative;
 }
 
@@ -1211,8 +1210,18 @@ body.embed-mode #root {
     display: flex;
     justify-content: center;
     align-items: flex-end;
-    width: 100%;
+    align-self: center;
+    width: 100vw;
+    margin-top: 10px;
     border-bottom: 1px solid var(--border-color);
+}
+
+.section-tabs+.doom-logo-img {
+    margin-top: 16px;
+}
+
+.section-tabs+.top-play-area {
+    padding-top: 10px;
 }
 
 .section-tab {
