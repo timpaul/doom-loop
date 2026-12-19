@@ -1772,8 +1772,7 @@
           "detune": 0,
           "groupId": "grp_redux_moons"
         }
-      ],
-      "stagger": 0
+      ]
     }
   ]
 }

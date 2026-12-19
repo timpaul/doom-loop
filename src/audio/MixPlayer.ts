@@ -1,7 +1,7 @@
 import { audioManager } from './AudioManager';
 import { AudioEngine } from './AudioEngine';
 import type { MixState, TrackState, MixItem, SoundGroupState, SoundState } from '../types';
-import { getTrackGranulatorParams, getMaxCrossFadeMinutes, getStaggerIndexMap } from '../types';
+import { getTrackGranulatorParams, getMaxCrossFadeMinutes } from '../types';
 import * as Tone from 'tone';
 
 export interface MixScheduleItem {
@@ -42,7 +42,6 @@ export class MixPlayer {
     private trackRunners: Map<string, {
         isSolo: boolean;
         soloTimer: ReturnType<typeof setTimeout> | null;
-        staggerTimer: ReturnType<typeof setTimeout> | null;
         sync: () => void;
         setupListeners: () => void;
     }> = new Map();
@@ -532,10 +531,6 @@ export class MixPlayer {
                 clearTimeout(runner.soloTimer);
                 runner.soloTimer = null;
             }
-            if (runner.staggerTimer) {
-                clearTimeout(runner.staggerTimer);
-                runner.staggerTimer = null;
-            }
         }
         this.trackRunners.clear();
     }
@@ -635,30 +630,15 @@ export class MixPlayer {
         if (existingRunner?.soloTimer) {
             clearTimeout(existingRunner.soloTimer);
         }
-        if (existingRunner?.staggerTimer) {
-            clearTimeout(existingRunner.staggerTimer);
-        }
-
-        const staggerSeconds = trackGroupPlayMode === 'all' ? Math.max(0, track.stagger ?? 0) : 0;
-        const staggerMap = staggerSeconds > 0 ? getStaggerIndexMap(track.sounds, soundGroups) : null;
-        const playStartMs = Date.now();
 
         const runner = {
             isSolo: this.isItemSolo(item.mixItemId),
             soloTimer: null as ReturnType<typeof setTimeout> | null,
-            staggerTimer: null as ReturnType<typeof setTimeout> | null,
             sync: () => { /* populated below */ },
             setupListeners: () => { /* populated below */ }
         };
 
         const syncTrackSounds = () => {
-            if (runner.staggerTimer) {
-                clearTimeout(runner.staggerTimer);
-                runner.staggerTimer = null;
-            }
-            const elapsedSec = staggerSeconds > 0 ? Math.max(0, (Date.now() - playStartMs) / 1000) : 0;
-            let nextStaggerStartSec: number | null = null;
-
             this.getAudibleSounds(track).forEach(sound => {
                 let isGroupMuted = false;
                 let isGroupStandby = false;
@@ -673,45 +653,9 @@ export class MixPlayer {
                     }
                 }
                 const isCrossfadeHold = Boolean(sound.skipCrossfades && !runner.isSolo);
-
-                let isStaggerHold = false;
-                let staggerFade: { duration: number; startProgress: number; key: string } | undefined;
-                if (!isGroupMuted && staggerSeconds > 0 && staggerMap) {
-                    const staggerIdx = staggerMap.get(sound.id) ?? 0;
-                    if (staggerIdx > 0) {
-                        const fadeDuration = staggerSeconds * 0.5;
-                        const startSec = (staggerIdx - 0.5) * staggerSeconds;
-                        if (elapsedSec < startSec - 0.02) {
-                            isStaggerHold = true;
-                            if (nextStaggerStartSec === null || startSec < nextStaggerStartSec) {
-                                nextStaggerStartSec = startSec;
-                            }
-                        } else {
-                            const fadeElapsed = Math.max(0, elapsedSec - startSec);
-                            if (fadeElapsed < fadeDuration) {
-                                staggerFade = {
-                                    duration: fadeDuration - fadeElapsed,
-                                    startProgress: Math.min(1, fadeElapsed / fadeDuration),
-                                    key: `${item.mixItemId}-${playStartMs}-${staggerIdx}-${staggerSeconds}`
-                                };
-                            }
-                        }
-                    }
-                }
-
                 const effectiveSound = isGroupMuted ? { ...sound, isMuted: true } : sound;
-                audioManager.syncSoundState(effectiveSound, true, item.mixItemId, isGroupStandby || isCrossfadeHold || isStaggerHold, staggerFade);
+                audioManager.syncSoundState(effectiveSound, true, item.mixItemId, isGroupStandby || isCrossfadeHold);
             });
-
-            if (nextStaggerStartSec !== null) {
-                const waitMs = Math.max(20, Math.round((nextStaggerStartSec - elapsedSec) * 1000));
-                runner.staggerTimer = setTimeout(() => {
-                    runner.staggerTimer = null;
-                    if (!this.isPlaying || this.trackRunners.get(item.mixItemId) !== runner) return;
-                    runner.sync();
-                    runner.setupListeners();
-                }, waitMs);
-            }
         };
 
         const setupGroupSwitch = (group: SoundGroupState, activeSoundId: string) => {
@@ -827,10 +771,6 @@ export class MixPlayer {
             if (runner.soloTimer) {
                 clearTimeout(runner.soloTimer);
                 runner.soloTimer = null;
-            }
-            if (runner.staggerTimer) {
-                clearTimeout(runner.staggerTimer);
-                runner.staggerTimer = null;
             }
             this.trackRunners.delete(item.mixItemId);
         }

@@ -62,7 +62,7 @@ export const COMMUNITY_TRACKS: TrackState[] = Array.from(commTrackMap.values()).
 export const COMMUNITY_MIXES: MixState[] = communityMixesList;
 
 
-import { DEFAULT_MIX, getMaxCrossFadeMinutes, rebalanceMixWeights, getStaggerIndexMap } from '../types';
+import { DEFAULT_MIX, getMaxCrossFadeMinutes, rebalanceMixWeights } from '../types';
 import type { MixState, MixItem } from '../types';
 
 export interface AppState {
@@ -570,7 +570,6 @@ const appReducer = (state: AppState, action: Action): AppState => {
                     soundGroups: state.soundGroups,
                     groupPlayMode: 'all',
                     groupSwitchProbability: 0,
-                    stagger: 0,
                     ...action.payload
                 }];
             }
@@ -693,7 +692,6 @@ const appReducer = (state: AppState, action: Action): AppState => {
                 reverbHighCut: trackToDuplicate.reverbHighCut ?? 20000,
                 groupPlayMode: trackToDuplicate.groupPlayMode ?? 'all',
                 groupSwitchProbability: trackToDuplicate.groupSwitchProbability ?? 0,
-                stagger: trackToDuplicate.stagger ?? 0,
                 sounds: trackToDuplicate.sounds.map((s, index) => ({
                     ...s,
                     id: `${Date.now()}-${index}`,
@@ -752,7 +750,6 @@ const appReducer = (state: AppState, action: Action): AppState => {
                     reverbHighCut: typeof importData.reverbHighCut === 'number' ? importData.reverbHighCut : 20000,
                     groupPlayMode: importData.groupPlayMode ?? 'all',
                     groupSwitchProbability: typeof importData.groupSwitchProbability === 'number' ? importData.groupSwitchProbability : 0,
-                    stagger: typeof importData.stagger === 'number' ? importData.stagger : 0,
                     sounds: importedSounds,
                     soundGroups: Array.isArray(importData.soundGroups) ? importData.soundGroups : []
                 };
@@ -1123,9 +1120,6 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     const prevPlaybackModeRef = useRef(state.playbackMode);
     const prevIsPlayingRef = useRef(state.isPlaying);
     const hasPlayedRef = useRef(false);
-    const trackPlayStartMsRef = useRef<number>(0);
-    const staggerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-    const [staggerTick, setStaggerTick] = useState(0);
     const [audioRecoveryCount, setAudioRecoveryCount] = useState(0);
 
     // LocalStorage Syncing
@@ -1294,20 +1288,8 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
                         audioManager.clearAll();
                     }
 
-                    if (!prevIsPlayingRef.current || modeChanged || prevTrackIdRef.current !== state.currentTrackId) {
-                        trackPlayStartMsRef.current = Date.now();
-                    }
-                    if (staggerTimerRef.current) {
-                        clearTimeout(staggerTimerRef.current);
-                        staggerTimerRef.current = null;
-                    }
-
                     const currentTrack = state.savedTracks.find(t => t.id === state.currentTrackId) || state.communityTracks.find(t => t.id === state.currentTrackId);
                     const trackGroupPlayMode = currentTrack?.groupPlayMode ?? 'all';
-                    const staggerSeconds = trackGroupPlayMode === 'all' ? Math.max(0, currentTrack?.stagger ?? 0) : 0;
-                    const staggerMap = staggerSeconds > 0 ? getStaggerIndexMap(state.sounds, state.soundGroups) : null;
-                    const elapsedSec = staggerSeconds > 0 ? Math.max(0, (Date.now() - trackPlayStartMsRef.current) / 1000) : 0;
-                    let nextStaggerStartSec: number | null = null;
                     audioManager.setTrackGain(currentTrack?.gain ?? 0);
                     audioManager.setTrackTranspose(currentTrack?.transpose ?? 0);
                     audioManager.setTrackSpatialize(currentTrack?.spatialize ?? currentTrack?.stereoWidth ?? 1);
@@ -1341,44 +1323,9 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
                         }
 
                         const effectiveIsMuted = sound.isMuted || isGroupMuted;
-                        let isStaggerHold = false;
-                        let staggerFade: { duration: number; startProgress: number; key: string } | undefined;
-                        if (!effectiveIsMuted && staggerSeconds > 0 && staggerMap) {
-                            const staggerIdx = staggerMap.get(sound.id) ?? 0;
-                            if (staggerIdx > 0) {
-                                const fadeDuration = staggerSeconds * 0.5;
-                                const startSec = (staggerIdx - 0.5) * staggerSeconds;
-                                if (elapsedSec < startSec - 0.02) {
-                                    isStaggerHold = true;
-                                    if (nextStaggerStartSec === null || startSec < nextStaggerStartSec) {
-                                        nextStaggerStartSec = startSec;
-                                    }
-                                } else {
-                                    const fadeElapsed = Math.max(0, elapsedSec - startSec);
-                                    if (fadeElapsed < fadeDuration) {
-                                        staggerFade = {
-                                            duration: fadeDuration - fadeElapsed,
-                                            startProgress: Math.min(1, fadeElapsed / fadeDuration),
-                                            key: `${trackPlayStartMsRef.current}-${staggerIdx}-${staggerSeconds}`
-                                        };
-                                    }
-                                }
-                            }
-                        }
-
                         const effectiveSound = effectiveIsMuted !== sound.isMuted ? { ...sound, isMuted: effectiveIsMuted } : sound;
-                        audioManager.syncSoundState(effectiveSound, true, undefined, isGroupStandby || isStaggerHold, staggerFade);
+                        audioManager.syncSoundState(effectiveSound, true, undefined, isGroupStandby);
                     });
-
-                    if (nextStaggerStartSec !== null) {
-                        const waitMs = Math.max(20, Math.round((nextStaggerStartSec - elapsedSec) * 1000));
-                        staggerTimerRef.current = setTimeout(() => {
-                            staggerTimerRef.current = null;
-                            if (stateRef.current.isPlaying && stateRef.current.playbackMode === 'track') {
-                                setStaggerTick(t => t + 1);
-                            }
-                        }, waitMs);
-                    }
                     audioManager.cleanupEngines(state.sounds.map(s => s.id));
 
                     // Set up sequence end listeners for active sounds in groups
@@ -1500,10 +1447,6 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
                 prevIsPlayingRef.current = state.isPlaying;
             });
         } else {
-            if (staggerTimerRef.current) {
-                clearTimeout(staggerTimerRef.current);
-                staggerTimerRef.current = null;
-            }
             state.sounds.forEach(sound => {
                 audioManager.setOnSequenceEnd(sound.id, null);
             });
@@ -1512,7 +1455,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
             mixPlayer.pause();
             prevIsPlayingRef.current = false;
         }
-    }, [state.isPlaying, state.playbackMode, state.currentTrackId, state.currentMixId, state.sounds, state.soundGroups, state.activeGroupSoundIds, state.activeTrackGroupId, state.savedTracks, state.savedMixes, state.communityTracks, state.communityMixes, audioRecoveryCount, staggerTick]);
+    }, [state.isPlaying, state.playbackMode, state.currentTrackId, state.currentMixId, state.sounds, state.soundGroups, state.activeGroupSoundIds, state.activeTrackGroupId, state.savedTracks, state.savedMixes, state.communityTracks, state.communityMixes, audioRecoveryCount]);
 
     return (
         <AppContext.Provider value={{ state, dispatch }}>

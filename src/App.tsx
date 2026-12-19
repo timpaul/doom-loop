@@ -2857,20 +2857,6 @@ const useAudioActions = () => {
                                   </button>
                                 </div>
                               </div>
-                              {(currentTrack?.groupPlayMode ?? 'all') === 'all' && (
-                                <div className="control-row">
-                                  <ControlLabel help="TRACK.Stagger">Stagger</ControlLabel>
-                                  <Slider
-                                    min="0"
-                                    max="600"
-                                    step="1"
-                                    value={Math.round(currentTrack?.stagger ?? 0)}
-                                    onChange={e => dispatch({ type: 'UPDATE_TRACK_META', payload: { stagger: parseInt(e.target.value, 10) } })}
-                                    aria-label="Track Stagger"
-                                    displayValue={formatSecondsDisplay(currentTrack?.stagger ?? 0)}
-                                  />
-                                </div>
-                              )}
                               {(currentTrack?.groupPlayMode ?? 'all') !== 'all' && (
                                 <div className="control-row">
                                   <ControlLabel help="TRACK.GroupSwitch">Switch</ControlLabel>

@@ -139,8 +139,6 @@ export class AudioEngine {
     private currentDetuneLfoType: LFOModType = 'sine';
 
     private dryGain: Tone.Gain;
-    private staggerGain: Tone.Gain;
-    private activeStaggerKey: string = '';
     private reverbSendGain: Tone.Gain;
     private granulatorSendGain: Tone.Gain;
     private currentReverbAmount = 0;
@@ -193,7 +191,6 @@ export class AudioEngine {
         this.randomPanSignal = new Tone.Signal(0);
 
         this.dryGain = new Tone.Gain(1);
-        this.staggerGain = new Tone.Gain(1);
         this.reverbSendGain = new Tone.Gain(0);
         this.granulatorSendGain = new Tone.Gain(0);
         this.distortion = new Tone.Distortion(0);
@@ -221,7 +218,7 @@ export class AudioEngine {
             slot(null, 'vibrato'),
             slot(this.panner, null),
         ];
-        this.channel.chain(this.staggerGain, this.lowCutFilter, this.filter, this.autoFilter, this.volLfoGain);
+        this.channel.chain(this.lowCutFilter, this.filter, this.autoFilter, this.volLfoGain);
         this.panner.connect(this.dryGain);
         this.dryGain.connect(outputDestination);
         this.panner.connect(this.reverbSendGain);
@@ -502,7 +499,6 @@ export class AudioEngine {
         this.onStep = null;
 
         this.dryGain.dispose();
-        this.staggerGain.dispose();
         this.reverbSendGain.dispose();
         this.granulatorSendGain.dispose();
         this.delay?.dispose();
@@ -522,7 +518,7 @@ export class AudioEngine {
         }
         if (this.isDisposed) return;
 
-        this.stopPlaybackOnly(); // Stop current playing without cancelling stagger fade
+        this.stop(); // Stop current playing
 
         this.currentSource = sourceType;
 
@@ -906,10 +902,9 @@ export class AudioEngine {
             }
             this.isContinuous = false;
         }
-        this.activeStaggerKey = '';
     }
 
-    private stopPlaybackOnly() {
+    public stop() {
         this.playToken++;
         this.isContinuous = false;
         if (this.sequencePart) {
@@ -944,53 +939,6 @@ export class AudioEngine {
         }
         this.currentSource = null;
         this.stopRandomLfos();
-    }
-
-    public stop() {
-        this.stopPlaybackOnly();
-        this.activeStaggerKey = '';
-        try {
-            const now = Tone.now();
-            this.staggerGain.gain.cancelScheduledValues(now);
-            this.staggerGain.gain.setValueAtTime(1, now);
-        } catch {
-            // Ignore if audio context is not running
-        }
-    }
-
-    /**
-     * Smooth S-curve (raised cosine) fade-in for track stagger.
-     * When fadeDurationSeconds <= 0 or startProgress >= 1, immediately sets gain to 1.
-     */
-    public setStaggerFade(fadeDurationSeconds: number, startProgress: number = 0, key: string = '') {
-        if (this.isDisposed) return;
-        const clampedStart = Math.max(0, Math.min(1, startProgress));
-        if (fadeDurationSeconds <= 0.01 || clampedStart >= 0.999) {
-            if (this.activeStaggerKey !== 'full') {
-                const now = Tone.now();
-                this.staggerGain.gain.cancelScheduledValues(now);
-                this.staggerGain.gain.setValueAtTime(1, now);
-                this.activeStaggerKey = 'full';
-            }
-            return;
-        }
-
-        if (key && this.activeStaggerKey === key) {
-            return;
-        }
-
-        const steps = 128;
-        const curve: number[] = new Array(steps);
-        for (let i = 0; i < steps; i++) {
-            const u = clampedStart + (1 - clampedStart) * (i / (steps - 1));
-            curve[i] = 0.5 - 0.5 * Math.cos(Math.PI * u);
-        }
-
-        const now = Tone.now();
-        this.staggerGain.gain.cancelScheduledValues(now);
-        this.staggerGain.gain.setValueAtTime(curve[0], now);
-        this.staggerGain.gain.setValueCurveAtTime(curve, now + 0.005, Math.max(0.02, fadeDurationSeconds));
-        this.activeStaggerKey = key || `fade-${now}`;
     }
 
     public setVolume(volume: number) {

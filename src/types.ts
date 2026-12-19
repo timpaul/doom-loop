@@ -120,7 +120,6 @@ export interface TrackState {
     reverbHighCut?: number;
     groupPlayMode?: GroupPlayMode;
     groupSwitchProbability?: number;
-    stagger?: number;
     sounds: SoundState[];
     soundGroups?: SoundGroupState[];
 }
@@ -178,39 +177,6 @@ export function getTrackItems(sounds: SoundState[], soundGroups: SoundGroupState
     }
 
     return items;
-}
-
-/**
- * Computes the 0-based top-level stagger index for each audible sound in a track,
- * ordered top-to-bottom as displayed in the track view.
- * Top-level sounds each get their own index; all sounds inside a top-level group
- * share that group's single index (sounds inside a group are never staggered relative
- * to each other). Muted top-level sounds and muted/empty groups are skipped.
- */
-export function getStaggerIndexMap(
-    sounds: SoundState[],
-    soundGroups: SoundGroupState[] = []
-): Map<string, number> {
-    const items = getTrackItems(sounds, soundGroups);
-    const map = new Map<string, number>();
-    let idx = 0;
-
-    for (const item of items) {
-        if (item.type === 'sound') {
-            if (!item.sound.isMuted) {
-                map.set(item.sound.id, idx++);
-            }
-        } else {
-            if (!item.group.isMuted && item.sounds.some(s => !s.isMuted)) {
-                const groupIdx = idx++;
-                for (const s of item.sounds) {
-                    map.set(s.id, groupIdx);
-                }
-            }
-        }
-    }
-
-    return map;
 }
 
 export function flattenTrackItems(items: TrackItem[]): { sounds: SoundState[]; soundGroups: SoundGroupState[] } {

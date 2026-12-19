@@ -1086,13 +1086,7 @@ class AudioManager {
         }
     }
 
-    public syncSoundState(
-        sound: SoundState,
-        isPlaying: boolean,
-        mixItemId?: string,
-        isGroupStandby?: boolean,
-        staggerFade?: { duration: number; startProgress: number; key: string }
-    ) {
+    public syncSoundState(sound: SoundState, isPlaying: boolean, mixItemId?: string, isGroupStandby?: boolean) {
         const engineId = mixItemId ? `${mixItemId}-${sound.id}` : sound.id;
         // Skip instantiating an AudioEngine for a sound that is currently in group standby;
         // it will be created on demand if/when the group switches to it.
@@ -1141,12 +1135,6 @@ class AudioManager {
             engine.stopSequence();
             this.previousSources.delete(engineId);
             return;
-        }
-
-        if (staggerFade) {
-            engine.setStaggerFade(staggerFade.duration, staggerFade.startProgress, staggerFade.key);
-        } else {
-            engine.setStaggerFade(0, 1, 'full');
         }
 
         let sourceConfigStr = '';

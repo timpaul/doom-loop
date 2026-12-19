@@ -102,7 +102,6 @@ export const CONTROL_HELP: Record<string, string> = {
   'TRACK.Notes': 'Any notes about the track, such as how it was made or when to listen to it.',
   'TRACK.GroupPlay': 'Control how groups in the track play: play all groups together, one random group at a time, or groups in sequence.',
   'TRACK.GroupSwitch': 'Probability of switching to a new group at the end of the longest sound sequencer length in the group.',
-  'TRACK.Stagger': 'Time between each top-level sound or sound group reaching full volume, from top to bottom. The first starts immediately; each subsequent one fades in along a smooth S-curve over half the stagger duration.',
 
   // Sound Group
   'GROUP.Group': 'Group sounds together to control how they play. The default behavior is to play one random sound at a time, but other settings are available.',
