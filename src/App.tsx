@@ -16,6 +16,7 @@ import { ControlLabel } from './components/ControlLabel'
 import { RateSlider } from './components/RateSlider'
 import { MobileActionMenu } from './components/MobileActionMenu'
 import { EmbedModal } from './components/EmbedModal'
+import { EmbedPlayer } from './components/EmbedPlayer'
 import { decodeEmbedPayload, type EmbeddedMixPayload } from './utils/embed'
 
 function exportTrackJson(track: TrackState) {
@@ -4087,10 +4088,11 @@ function ImportSharedScreen({ kind }: { kind: 'track' | 'mix' }) {
   }, [state.toastMessage, dispatch]);
 
                   const navigate = useNavigate();
+                  const isEmbedPath = location.pathname.startsWith('/embed/');
 
                   return (
                   <>
-                    <RouteSync />
+                    {!isEmbedPath && <RouteSync />}
                     <Routes>
                       <Route path="/" element={<Navigate to="/tracks" replace />} />
                       <Route path="/tracks" element={<ListScreen listMode="tracks" />} />
@@ -4105,14 +4107,17 @@ function ImportSharedScreen({ kind }: { kind: 'track' | 'mix' }) {
 
                       <Route path="/import/track" element={<ImportSharedScreen kind="track" />} />
                       <Route path="/import/mix" element={<ImportSharedScreen kind="mix" />} />
+                      <Route path="/embed/*" element={<EmbedPlayer />} />
 
                       <Route path="/about" element={<AboutScreen />} />
                       <Route path="*" element={<NotFoundScreen />} />
                     </Routes>
 
-                    <footer className="app-footer">
-                      &copy; 2026 <a href="https://www.timpaul.co.uk" target="_blank" rel="noopener noreferrer">Tim Paul</a> &middot; <button className="text-btn" onClick={() => navigate('/about')}>What <em>is</em> this?</button>
-                    </footer>
+                    {!isEmbedPath && (
+                      <footer className="app-footer">
+                        &copy; 2026 <a href="https://www.timpaul.co.uk" target="_blank" rel="noopener noreferrer">Tim Paul</a> &middot; <button className="text-btn" onClick={() => navigate('/about')}>What <em>is</em> this?</button>
+                      </footer>
+                    )}
 
                     {state.toastMessage && (
                       <div className="toast-notification">
