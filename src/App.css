@@ -1346,18 +1346,62 @@ body.embed-mode #root {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    /*background-color: #111111;*/
+    gap: 12px;
     background-color: #1e1e1e;
     border: 1px solid var(--border-color);
-    padding: 1rem 1rem 1rem 1.5rem;
+    padding: 0.75rem 1rem;
     border-radius: var(--border-radius);
     margin: -12px 0 -12px 0;
 }
 
-.quick-create-count {
-    color: var(--text-secondary);
-    font-size: 0.95rem;
+.list-search-wrapper {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+}
+
+.list-search-input {
+    width: 100%;
+    background-color: #111111;
+    color: var(--text-primary);
+    border: 1px solid transparent;
+    border-radius: 20px;
+    padding: 10px 32px 10px 16px;
+    font-size: 0.9rem;
     font-weight: 400;
+    outline: none;
+    transition: border-color 0.2s ease;
+    box-sizing: border-box;
+}
+
+.list-search-input::placeholder {
+    color: #666666;
+}
+
+.list-search-input:focus {
+    border-color: var(--accent-color);
+}
+
+.list-search-clear {
+    position: absolute;
+    right: 8px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-secondary);
+    font-size: 1.1rem;
+    line-height: 1;
+    transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.list-search-clear:hover {
+    color: var(--text-primary);
+    background-color: #2a2a2a;
 }
 
 .quick-create-btn {
@@ -1367,6 +1411,8 @@ body.embed-mode #root {
     border-radius: 20px;
     font-size: 0.85rem;
     font-weight: 500;
+    white-space: nowrap;
+    flex-shrink: 0;
     transition: all 0.2s ease;
 }
 
@@ -2060,6 +2106,12 @@ body:has(.action-sheet-backdrop) {
 
     .quick-create-panel {
         margin: 0;
+        padding: 0.65rem 0.75rem;
+        gap: 8px;
+    }
+
+    .quick-create-btn {
+        padding: 10px 14px;
     }
 
     .track-list {

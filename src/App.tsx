@@ -3503,6 +3503,25 @@ function SectionTabs({ activeTab }: { activeTab: 'library' | 'community' }) {
   };
 
   const isLibraryEmpty = state.savedTracks.length === 0 && state.savedMixes.length === 0;
+  const [searchQuery, setSearchQuery] = useState('');
+
+  useEffect(() => {
+    setSearchQuery('');
+  }, [listMode]);
+
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const filteredTracks = normalizedQuery
+    ? state.savedTracks.filter(t =>
+      (t.name || '').toLowerCase().includes(normalizedQuery) ||
+      (t.author || '').toLowerCase().includes(normalizedQuery)
+    )
+    : state.savedTracks;
+  const filteredMixes = normalizedQuery
+    ? state.savedMixes.filter(m =>
+      (m.name || '').toLowerCase().includes(normalizedQuery) ||
+      (m.author || '').toLowerCase().includes(normalizedQuery)
+    )
+    : state.savedMixes;
 
                   return (
                   <div className="app-container load-screen">
@@ -3560,12 +3579,32 @@ function SectionTabs({ activeTab }: { activeTab: 'library' | 'community' }) {
                     </div>
 
                     <div className="quick-create-panel">
-                      <span className="quick-create-count">
-                        {listMode === 'tracks'
-                          ? `${state.savedTracks.length} ${state.savedTracks.length === 1 ? 'track' : 'tracks'}`
-                          : `${state.savedMixes.length} ${state.savedMixes.length === 1 ? 'mix' : 'mixes'}`
-                        }
-                      </span>
+                      <div className="list-search-wrapper">
+                        <input
+                          type="text"
+                          className="list-search-input"
+                          value={searchQuery}
+                          onChange={e => setSearchQuery(e.target.value)}
+                          placeholder={listMode === 'tracks'
+                            ? `Search ${state.savedTracks.length} ${state.savedTracks.length === 1 ? 'track' : 'tracks'}`
+                            : `Search ${state.savedMixes.length} ${state.savedMixes.length === 1 ? 'mix' : 'mixes'}`
+                          }
+                          aria-label={listMode === 'tracks' ? 'Search tracks' : 'Search mixes'}
+                        />
+                        {searchQuery && (
+                          <button
+                            type="button"
+                            className="list-search-clear"
+                            onClick={() => setSearchQuery('')}
+                            aria-label="Clear search"
+                          >
+                            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true">
+                              <line x1="2.5" y1="2.5" x2="9.5" y2="9.5" />
+                              <line x1="9.5" y1="2.5" x2="2.5" y2="9.5" />
+                            </svg>
+                          </button>
+                        )}
+                      </div>
                       <button
                         className="quick-create-btn"
                         onClick={listMode === 'tracks' ? handleCreateNewTrack : handleCreateNewMix}
@@ -3580,8 +3619,10 @@ function SectionTabs({ activeTab }: { activeTab: 'library' | 'community' }) {
                           <div className="track-list">
                             {state.savedTracks.length === 0 ? (
                               <p className="empty-state">No saved tracks yet.</p>
+                            ) : filteredTracks.length === 0 ? (
+                              <p className="empty-state">No tracks matching &ldquo;{searchQuery.trim()}&rdquo;.</p>
                             ) : (
-                              state.savedTracks.map(track => {
+                              filteredTracks.map(track => {
                                 const isTrackPlaying = state.isPlaying && state.playbackMode === 'track' && state.currentTrackId === track.id;
                                 const byline = formatTrackByline(track);
                                 return (
@@ -3664,8 +3705,10 @@ function SectionTabs({ activeTab }: { activeTab: 'library' | 'community' }) {
                           <div className="track-list">
                             {state.savedMixes.length === 0 ? (
                               <p className="empty-state">No saved mixes yet.</p>
+                            ) : filteredMixes.length === 0 ? (
+                              <p className="empty-state">No mixes matching &ldquo;{searchQuery.trim()}&rdquo;.</p>
                             ) : (
-                              state.savedMixes.map(mix => {
+                              filteredMixes.map(mix => {
                                 const isMixPlaying = state.isPlaying && state.playbackMode === 'mix' && state.currentMixId === mix.id;
 
                                 const isStopAfterActive = mix.shuffle && !mix.repeat && mix.stopAfter !== undefined && mix.stopAfter < mix.items.length;
@@ -3779,6 +3822,11 @@ function SectionTabs({ activeTab }: { activeTab: 'library' | 'community' }) {
                   const navigate = useNavigate();
                   const [isSubmitOpen, setIsSubmitOpen] = useState(false);
                   const [selectedItemToSubmit, setSelectedItemToSubmit] = useState<string | null>(null);
+                  const [searchQuery, setSearchQuery] = useState('');
+
+                  useEffect(() => {
+                    setSearchQuery('');
+                  }, [listMode]);
 
   const handleSubmitTrack = () => {
     if (!selectedItemToSubmit) return;
@@ -3854,6 +3902,19 @@ function SectionTabs({ activeTab }: { activeTab: 'library' | 'community' }) {
   };
 
                   const submittableItems = listMode === 'tracks' ? state.savedTracks : state.savedMixes;
+                  const normalizedQuery = searchQuery.trim().toLowerCase();
+                  const filteredCommunityTracks = normalizedQuery
+                    ? state.communityTracks.filter(t =>
+                      (t.name || '').toLowerCase().includes(normalizedQuery) ||
+                      (t.author || '').toLowerCase().includes(normalizedQuery)
+                    )
+                    : state.communityTracks;
+                  const filteredCommunityMixes = normalizedQuery
+                    ? state.communityMixes.filter(m =>
+                      (m.name || '').toLowerCase().includes(normalizedQuery) ||
+                      (m.author || '').toLowerCase().includes(normalizedQuery)
+                    )
+                    : state.communityMixes;
 
                   return (
                   <div className="app-container load-screen">
@@ -3876,12 +3937,32 @@ function SectionTabs({ activeTab }: { activeTab: 'library' | 'community' }) {
                     </div>
 
                     <div className="quick-create-panel">
-                      <span className="quick-create-count">
-                        {listMode === 'tracks'
-                          ? `${state.communityTracks.length} ${state.communityTracks.length === 1 ? 'track' : 'tracks'}`
-                          : `${state.communityMixes.length} ${state.communityMixes.length === 1 ? 'mix' : 'mixes'}`
-                        }
-                      </span>
+                      <div className="list-search-wrapper">
+                        <input
+                          type="text"
+                          className="list-search-input"
+                          value={searchQuery}
+                          onChange={e => setSearchQuery(e.target.value)}
+                          placeholder={listMode === 'tracks'
+                            ? `Search ${state.communityTracks.length} ${state.communityTracks.length === 1 ? 'track' : 'tracks'}`
+                            : `Search ${state.communityMixes.length} ${state.communityMixes.length === 1 ? 'mix' : 'mixes'}`
+                          }
+                          aria-label={listMode === 'tracks' ? 'Search community tracks' : 'Search community mixes'}
+                        />
+                        {searchQuery && (
+                          <button
+                            type="button"
+                            className="list-search-clear"
+                            onClick={() => setSearchQuery('')}
+                            aria-label="Clear search"
+                          >
+                            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true">
+                              <line x1="2.5" y1="2.5" x2="9.5" y2="9.5" />
+                              <line x1="9.5" y1="2.5" x2="2.5" y2="9.5" />
+                            </svg>
+                          </button>
+                        )}
+                      </div>
                       <button
                         className="quick-create-btn"
                         onClick={() => {
@@ -3898,8 +3979,10 @@ function SectionTabs({ activeTab }: { activeTab: 'library' | 'community' }) {
                         <div className="track-list">
                           {state.communityTracks.length === 0 ? (
                             <p className="empty-state">No community tracks yet.</p>
+                          ) : filteredCommunityTracks.length === 0 ? (
+                            <p className="empty-state">No tracks matching &ldquo;{searchQuery.trim()}&rdquo;.</p>
                           ) : (
-                            state.communityTracks.map(track => {
+                            filteredCommunityTracks.map(track => {
                               const isTrackPlaying = state.isPlaying && state.playbackMode === 'track' && state.currentTrackId === track.id;
                               const isInLibrary = state.savedTracks.some(t => t.id === track.id);
                               const byline = formatTrackByline(track);
@@ -3945,8 +4028,10 @@ function SectionTabs({ activeTab }: { activeTab: 'library' | 'community' }) {
                         <div className="track-list">
                           {state.communityMixes.length === 0 ? (
                             <p className="empty-state">No community mixes yet.</p>
+                          ) : filteredCommunityMixes.length === 0 ? (
+                            <p className="empty-state">No mixes matching &ldquo;{searchQuery.trim()}&rdquo;.</p>
                           ) : (
-                            state.communityMixes.map(mix => {
+                            filteredCommunityMixes.map(mix => {
                               const isMixPlaying = state.isPlaying && state.playbackMode === 'mix' && state.currentMixId === mix.id;
                               const hasMissingCommunityTracks = mix.items.some(
                                 item => state.communityTracks.some(ct => ct.id === item.trackId) && !state.savedTracks.some(t => t.id === item.trackId)
