@@ -138,6 +138,7 @@ export class AudioEngine {
     private currentFilterLfoType: LFOModType = 'sine';
     private currentDetuneLfoType: LFOModType = 'sine';
 
+    private groupGain: Tone.Gain;
     private dryGain: Tone.Gain;
     private reverbSendGain: Tone.Gain;
     private granulatorSendGain: Tone.Gain;
@@ -190,6 +191,7 @@ export class AudioEngine {
         // Random modulation signal for Pan (permanently connected so connectSignal never wipes out base pan)
         this.randomPanSignal = new Tone.Signal(0);
 
+        this.groupGain = new Tone.Gain(1);
         this.dryGain = new Tone.Gain(1);
         this.reverbSendGain = new Tone.Gain(0);
         this.granulatorSendGain = new Tone.Gain(0);
@@ -219,13 +221,14 @@ export class AudioEngine {
             slot(this.panner, null),
         ];
         this.channel.chain(this.lowCutFilter, this.filter, this.autoFilter, this.volLfoGain);
-        this.panner.connect(this.dryGain);
+        this.panner.connect(this.groupGain);
+        this.groupGain.connect(this.dryGain);
         this.dryGain.connect(outputDestination);
-        this.panner.connect(this.reverbSendGain);
+        this.groupGain.connect(this.reverbSendGain);
         if (reverbDestination) {
             this.reverbSendGain.connect(reverbDestination);
         }
-        this.panner.connect(this.granulatorSendGain);
+        this.groupGain.connect(this.granulatorSendGain);
         if (granulatorDestination) {
             this.granulatorSendGain.connect(granulatorDestination);
         }
@@ -498,6 +501,7 @@ export class AudioEngine {
         this.onStep?.(null, []);
         this.onStep = null;
 
+        this.groupGain.dispose();
         this.dryGain.dispose();
         this.reverbSendGain.dispose();
         this.granulatorSendGain.dispose();
@@ -950,6 +954,20 @@ export class AudioEngine {
             // log scale for human hearing
             const db = Tone.gainToDb(volume);
             this.channel.volume.rampTo(db, 0.1);
+        }
+    }
+
+    public setGroupGain(gain: number, rampTime = 0, fromGain?: number) {
+        if (this.isDisposed) return;
+        const clamped = Math.max(0, Math.min(1, gain));
+        const now = Tone.now();
+        this.groupGain.gain.cancelScheduledValues(now);
+        if (rampTime > 0) {
+            const start = fromGain !== undefined ? Math.max(0, Math.min(1, fromGain)) : this.groupGain.gain.value;
+            this.groupGain.gain.setValueAtTime(start, now);
+            this.groupGain.gain.linearRampToValueAtTime(clamped, now + rampTime);
+        } else {
+            this.groupGain.gain.setValueAtTime(clamped, now);
         }
     }
 

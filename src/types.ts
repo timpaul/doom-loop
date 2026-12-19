@@ -90,6 +90,9 @@ export interface SoundGroupState {
     isMuted?: boolean;
     playMode?: GroupPlayMode;
     switchProbability?: number;
+    startDelay?: number; // 0 to 1 (percentage of track length in a mix)
+    endPadding?: number; // 0 to 1 (percentage of track length remaining after group ends in a mix)
+    fadeDuration?: number; // seconds (0 to 600), fade in/out duration in a mix
 }
 
 export interface TrackState {

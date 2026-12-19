@@ -1353,6 +1353,9 @@ function SoundGroupPanel({
   const [canDrag, setCanDrag] = useState(false);
   const playMode = group.playMode ?? 'random';
   const switchProb = group.switchProbability ?? 0;
+  const startDelay = Math.max(0, Math.min(0.99, group.startDelay ?? 0));
+  const endPadding = Math.max(0, Math.min(0.99, group.endPadding ?? 0));
+  const fadeDuration = Math.max(0, Math.min(600, group.fadeDuration ?? 0));
 
   return (
     <div
@@ -1475,6 +1478,52 @@ function SoundGroupPanel({
                       onChange={e => onUpdateGroup({ switchProbability: parseFloat(e.target.value) })}
                       aria-label="Group Switch"
                       displayValue={formatPercentDisplay(switchProb)}
+                    />
+                  </div>
+                )}
+                <div className="control-row">
+                  <ControlLabel help="GROUP.Start">Start</ControlLabel>
+                  <Slider
+                    min="0"
+                    max="1"
+                    step="0.01"
+                    value={startDelay}
+                    onChange={e => {
+                      const raw = parseFloat(e.target.value);
+                      const maxStart = Math.max(0, Math.round((0.99 - endPadding) * 100) / 100);
+                      onUpdateGroup({ startDelay: Math.min(raw, maxStart) });
+                    }}
+                    aria-label="Group Start"
+                    displayValue={formatPercentDisplay(startDelay)}
+                  />
+                </div>
+                <div className="control-row">
+                  <ControlLabel help="GROUP.End">End</ControlLabel>
+                  <Slider
+                    min="0"
+                    max="1"
+                    step="0.01"
+                    value={endPadding}
+                    onChange={e => {
+                      const raw = parseFloat(e.target.value);
+                      const maxEnd = Math.max(0, Math.round((0.99 - startDelay) * 100) / 100);
+                      onUpdateGroup({ endPadding: Math.min(raw, maxEnd) });
+                    }}
+                    aria-label="Group End"
+                    displayValue={formatPercentDisplay(endPadding)}
+                  />
+                </div>
+                {(startDelay > 0 || endPadding > 0) && (
+                  <div className="control-row">
+                    <ControlLabel help="GROUP.Fade">Fade</ControlLabel>
+                    <Slider
+                      min="0"
+                      max="600"
+                      step="5"
+                      value={Math.round(fadeDuration)}
+                      onChange={e => onUpdateGroup({ fadeDuration: parseInt(e.target.value, 10) })}
+                      aria-label="Group Fade"
+                      displayValue={formatSecondsDisplay(fadeDuration)}
                     />
                   </div>
                 )}

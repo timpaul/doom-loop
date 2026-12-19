@@ -110,6 +110,9 @@ export const CONTROL_HELP: Record<string, string> = {
   'GROUP': 'Group sounds together to control how they play. The default behavior is to play one random sound at a time, but other settings are available.',
   'GROUP.Play': 'Play all sounds together, play one random sound at a time, or play sounds in sequence.',
   'GROUP.Switch': 'Probability of switching to a new sound when the current sound reaches the end of its sequence.',
+  'GROUP.Start': 'Mixes only: delay after the track starts before this group begins playing, as a percentage of the track length.',
+  'GROUP.End': 'Mixes only: amount of track time remaining after this group stops playing, as a percentage of the track length.',
+  'GROUP.Fade': 'Mixes only: time taken to fade the group in after Start and out after End. Only applies when Start or End is above 0%.',
 
   // Effects
   'EFFECTS.Reverb': 'Amount of sound sent to the track reverb.',

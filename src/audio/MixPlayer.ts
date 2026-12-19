@@ -14,6 +14,66 @@ export interface MixScheduleItem {
     fadeState: 'idle' | 'starting' | 'fadingIn' | 'playing' | 'fadingOut' | 'done';
 }
 
+type GroupSchedulePhase = 'before' | 'fadingIn' | 'playing' | 'fadingOut' | 'after' | 'disabled';
+
+interface GroupTimingWindow {
+    valid: boolean;
+    startSec: number;
+    endSec: number;
+    fadeInSec: number;
+    fadeOutSec: number;
+    fadeOutEndSec: number;
+}
+
+function getGroupTimingWindow(group: SoundGroupState, trackLengthSec: number): GroupTimingWindow {
+    if (trackLengthSec <= 0) {
+        return { valid: false, startSec: 0, endSec: 0, fadeInSec: 0, fadeOutSec: 0, fadeOutEndSec: 0 };
+    }
+    const startPct = Math.max(0, Math.min(1, group.startDelay ?? 0));
+    const endPct = Math.max(0, Math.min(1, group.endPadding ?? 0));
+    const fadeSec = Math.max(0, group.fadeDuration ?? 0);
+
+    const startSec = startPct * trackLengthSec;
+    const endSec = (1 - endPct) * trackLengthSec;
+    const activeDuration = endSec - startSec;
+
+    if (activeDuration <= 0.001) {
+        return { valid: false, startSec, endSec, fadeInSec: 0, fadeOutSec: 0, fadeOutEndSec: endSec };
+    }
+
+    // Skip fade-in when Start = 0%, skip fade-out when End = 0%
+    const fadeInSec = startPct > 0 ? Math.min(fadeSec, activeDuration) : 0;
+    const remainingAfterEnd = Math.max(0, trackLengthSec - endSec);
+    const fadeOutSec = endPct > 0 ? Math.min(fadeSec, remainingAfterEnd) : 0;
+    const fadeOutEndSec = endSec + fadeOutSec;
+
+    return {
+        valid: true,
+        startSec,
+        endSec,
+        fadeInSec,
+        fadeOutSec,
+        fadeOutEndSec
+    };
+}
+
+function evaluateGroupPhase(win: GroupTimingWindow, timeInItem: number): GroupSchedulePhase {
+    if (!win.valid) return 'disabled';
+    if (timeInItem < win.startSec) return 'before';
+    if (win.fadeInSec > 0 && timeInItem < win.startSec + win.fadeInSec) return 'fadingIn';
+    if (timeInItem < win.endSec) return 'playing';
+    if (win.fadeOutSec > 0 && timeInItem < win.fadeOutEndSec) return 'fadingOut';
+    return 'after';
+}
+
+function isGroupAudiblePhase(phase: GroupSchedulePhase | undefined): boolean {
+    return phase === undefined || phase === 'fadingIn' || phase === 'playing' || phase === 'fadingOut';
+}
+
+function isGroupEligiblePhase(phase: GroupSchedulePhase | undefined): boolean {
+    return phase === undefined || phase === 'fadingIn' || phase === 'playing';
+}
+
 function shuffleArray<T>(array: T[]): T[] {
     const arr = [...array];
     for (let i = arr.length - 1; i > 0; i--) {
@@ -44,6 +104,7 @@ export class MixPlayer {
         soloTimer: ReturnType<typeof setTimeout> | null;
         sync: () => void;
         setupListeners: () => void;
+        updateGroupTiming: (timeInItem: number, trackLengthSec: number, forceResync?: boolean) => void;
     }> = new Map();
 
     private constructor() { }
@@ -227,6 +288,11 @@ export class MixPlayer {
                 // By marking it 'starting', the next tick will recalculate 
                 // the crossfade ramps without calling startTrackSync() again.
                 item.fadeState = 'starting';
+                const runner = this.trackRunners.get(item.mixItemId);
+                if (runner) {
+                    const timeInItem = Math.max(0, this._currentTime - item.startTime);
+                    runner.updateGroupTiming(timeInItem, Math.max(0, item.endTime - item.startTime), true);
+                }
             }
         }
         window.dispatchEvent(new CustomEvent('mix-selection-changed', { detail: { mixId: this.mix.id } }));
@@ -500,6 +566,11 @@ export class MixPlayer {
                     audioManager.fadeTrack(item.mixItemId, 1, 0.1);
                     item.fadeState = 'playing';
                 }
+
+                const runner = this.trackRunners.get(item.mixItemId);
+                if (runner) {
+                    runner.updateGroupTiming(timeInItem, Math.max(0, item.endTime - item.startTime));
+                }
             } else {
                 // Should not be playing
                 if (item.fadeState !== 'idle' && item.fadeState !== 'done') {
@@ -601,12 +672,41 @@ export class MixPlayer {
         audioManager.setTrackFripp(track.fripp ?? 0, item.mixItemId);
         audioManager.setTrackGranulator(getTrackGranulatorParams(track), item.mixItemId);
         const groupChosen = new Map<string, string>();
+        const groupPhases = new Map<string, GroupSchedulePhase>();
         const soundGroups = track.soundGroups || [];
         const groupMap = new Map(soundGroups.map(g => [g.id, g]));
 
+        const initialTimeInItem = Math.max(0, this._currentTime - item.startTime);
+        const initialTrackLengthSec = Math.max(0, item.endTime - item.startTime);
+
+        for (const group of soundGroups) {
+            if (group.isMuted) continue;
+            const win = getGroupTimingWindow(group, initialTrackLengthSec);
+            const phase = evaluateGroupPhase(win, initialTimeInItem);
+            groupPhases.set(group.id, phase);
+            if (phase === 'before' || phase === 'disabled' || phase === 'after') {
+                audioManager.setGroupGain(item.mixItemId, group.id, 0, 0);
+            } else if (phase === 'fadingIn') {
+                const elapsed = Math.max(0, initialTimeInItem - win.startSec);
+                const startGain = win.fadeInSec > 0 ? Math.min(1, elapsed / win.fadeInSec) : 1;
+                const remaining = Math.max(0.02, win.startSec + win.fadeInSec - initialTimeInItem);
+                audioManager.setGroupGain(item.mixItemId, group.id, 1, remaining, startGain);
+            } else if (phase === 'playing') {
+                audioManager.setGroupGain(item.mixItemId, group.id, 1, 0);
+            } else if (phase === 'fadingOut') {
+                const elapsed = Math.max(0, initialTimeInItem - win.endSec);
+                const startGain = win.fadeOutSec > 0 ? Math.max(0, 1 - elapsed / win.fadeOutSec) : 0;
+                const remaining = Math.max(0.02, win.fadeOutEndSec - initialTimeInItem);
+                audioManager.setGroupGain(item.mixItemId, group.id, 0, remaining, startGain);
+            }
+        }
+
         const trackGroupPlayMode = track.groupPlayMode ?? 'all';
         const trackGroupSwitchProb = track.groupSwitchProbability ?? 0;
-        const eligibleTrackGroups = soundGroups.filter(g => !g.isMuted);
+        const getEligibleTrackGroups = () => soundGroups.filter(
+            g => !g.isMuted && isGroupEligiblePhase(groupPhases.get(g.id))
+        );
+        const eligibleTrackGroups = getEligibleTrackGroups();
         let chosenTrackGroupId: string | null = null;
         if (trackGroupPlayMode !== 'all' && eligibleTrackGroups.length > 0) {
             chosenTrackGroupId = trackGroupPlayMode === 'sequence'
@@ -635,7 +735,8 @@ export class MixPlayer {
             isSolo: this.isItemSolo(item.mixItemId),
             soloTimer: null as ReturnType<typeof setTimeout> | null,
             sync: () => { /* populated below */ },
-            setupListeners: () => { /* populated below */ }
+            setupListeners: () => { /* populated below */ },
+            updateGroupTiming: (() => { /* populated below */ }) as (timeInItem: number, trackLengthSec: number, forceResync?: boolean) => void
         };
 
         const syncTrackSounds = () => {
@@ -646,7 +747,9 @@ export class MixPlayer {
                     const group = groupMap.get(sound.groupId);
                     if (!group || group.isMuted) {
                         isGroupMuted = true;
-                    } else if (trackGroupPlayMode !== 'all' && chosenTrackGroupId && chosenTrackGroupId !== sound.groupId) {
+                    } else if (!isGroupAudiblePhase(groupPhases.get(sound.groupId))) {
+                        isGroupStandby = true;
+                    } else if (trackGroupPlayMode !== 'all' && (!chosenTrackGroupId || chosenTrackGroupId !== sound.groupId)) {
                         isGroupStandby = true;
                     } else if (group.playMode !== 'all' && groupChosen.get(sound.groupId) !== sound.id) {
                         isGroupStandby = true;
@@ -704,7 +807,7 @@ export class MixPlayer {
 
                         const switchTrackGroup = (): boolean => {
                             if (trackGroupSwitchProb <= 0 || Math.random() >= trackGroupSwitchProb) return false;
-                            const eligible = soundGroups.filter(g => !g.isMuted);
+                            const eligible = getEligibleTrackGroups();
                             if (eligible.length <= 1) return false;
                             let nextGroup: SoundGroupState;
                             if (trackGroupPlayMode === 'sequence') {
@@ -758,8 +861,80 @@ export class MixPlayer {
             }
         };
 
+        const updateGroupTiming = (timeInItem: number, trackLengthSec: number, forceResync = false) => {
+            const latestTrack = this.tracks.get(item.trackId) ?? track;
+            const latestGroups = latestTrack.soundGroups || [];
+            let needsSync = false;
+
+            for (const group of latestGroups) {
+                groupMap.set(group.id, group);
+                if (group.isMuted) continue;
+                const win = getGroupTimingWindow(group, trackLengthSec);
+                const nextPhase = evaluateGroupPhase(win, timeInItem);
+                const prevPhase = groupPhases.get(group.id);
+
+                if (nextPhase !== prevPhase || forceResync) {
+                    groupPhases.set(group.id, nextPhase);
+                    const wasAudible = isGroupAudiblePhase(prevPhase);
+                    const nowAudible = isGroupAudiblePhase(nextPhase);
+
+                    if (nextPhase === 'before' || nextPhase === 'disabled') {
+                        audioManager.setGroupGain(item.mixItemId, group.id, 0, 0);
+                    } else if (nextPhase === 'fadingIn') {
+                        const elapsed = Math.max(0, timeInItem - win.startSec);
+                        const startGain = win.fadeInSec > 0 ? Math.min(1, elapsed / win.fadeInSec) : 1;
+                        const remaining = Math.max(0.02, win.startSec + win.fadeInSec - timeInItem);
+                        audioManager.setGroupGain(item.mixItemId, group.id, 1, remaining, startGain);
+                    } else if (nextPhase === 'playing') {
+                        if (prevPhase === 'before' && win.fadeInSec === 0) {
+                            audioManager.setGroupGain(item.mixItemId, group.id, 1, 0.02, 0);
+                        } else {
+                            audioManager.setGroupGain(item.mixItemId, group.id, 1, 0.05);
+                        }
+                    } else if (nextPhase === 'fadingOut') {
+                        const elapsed = Math.max(0, timeInItem - win.endSec);
+                        const startGain = win.fadeOutSec > 0 ? Math.max(0, 1 - elapsed / win.fadeOutSec) : 0;
+                        const remaining = Math.max(0.02, win.fadeOutEndSec - timeInItem);
+                        audioManager.setGroupGain(item.mixItemId, group.id, 0, remaining, startGain);
+                    } else if (nextPhase === 'after') {
+                        if (prevPhase === 'playing' || prevPhase === 'fadingIn') {
+                            audioManager.setGroupGain(item.mixItemId, group.id, 0, 0.05);
+                        } else {
+                            audioManager.setGroupGain(item.mixItemId, group.id, 0, 0);
+                        }
+                    }
+
+                    if (wasAudible !== nowAudible || forceResync) {
+                        needsSync = true;
+                    }
+                }
+            }
+
+            if (trackGroupPlayMode !== 'all') {
+                const currentEligible = chosenTrackGroupId && isGroupEligiblePhase(groupPhases.get(chosenTrackGroupId));
+                if (!currentEligible) {
+                    const eligible = getEligibleTrackGroups();
+                    const nextId = eligible.length > 0
+                        ? (trackGroupPlayMode === 'sequence'
+                            ? eligible[0].id
+                            : eligible[Math.floor(Math.random() * eligible.length)].id)
+                        : null;
+                    if (nextId !== chosenTrackGroupId) {
+                        chosenTrackGroupId = nextId;
+                        needsSync = true;
+                    }
+                }
+            }
+
+            if (needsSync) {
+                syncTrackSounds();
+                setupTrackGroupListeners();
+            }
+        };
+
         runner.sync = syncTrackSounds;
         runner.setupListeners = setupTrackGroupListeners;
+        runner.updateGroupTiming = updateGroupTiming;
         this.trackRunners.set(item.mixItemId, runner);
 
         setupTrackGroupListeners();

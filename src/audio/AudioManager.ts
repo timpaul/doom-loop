@@ -549,6 +549,9 @@ class AudioManager {
     private pendingDisposalEngines: Map<string, { engine: AudioEngine; timer: ReturnType<typeof setTimeout> }> = new Map();
     private soundPlayingSteps: Map<string, { step: number | null; notes: string[] }> = new Map();
     private stepListeners: Map<string, Set<(step: number | null, notes: string[]) => void>> = new Map();
+    private groupGainRamps: Map<string, { startGain: number; targetGain: number; startTime: number; endTime: number; version: number }> = new Map();
+    private engineGroupRampVersions: Map<string, number> = new Map();
+    private groupRampCounter = 0;
 
     private isInitialized = false;
     private isPlaybackActive = false;
@@ -1098,6 +1101,13 @@ class AudioManager {
         this.soundStates.set(engineId, sound);
         const bus = this.getTrackBus(mixItemId);
 
+        if (mixItemId && sound.groupId) {
+            const ramp = this.groupGainRamps.get(`${mixItemId}:${sound.groupId}`);
+            if (ramp && this.engineGroupRampVersions.get(engineId) !== ramp.version) {
+                this.applyGroupRampToEngine(engineId, engine, ramp);
+            }
+        }
+
         engine.setVolume(sound.isMuted ? 0 : sound.volume);
         engine.setPan(sound.pan);
         engine.setFilter(sound.filterFreq, sound.filterQ);
@@ -1270,6 +1280,7 @@ class AudioManager {
             if (!activeSet.has(id)) {
                 this.engines.delete(id);
                 this.previousSources.delete(id);
+                this.engineGroupRampVersions.delete(id);
                 engine.stop();
 
                 const existing = this.pendingDisposalEngines.get(id);
@@ -1314,6 +1325,9 @@ class AudioManager {
     }
 
     public stopTrack(mixItemId?: string) {
+        if (mixItemId) {
+            this.clearGroupGains(mixItemId);
+        }
         const bus = mixItemId ? this.trackBuses.get(mixItemId) : this.mainTrackBus;
         if (bus) {
             bus.stop();
@@ -1350,6 +1364,8 @@ class AudioManager {
         this.engines.clear();
         this.soundStates.clear();
         this.previousSources.clear();
+        this.groupGainRamps.clear();
+        this.engineGroupRampVersions.clear();
         this.trackBuses.forEach(bus => bus.dispose());
         this.trackBuses.clear();
         if (this.mainTrackBus) {
@@ -1366,6 +1382,7 @@ class AudioManager {
         const activeSet = new Set(activeMixItemIds);
         for (const [id, bus] of this.trackBuses.entries()) {
             if (!activeSet.has(id)) {
+                this.clearGroupGains(id);
                 const prefix = `${id}-`;
                 for (const [engineId, engine] of this.engines.entries()) {
                     if (engineId.startsWith(prefix)) {
@@ -1385,6 +1402,75 @@ class AudioManager {
                 }
                 bus.dispose();
                 this.trackBuses.delete(id);
+            }
+        }
+    }
+
+    private applyGroupRampToEngine(
+        engineId: string,
+        engine: AudioEngine,
+        ramp: { startGain: number; targetGain: number; startTime: number; endTime: number; version: number }
+    ) {
+        const now = Tone.now();
+        if (now >= ramp.endTime || ramp.endTime <= ramp.startTime) {
+            engine.setGroupGain(ramp.targetGain, 0);
+        } else {
+            const progress = Math.max(0, Math.min(1, (now - ramp.startTime) / (ramp.endTime - ramp.startTime)));
+            const current = ramp.startGain + (ramp.targetGain - ramp.startGain) * progress;
+            engine.setGroupGain(ramp.targetGain, ramp.endTime - now, current);
+        }
+        this.engineGroupRampVersions.set(engineId, ramp.version);
+    }
+
+    public setGroupGain(mixItemId: string, groupId: string, targetGain: number, rampTime = 0, fromGain?: number) {
+        const key = `${mixItemId}:${groupId}`;
+        const now = Tone.now();
+        const clampedTarget = Math.max(0, Math.min(1, targetGain));
+        let startGain: number;
+        if (fromGain !== undefined) {
+            startGain = Math.max(0, Math.min(1, fromGain));
+        } else {
+            const existing = this.groupGainRamps.get(key);
+            if (!existing) {
+                startGain = clampedTarget;
+            } else if (now >= existing.endTime || existing.endTime <= existing.startTime) {
+                startGain = existing.targetGain;
+            } else {
+                const progress = Math.max(0, Math.min(1, (now - existing.startTime) / (existing.endTime - existing.startTime)));
+                startGain = existing.startGain + (existing.targetGain - existing.startGain) * progress;
+            }
+        }
+        const safeRamp = Math.max(0, rampTime);
+        const ramp = {
+            startGain,
+            targetGain: clampedTarget,
+            startTime: now,
+            endTime: now + safeRamp,
+            version: ++this.groupRampCounter
+        };
+        this.groupGainRamps.set(key, ramp);
+
+        const prefix = `${mixItemId}-`;
+        for (const [engineId, engine] of this.engines.entries()) {
+            if (!engineId.startsWith(prefix)) continue;
+            const sound = this.soundStates.get(engineId);
+            if (sound?.groupId === groupId) {
+                this.applyGroupRampToEngine(engineId, engine, ramp);
+            }
+        }
+    }
+
+    public clearGroupGains(mixItemId: string) {
+        const keyPrefix = `${mixItemId}:`;
+        for (const key of Array.from(this.groupGainRamps.keys())) {
+            if (key.startsWith(keyPrefix)) {
+                this.groupGainRamps.delete(key);
+            }
+        }
+        const enginePrefix = `${mixItemId}-`;
+        for (const engineId of Array.from(this.engineGroupRampVersions.keys())) {
+            if (engineId.startsWith(enginePrefix)) {
+                this.engineGroupRampVersions.delete(engineId);
             }
         }
     }

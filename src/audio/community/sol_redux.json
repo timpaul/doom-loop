@@ -9,10 +9,10 @@
         "trackId": "track-sol-redux"
       }
     ],
-    "lengthMinutes": 10.208689723347673,
+    "lengthMinutes": 5.482390980715928,
     "shuffle": false,
     "repeat": false,
-    "fadeInMinutes": 1,
+    "fadeInMinutes": 0.5,
     "fadeOutMinutes": 1,
     "crossFadeMinutes": 0,
     "lengthVariance": "random",
@@ -47,6 +47,24 @@
       "groupPlayMode": "all",
       "groupSwitchProbability": 0,
       "soundGroups": [
+        {
+          "id": "group-1797687037411-6idqms",
+          "name": "Inner System",
+          "isMuted": false,
+          "playMode": "all",
+          "switchProbability": 0,
+          "endPadding": 0.5,
+          "fadeDuration": 30
+        },
+        {
+          "id": "group-1797686954133-g1x2sp",
+          "name": "Mid System",
+          "isMuted": false,
+          "playMode": "all",
+          "switchProbability": 0,
+          "endPadding": 0.6,
+          "fadeDuration": 40
+        },
         {
           "id": "grp_redux_moons",
           "name": "Moons, Rings & Kuiper Belt",
@@ -186,7 +204,8 @@
           "id": "s1",
           "name": "Sol (Tonic Drone)",
           "skipCrossfades": false,
-          "detune": 0
+          "detune": 0,
+          "groupId": "group-1797687037411-6idqms"
         },
         {
           "sourceType": "tone",
@@ -315,7 +334,8 @@
           "id": "s2",
           "name": "I. Mercury (3.4s Orbit / 3:2 Spin)",
           "skipCrossfades": false,
-          "detune": 0
+          "detune": 0,
+          "groupId": "group-1797687037411-6idqms"
         },
         {
           "sourceType": "tone",
@@ -455,7 +475,8 @@
           "id": "s3",
           "name": "II. Venus (6.3s Circular / Retrograde)",
           "skipCrossfades": false,
-          "detune": 0
+          "detune": 0,
+          "groupId": "group-1797687037411-6idqms"
         },
         {
           "sourceType": "tone",
@@ -603,7 +624,8 @@
           "id": "s4",
           "name": "III. Earth (8.0s Reference Year)",
           "skipCrossfades": false,
-          "detune": 0
+          "detune": 0,
+          "groupId": "group-1797687037411-6idqms"
         },
         {
           "sourceType": "metal",
@@ -726,7 +748,8 @@
           "id": "s5",
           "name": "IV. Mars (10.65s Elliptical Iron)",
           "skipCrossfades": false,
-          "detune": 0
+          "detune": 0,
+          "groupId": "group-1797687037411-6idqms"
         },
         {
           "sourceType": "tone",
@@ -858,7 +881,8 @@
           "id": "s6",
           "name": "V. Jupiter (24.3s Giant / 4.96s Spin)",
           "skipCrossfades": false,
-          "detune": 0
+          "detune": 0,
+          "groupId": "group-1797687037411-6idqms"
         },
         {
           "sourceType": "tone",
@@ -990,7 +1014,8 @@
           "id": "s7",
           "name": "VI. Saturn (36.6s Ring Halo)",
           "skipCrossfades": false,
-          "detune": 0
+          "detune": 0,
+          "groupId": "group-1797686954133-g1x2sp"
         },
         {
           "sourceType": "fm",
@@ -1130,7 +1155,8 @@
           "id": "s8",
           "name": "VII. Uranus (58.8s / 97.8° Sideways)",
           "skipCrossfades": false,
-          "detune": 0
+          "detune": 0,
+          "groupId": "group-1797686954133-g1x2sp"
         },
         {
           "sourceType": "tone",
@@ -1772,7 +1798,8 @@
           "detune": 0,
           "groupId": "grp_redux_moons"
         }
-      ]
+      ],
+      "stagger": 0
     }
   ]
 }
