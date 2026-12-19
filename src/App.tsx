@@ -16,6 +16,31 @@ import { ControlLabel } from './components/ControlLabel'
 import { RateSlider } from './components/RateSlider'
 import { MobileActionMenu } from './components/MobileActionMenu'
 
+function exportTrackJson(track: TrackState) {
+  const { id, name, author, notes, ...rest } = track;
+  const ordered = { id, name, author: author || '', notes: notes || '', ...rest };
+  const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(ordered, null, 2));
+  const downloadAnchorNode = document.createElement('a');
+  downloadAnchorNode.setAttribute("href", dataStr);
+  downloadAnchorNode.setAttribute("download", `${track.name.replace(/[^a-z0-9]/gi, '_').toLowerCase()}.json`);
+  document.body.appendChild(downloadAnchorNode);
+  downloadAnchorNode.click();
+  downloadAnchorNode.remove();
+}
+
+function exportMixJson(mix: MixState, savedTracks: TrackState[]) {
+  const trackIdsInMix = new Set(mix.items.map(item => item.trackId));
+  const bundledTracks = savedTracks.filter(track => trackIdsInMix.has(track.id));
+  const exportPayload = { type: 'doom-loop-mix', mix, tracks: bundledTracks };
+  const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(exportPayload, null, 2));
+  const downloadAnchorNode = document.createElement('a');
+  downloadAnchorNode.setAttribute("href", dataStr);
+  downloadAnchorNode.setAttribute("download", `${mix.name.replace(/[^a-z0-9]/gi, '_').toLowerCase()}.json`);
+  document.body.appendChild(downloadAnchorNode);
+  downloadAnchorNode.click();
+  downloadAnchorNode.remove();
+}
+
 function formatPercentDisplay(val: number): string {
   const p = Math.round((val || 0) * 100);
   return `${p}%`;
@@ -2005,6 +2030,41 @@ function SoundGroupPanel({
                       setSelectedTracksToAdd([]);
                       setIsAddTrackOpen(true);
                     }}>Add tracks</button>
+                    <div className="detail-actions-row">
+                      <button
+                        type="button"
+                        className="detail-action-btn"
+                        onClick={() => exportMixJson(mix, state.savedTracks)}
+                      >
+                        <ExportIcon />
+                        <span>Export</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="detail-action-btn"
+                        onClick={() => {
+                          dispatch({ type: 'DUPLICATE_MIX', payload: mix.id });
+                          dispatch({ type: 'SET_TOAST', payload: 'Mix duplicated' });
+                        }}
+                      >
+                        <DuplicateIcon />
+                        <span>Duplicate</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="detail-action-btn destructive"
+                        onClick={() => {
+                          if (state.playbackMode === 'mix' && state.currentMixId === mix.id) {
+                            mixPlayer.stop();
+                          }
+                          dispatch({ type: 'DELETE_MIX', payload: mix.id });
+                          navigate('/mixes', { replace: true });
+                        }}
+                      >
+                        <TrashIcon />
+                        <span>Delete</span>
+                      </button>
+                    </div>
                   </div>
 
                 </main>
@@ -2960,6 +3020,38 @@ const useAudioActions = () => {
 
                   <div className="add-noise-container">
                     <button className="add-noise-btn" onClick={addSound}>Add a sound</button>
+                    <div className="detail-actions-row">
+                      <button
+                        type="button"
+                        className="detail-action-btn"
+                        onClick={() => exportTrackJson(currentTrack)}
+                      >
+                        <ExportIcon />
+                        <span>Export</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="detail-action-btn"
+                        onClick={() => {
+                          dispatch({ type: 'DUPLICATE_TRACK', payload: currentTrack.id });
+                          dispatch({ type: 'SET_TOAST', payload: 'Track duplicated' });
+                        }}
+                      >
+                        <DuplicateIcon />
+                        <span>Duplicate</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="detail-action-btn destructive"
+                        onClick={() => {
+                          dispatch({ type: 'DELETE_TRACK', payload: currentTrack.id });
+                          navigate('/tracks', { replace: true });
+                        }}
+                      >
+                        <TrashIcon />
+                        <span>Delete</span>
+                      </button>
+                    </div>
                   </div>
 
                   <img src={`${import.meta.env.BASE_URL}doom-logo.png`} alt="Doom Loop Logo" className="doom-logo-img" />
@@ -3066,30 +3158,13 @@ function SectionTabs({ activeTab }: { activeTab: 'library' | 'community' }) {
   };
 
   const handleExportTrack = (e: React.MouseEvent | undefined, track: TrackState) => {
-                    e?.stopPropagation();
-                  const {id, name, author, notes, ...rest } = track;
-                  const ordered = {id, name, author: author || '', notes: notes || '', ...rest };
-                  const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(ordered, null, 2));
-                  const downloadAnchorNode = document.createElement('a');
-                  downloadAnchorNode.setAttribute("href", dataStr);
-                  downloadAnchorNode.setAttribute("download", `${track.name.replace(/[^a-z0-9]/gi, '_').toLowerCase()}.json`);
-                  document.body.appendChild(downloadAnchorNode);
-                  downloadAnchorNode.click();
-                  downloadAnchorNode.remove();
+    e?.stopPropagation();
+    exportTrackJson(track);
   };
 
   const handleExportMix = (e: React.MouseEvent | undefined, mix: MixState) => {
-                    e?.stopPropagation();
-    const trackIdsInMix = new Set(mix.items.map(item => item.trackId));
-    const bundledTracks = state.savedTracks.filter(track => trackIdsInMix.has(track.id));
-                  const exportPayload = {type: 'doom-loop-mix', mix: mix, tracks: bundledTracks };
-                  const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(exportPayload, null, 2));
-                  const downloadAnchorNode = document.createElement('a');
-                  downloadAnchorNode.setAttribute("href", dataStr);
-                  downloadAnchorNode.setAttribute("download", `${mix.name.replace(/[^a-z0-9]/gi, '_').toLowerCase()}.json`);
-                  document.body.appendChild(downloadAnchorNode);
-                  downloadAnchorNode.click();
-                  downloadAnchorNode.remove();
+    e?.stopPropagation();
+    exportMixJson(mix, state.savedTracks);
   };
 
   const isLibraryEmpty = state.savedTracks.length === 0 && state.savedMixes.length === 0;
