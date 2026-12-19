@@ -35,15 +35,21 @@ presetTracksList.forEach(t => trackMap.set(t.id, t));
 const DEFAULT_TRACKS: TrackState[] = Array.from(trackMap.values())
     .sort((a, b) => a.name.localeCompare(b.name));
 
+import communityTimestamps from 'virtual:community-timestamps';
+
 // Load community files
 const communityFiles = import.meta.glob('../audio/community/*.json', { eager: true });
-const communityMixesList: MixState[] = [];
+const communityMixEntries: Array<{ mix: MixState; timestamp: number }> = [];
 const communityTracksList: TrackState[] = [];
 
-Object.values(communityFiles).forEach((module: any) => {
+Object.entries(communityFiles).forEach(([filePath, module]: [string, any]) => {
     const data = module.default || module;
     if (data.type === 'doom-loop-mix' && data.mix && data.tracks) {
-        communityMixesList.push(data.mix);
+        const fileName = filePath.split('/').pop() || '';
+        communityMixEntries.push({
+            mix: data.mix,
+            timestamp: communityTimestamps[fileName] ?? 0
+        });
         const migratedTracks = data.tracks.map((t: any) => ({
             ...t,
             sounds: (t.sounds || []).map(migrateSound)
@@ -59,7 +65,9 @@ Object.values(communityFiles).forEach((module: any) => {
 const commTrackMap = new Map<string, TrackState>();
 communityTracksList.forEach(t => commTrackMap.set(t.id, t));
 export const COMMUNITY_TRACKS: TrackState[] = Array.from(commTrackMap.values()).sort((a, b) => a.name.localeCompare(b.name));
-export const COMMUNITY_MIXES: MixState[] = communityMixesList;
+export const COMMUNITY_MIXES: MixState[] = communityMixEntries
+    .sort((a, b) => (b.timestamp - a.timestamp) || a.mix.name.localeCompare(b.mix.name))
+    .map(entry => entry.mix);
 
 
 import { DEFAULT_MIX, getMaxCrossFadeMinutes, rebalanceMixWeights } from '../types';
@@ -283,7 +291,7 @@ const getInitialState = (): AppState => {
         savedTracks: initialTracks,
         savedMixes,
         communityTracks: COMMUNITY_TRACKS,
-        communityMixes: communityMixesList,
+        communityMixes: COMMUNITY_MIXES,
         currentMixId,
         sounds,
         soundGroups,
