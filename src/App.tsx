@@ -7,7 +7,7 @@ import { useAppState } from './state/AppContext'
 import { audioManager } from './audio/AudioManager'
 import { audioRecorder } from './audio/AudioRecorder'
 import { mixPlayer } from './audio/MixPlayer'
-import type { SoundState, TrackState, LFOType, MixState, SoundGroupState } from './types'
+import type { SoundState, TrackState, LFOType, MixState, SoundGroupState, ArpPattern } from './types'
 import { getTrackItems, getTrackGranulatorParams, getMaxCrossFadeMinutes, MIN_OCTAVE, MAX_OCTAVE, normalizeStepNotes, parseStepNote, canTransposeStep, transposeStepNotes } from './types'
 import type { NoiseColor, OscillatorType } from './audio/AudioEngine'
 import { aboutMarkdown } from './AboutContent'
@@ -263,6 +263,42 @@ const UngroupIcon = () => (
         <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
       </svg>
       )
+
+const ArpPatternIcon = ({ pattern }: { pattern: ArpPattern }) => (
+  <svg width="20" height="14" viewBox="0 0 20 14" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    {pattern === 'up-down' && (
+      <>
+        <polyline points="2,11 10,3 18,11" />
+        <polyline points="14.5,11 18,11 18,7.5" />
+      </>
+    )}
+    {pattern === 'down-up' && (
+      <>
+        <polyline points="2,3 10,11 18,3" />
+        <polyline points="14.5,3 18,3 18,6.5" />
+      </>
+    )}
+    {pattern === 'up' && (
+      <>
+        <line x1="4" y1="11" x2="16" y2="3" />
+        <polyline points="12,3 16,3 16,7" />
+      </>
+    )}
+    {pattern === 'down' && (
+      <>
+        <line x1="4" y1="3" x2="16" y2="11" />
+        <polyline points="12,11 16,11 16,7" />
+      </>
+    )}
+  </svg>
+);
+
+const ARP_PATTERN_OPTIONS: { value: ArpPattern; label: string }[] = [
+  { value: 'up-down', label: 'Up-down' },
+  { value: 'down-up', label: 'Down-up' },
+  { value: 'up', label: 'Up' },
+  { value: 'down', label: 'Down' },
+];
 
       const ChevronRightIcon = ({isExpanded}: {isExpanded ?: boolean}) => (
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ transform: isExpanded ? 'rotate(90deg)' : 'rotate(0deg)', transition: 'transform 0.2s ease' }}>
@@ -900,23 +936,49 @@ const UngroupIcon = () => (
                           />
                         </div>
                         {sound.sourceType !== 'noise' && (
-                          <div className="control-row">
-                            <ControlLabel help="SEQUENCER.Play">Play</ControlLabel>
-                            <div className="segmented-control" style={{ marginTop: 0 }}>
-                              <button
-                                className={`segment-btn ${sound.playMode !== 'random' ? 'active' : ''}`}
-                                onClick={() => update({ playMode: 'chord' })}
-                              >
-                                All<span className="hide-on-mobile"> notes</span>
-                              </button>
-                              <button
-                                className={`segment-btn ${sound.playMode === 'random' ? 'active' : ''}`}
-                                onClick={() => update({ playMode: 'random' })}
-                              >
-                                Random<span className="hide-on-mobile"> note</span>
-                              </button>
+                          <>
+                            <div className="control-row">
+                              <ControlLabel help="SEQUENCER.Play">Play</ControlLabel>
+                              <div className="segmented-control" style={{ marginTop: 0 }}>
+                                <button
+                                  className={`segment-btn ${sound.playMode !== 'random' && sound.playMode !== 'arp' ? 'active' : ''}`}
+                                  onClick={() => update({ playMode: 'chord' })}
+                                >
+                                  All
+                                </button>
+                                <button
+                                  className={`segment-btn ${sound.playMode === 'random' ? 'active' : ''}`}
+                                  onClick={() => update({ playMode: 'random' })}
+                                >
+                                  Random
+                                </button>
+                                <button
+                                  className={`segment-btn ${sound.playMode === 'arp' ? 'active' : ''}`}
+                                  onClick={() => update({ playMode: 'arp' })}
+                                >
+                                  Arp
+                                </button>
+                              </div>
                             </div>
-                          </div>
+                            {sound.playMode === 'arp' && (
+                              <div className="control-row">
+                                <ControlLabel help="SEQUENCER.Pattern">Pattern</ControlLabel>
+                                <div className="segmented-control arp-pattern-control" style={{ marginTop: 0 }}>
+                                  {ARP_PATTERN_OPTIONS.map(opt => (
+                                    <button
+                                      key={opt.value}
+                                      className={`segment-btn ${(sound.arpPattern ?? 'up-down') === opt.value ? 'active' : ''}`}
+                                      onClick={() => update({ arpPattern: opt.value })}
+                                      title={opt.label}
+                                      aria-label={opt.label}
+                                    >
+                                      <ArpPatternIcon pattern={opt.value} />
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+                          </>
                         )}
                       </>
                     )}

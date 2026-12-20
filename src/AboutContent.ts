@@ -38,7 +38,7 @@ So for example, ratios of 1, 1, 1, 2 would define a 4 step sequence where the la
 If no ratios are provided step 1 is used to create a continuous sound with no looping.
 A dash in a step ratio field makes it act like a rest with a ratio of 1.
 
-You can set the sequencer to play all notes at once or one of them at random - good for generating random and nonrepeating melodies based on chords.
+You can set the sequencer to play all notes at once, pick one at random, or arpeggiate through them sequentially - good for generating evolving melodies and patterns based on chords.
 
 
 ## Mixes

@@ -62,7 +62,48 @@ export function transposeStepNotes(config: StepConfig | undefined, deltaOctaves:
     });
 }
 
-export type PlayMode = 'chord' | 'random';
+export type PlayMode = 'chord' | 'random' | 'arp';
+export type ArpPattern = 'up-down' | 'down-up' | 'up' | 'down';
+
+const PITCH_CLASS_SEMITONES: Record<string, number> = {
+    C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11
+};
+
+const NOTE_MIDI_REGEX = /^([A-G])([#b]*)(-?\d+)$/;
+
+function noteToMidi(note: string): number {
+    const match = NOTE_MIDI_REGEX.exec(note);
+    if (!match) return 60;
+    let semitone = PITCH_CLASS_SEMITONES[match[1]] ?? 0;
+    for (const acc of match[2]) {
+        if (acc === '#') semitone += 1;
+        else if (acc === 'b') semitone -= 1;
+    }
+    const octave = parseInt(match[3], 10);
+    return (octave + 1) * 12 + semitone;
+}
+
+/**
+ * Orders a step's notes according to the selected arpeggiator pattern.
+ * Uses exclusive turnaround on up-down / down-up so looped patterns don't double peak/trough notes.
+ */
+export function getArpNotes(notes: string[], pattern: ArpPattern = 'up-down'): string[] {
+    if (notes.length <= 1) return [...notes];
+    const sorted = [...notes].sort((a, b) => noteToMidi(a) - noteToMidi(b));
+    switch (pattern) {
+        case 'up':
+            return sorted;
+        case 'down':
+            return [...sorted].reverse();
+        case 'down-up': {
+            const desc = [...sorted].reverse();
+            return desc.length <= 2 ? desc : [...desc, ...desc.slice(1, -1).reverse()];
+        }
+        case 'up-down':
+        default:
+            return sorted.length <= 2 ? sorted : [...sorted, ...sorted.slice(1, -1).reverse()];
+    }
+}
 
 export interface SoundState {
     id: string;
@@ -85,6 +126,7 @@ export interface SoundState {
     seqLengthRate: number;
     slack?: number;
     playMode: PlayMode;
+    arpPattern?: ArpPattern;
     isMuted?: boolean;
     skipCrossfades?: boolean;
     groupId?: string;
@@ -379,6 +421,7 @@ export const DEFAULT_SOUND: Omit<SoundState, 'id' | 'name'> = {
     sourceType: 'tone',
     noiseColor: 'brown',
     playMode: 'chord',
+    arpPattern: 'up-down',
     isMuted: false,
     stepConfigs: [
         { activeNotes: ['C3', 'Eb3', 'G3', 'Bb3'], octave: 3 },

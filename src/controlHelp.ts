@@ -34,7 +34,8 @@ export const CONTROL_HELP: Record<string, string> = {
   'SEQUENCER.Ratios': 'Relative duration of each step in the sequence. A 2 plays twice as long as a 1.',
   'SEQUENCER.Length': 'Total time taken to play through all the steps once. From 100hz to 1hr.',
   'SEQUENCER.Jitter': 'Adds random variation to the timing of each step for a looser feel.',
-  'SEQUENCER.Play': 'Play every note in a step at the same time, or pick one at random each step.',
+  'SEQUENCER.Play': 'Play every note in a step at once, pick one at random, or arpeggiate through them sequentially.',
+  'SEQUENCER.Pattern': 'Order in which the arpeggiator steps through the notes: up-down, down-up, up, or down.',
 
   // Tones
   'TONES.Step': 'Choose which step of the sequence you are editing.',

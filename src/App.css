@@ -549,6 +549,13 @@ header {
     padding: 6px 0;
 }
 
+.arp-pattern-control .segment-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 8px;
+}
+
 /* Sequencer Ratios */
 .sequencer-ratios-row {
     width: 100%;

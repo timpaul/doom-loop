@@ -629,7 +629,7 @@ export class AudioEngine {
             }
         } else if (sourceType === 'metal') {
             // Expecting value to be: { events: [...], loopLength: number, playMode: string, noteLengthRatio: number, isContinuous: boolean, envelope: { ... } }
-            const { events, loopLength, playMode, noteLengthRatio = 1.0, isContinuous = false, slack = 0, envelope } = value as { events: Array<{ time: number, notes: string[], duration: number, stepIndex?: number }>, loopLength: number, playMode: 'chord' | 'random', noteLengthRatio?: number, isContinuous?: boolean, slack?: number, envelope: { attack: number, decay: number, sustain: number, release: number } };
+            const { events, loopLength, playMode, noteLengthRatio = 1.0, isContinuous = false, slack = 0, envelope } = value as { events: Array<{ time: number, notes: string[], duration: number, stepIndex?: number }>, loopLength: number, playMode: 'chord' | 'random' | 'arp', noteLengthRatio?: number, isContinuous?: boolean, slack?: number, envelope: { attack: number, decay: number, sustain: number, release: number } };
             this.isContinuous = isContinuous;
 
             this.setEnvelope(envelope);
@@ -647,6 +647,7 @@ export class AudioEngine {
                 } else {
                     if (slack > 0) {
                         let stepIndex = 0;
+                        let metalVoiceIdx = 0;
                         const scheduleNextStep = (time: number) => {
                             if (!events || events.length === 0 || this.metalVoices.length === 0) return;
                             const event = events[stepIndex];
@@ -658,6 +659,12 @@ export class AudioEngine {
                                     const randomNote = event.notes[Math.floor(Math.random() * event.notes.length)];
                                     notesPlaying = [randomNote];
                                     this.metalVoices[0].triggerAttackRelease(randomNote, playDuration, time);
+                                } else if (playMode === 'arp') {
+                                    const note = event.notes[0];
+                                    notesPlaying = [note];
+                                    const voice = this.metalVoices[metalVoiceIdx % this.metalVoices.length];
+                                    metalVoiceIdx = (metalVoiceIdx + 1) % this.metalVoices.length;
+                                    voice.triggerAttackRelease(note, playDuration, time);
                                 } else {
                                     notesPlaying = [...event.notes];
                                     event.notes.slice(0, this.metalVoices.length).forEach((note: string, i: number) => {
@@ -697,6 +704,7 @@ export class AudioEngine {
                                 isEndMarker: true
                             });
                         }
+                        let metalVoiceIdx = 0;
                         this.sequencePart = new Tone.Part((time, event: any) => {
                             if (event.isEndMarker) {
                                 this.scheduleSequenceEnd(time);
@@ -709,6 +717,12 @@ export class AudioEngine {
                                     const randomNote = event.notes[Math.floor(Math.random() * event.notes.length)];
                                     notesPlaying = [randomNote];
                                     this.metalVoices[0].triggerAttackRelease(randomNote, playDuration, time);
+                                } else if (playMode === 'arp') {
+                                    const note = event.notes[0];
+                                    notesPlaying = [note];
+                                    const voice = this.metalVoices[metalVoiceIdx % this.metalVoices.length];
+                                    metalVoiceIdx = (metalVoiceIdx + 1) % this.metalVoices.length;
+                                    voice.triggerAttackRelease(note, playDuration, time);
                                 } else {
                                     notesPlaying = [...event.notes];
                                     event.notes.slice(0, this.metalVoices.length).forEach((note: string, i: number) => {
@@ -736,7 +750,7 @@ export class AudioEngine {
             }
         } else if (sourceType === 'tone' || sourceType === 'fm' || sourceType === 'pluck' || sourceType === 'kick') {
             // Expecting value to be: { events: [...], loopLength: number, playMode: string, noteLengthRatio: number, isContinuous: boolean, envelope: { ... } }
-            const { events, loopLength, playMode, noteLengthRatio = 1.0, isContinuous = false, slack = 0, envelope } = value as { events: Array<{ time: number, notes: string[], duration: number, stepIndex?: number }>, loopLength: number, playMode: 'chord' | 'random', noteLengthRatio?: number, isContinuous?: boolean, slack?: number, envelope: { attack: number, decay: number, sustain: number, release: number } };
+            const { events, loopLength, playMode, noteLengthRatio = 1.0, isContinuous = false, slack = 0, envelope } = value as { events: Array<{ time: number, notes: string[], duration: number, stepIndex?: number }>, loopLength: number, playMode: 'chord' | 'random' | 'arp', noteLengthRatio?: number, isContinuous?: boolean, slack?: number, envelope: { attack: number, decay: number, sustain: number, release: number } };
             this.isContinuous = isContinuous;
 
             // Apply envelope to synthesizer

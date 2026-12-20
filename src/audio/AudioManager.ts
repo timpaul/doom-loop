@@ -4,7 +4,7 @@ import { GranulatorEffect, type GranulateParams } from './GranulatorEffect';
 
 /** Length of the live capture buffer used by the track-level granulator. */
 export const TRACK_GRANULATOR_BUFFER_SECONDS = 16;
-import { getTrackGranulatorParams, normalizeStepNotes, type SoundState, type TrackState } from '../types';
+import { getArpNotes, getTrackGranulatorParams, normalizeStepNotes, type SoundState, type TrackState } from '../types';
 
 export class TrackBus {
     public dryGain: Tone.Gain;
@@ -1228,27 +1228,58 @@ class AudioManager {
             return sum + r;
         }, 0);
 
+        const isArp = sound.sourceType !== 'noise' && sound.playMode === 'arp';
+        const arpPattern = sound.arpPattern ?? 'up-down';
+
         const events: Array<{ time: number, notes: string[], duration: number, stepIndex?: number }> = [];
         let currentTime = 0;
 
         if (isContinuous) {
             const notes = normalizeStepNotes(sound.stepConfigs[0]);
-            events.push({
-                time: 0,
-                notes,
-                duration: totalDuration || 1
-            });
+            const cycleDuration = totalDuration || 1;
+            if (isArp && notes.length > 0) {
+                const arpNotes = getArpNotes(notes, arpPattern);
+                const subDuration = cycleDuration / arpNotes.length;
+                for (let i = 0; i < arpNotes.length; i++) {
+                    events.push({
+                        time: i * subDuration,
+                        notes: [arpNotes[i]],
+                        duration: subDuration,
+                        stepIndex: 0
+                    });
+                }
+            } else {
+                events.push({
+                    time: 0,
+                    notes,
+                    duration: cycleDuration,
+                    ...(isArp ? { stepIndex: 0 } : {})
+                });
+            }
         } else if (totalRatio > 0 && validSteps.length > 0) {
             for (const step of validSteps) {
                 const stepRatio = step.ratio === '-' ? 1 : (step.ratio as number);
                 const stepDuration = stepRatio / totalRatio * totalDuration;
                 const notes = step.ratio === '-' ? [] : normalizeStepNotes(step.config);
-                events.push({
-                    time: currentTime,
-                    notes,
-                    duration: stepDuration,
-                    stepIndex: step.stepIndex
-                });
+                if (isArp && notes.length > 0) {
+                    const arpNotes = getArpNotes(notes, arpPattern);
+                    const subDuration = stepDuration / arpNotes.length;
+                    for (let i = 0; i < arpNotes.length; i++) {
+                        events.push({
+                            time: currentTime + i * subDuration,
+                            notes: [arpNotes[i]],
+                            duration: subDuration,
+                            stepIndex: step.stepIndex
+                        });
+                    }
+                } else {
+                    events.push({
+                        time: currentTime,
+                        notes,
+                        duration: stepDuration,
+                        stepIndex: step.stepIndex
+                    });
+                }
                 currentTime += stepDuration;
             }
         }
@@ -1275,13 +1306,14 @@ class AudioManager {
             // Build cache key based on EVERYTHING that changes the sequence structurally
             // (serialize normalized sounding notes, ignoring the UI's viewed keyboard octave)
             const normalizedSteps = sound.stepConfigs.map(cfg => normalizeStepNotes(cfg));
-            sourceConfigStr = `tone-${totalDuration}-${JSON.stringify(sound.stepRatios)}-${JSON.stringify(normalizedSteps)}-${sound.playMode}-${noteLengthRatio}-${isContinuous}-${sound.slack}`;
+            const effectiveIsContinuous = isContinuous && !isArp;
+            sourceConfigStr = `tone-${totalDuration}-${JSON.stringify(sound.stepRatios)}-${JSON.stringify(normalizedSteps)}-${sound.playMode}-${arpPattern}-${noteLengthRatio}-${effectiveIsContinuous}-${sound.slack}`;
             playArgs = {
                 events,
                 loopLength: totalDuration || 1,
                 playMode: sound.playMode,
                 noteLengthRatio,
-                isContinuous,
+                isContinuous: effectiveIsContinuous,
                 slack: sound.slack || 0,
                 envelope: {
                     attack: sound.envAttack,
