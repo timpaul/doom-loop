@@ -1090,50 +1090,68 @@ const ARP_PATTERN_OPTIONS: { value: ArpPattern; label: string }[] = [
                                   </div>
                                 </div>
 
-                                <div className="keyboard-container" style={{ marginTop: '21px' }} role="group" aria-label="Select notes">
-                                  <div className="keyboard-row black-keys">
-                                    {['C#', 'Eb', 'F#', 'G#', 'Bb'].map(note => {
-                                      const noteWithOctave = `${note}${currentOctave}`;
-                                      const isNoteActive = normalizedStepNotes.includes(noteWithOctave);
-                                      const isNotePlaying = activePlayingStep === selectedStep && activePlayingNotes.includes(noteWithOctave);
-                                      const isNotePreviewing = previewingNotes.includes(note);
-                                      const isDormant = isSoundAudible && !isNotePlaying;
+                                <div className="keyboard-viewport" style={{ marginTop: '21px' }} role="group" aria-label="Select notes">
+                                  <div
+                                    className="keyboard-track"
+                                    style={{ transform: `translateX(-${(currentOctave - MIN_OCTAVE) * 100}%)` }}
+                                  >
+                                    {[1, 2, 3, 4, 5, 6].map(oct => {
+                                      const isCurrentOctave = oct === currentOctave;
                                       return (
-                                        <button
-                                          key={note}
-                                          className={`key-btn black-key ${isNoteActive ? 'active' : ''} ${isNoteActive && isDormant ? 'dormant' : ''} ${isNotePreviewing ? 'previewing' : ''}`}
-                                          onPointerDown={(e) => handleKeyPointerDown(e, note)}
-                                          onPointerMove={handleKeyPointerMove}
-                                          onPointerUp={(e) => endKeyHold(e.pointerId)}
-                                          onPointerCancel={(e) => endKeyHold(e.pointerId)}
-                                          onContextMenu={(e) => e.preventDefault()}
-                                          onClick={() => handleKeyClick(note)}
-                                          aria-pressed={isNoteActive}
-                                          aria-label={noteWithOctave}
-                                        />
-                                      );
-                                    })}
-                                  </div>
-                                  <div className="keyboard-row white-keys">
-                                    {['C', 'D', 'E', 'F', 'G', 'A', 'B'].map(note => {
-                                      const noteWithOctave = `${note}${currentOctave}`;
-                                      const isNoteActive = normalizedStepNotes.includes(noteWithOctave);
-                                      const isNotePlaying = activePlayingStep === selectedStep && activePlayingNotes.includes(noteWithOctave);
-                                      const isNotePreviewing = previewingNotes.includes(note);
-                                      const isDormant = isSoundAudible && !isNotePlaying;
-                                      return (
-                                        <button
-                                          key={note}
-                                          className={`key-btn white-key ${isNoteActive ? 'active' : ''} ${isNoteActive && isDormant ? 'dormant' : ''} ${isNotePreviewing ? 'previewing' : ''}`}
-                                          onPointerDown={(e) => handleKeyPointerDown(e, note)}
-                                          onPointerMove={handleKeyPointerMove}
-                                          onPointerUp={(e) => endKeyHold(e.pointerId)}
-                                          onPointerCancel={(e) => endKeyHold(e.pointerId)}
-                                          onContextMenu={(e) => e.preventDefault()}
-                                          onClick={() => handleKeyClick(note)}
-                                          aria-pressed={isNoteActive}
-                                          aria-label={noteWithOctave}
-                                        />
+                                        <div
+                                          key={oct}
+                                          className="keyboard-container keyboard-octave"
+                                          aria-hidden={!isCurrentOctave}
+                                        >
+                                          <div className="keyboard-row black-keys">
+                                            {['C#', 'Eb', 'F#', 'G#', 'Bb'].map(note => {
+                                              const noteWithOctave = `${note}${oct}`;
+                                              const isNoteActive = normalizedStepNotes.includes(noteWithOctave);
+                                              const isNotePlaying = activePlayingStep === selectedStep && activePlayingNotes.includes(noteWithOctave);
+                                              const isNotePreviewing = isCurrentOctave && previewingNotes.includes(note);
+                                              const isDormant = isSoundAudible && !isNotePlaying;
+                                              return (
+                                                <button
+                                                  key={note}
+                                                  className={`key-btn black-key ${isNoteActive ? 'active' : ''} ${isNoteActive && isDormant ? 'dormant' : ''} ${isNotePreviewing ? 'previewing' : ''}`}
+                                                  tabIndex={isCurrentOctave ? 0 : -1}
+                                                  onPointerDown={(e) => handleKeyPointerDown(e, note)}
+                                                  onPointerMove={handleKeyPointerMove}
+                                                  onPointerUp={(e) => endKeyHold(e.pointerId)}
+                                                  onPointerCancel={(e) => endKeyHold(e.pointerId)}
+                                                  onContextMenu={(e) => e.preventDefault()}
+                                                  onClick={() => handleKeyClick(note)}
+                                                  aria-pressed={isNoteActive}
+                                                  aria-label={noteWithOctave}
+                                                />
+                                              );
+                                            })}
+                                          </div>
+                                          <div className="keyboard-row white-keys">
+                                            {['C', 'D', 'E', 'F', 'G', 'A', 'B'].map(note => {
+                                              const noteWithOctave = `${note}${oct}`;
+                                              const isNoteActive = normalizedStepNotes.includes(noteWithOctave);
+                                              const isNotePlaying = activePlayingStep === selectedStep && activePlayingNotes.includes(noteWithOctave);
+                                              const isNotePreviewing = isCurrentOctave && previewingNotes.includes(note);
+                                              const isDormant = isSoundAudible && !isNotePlaying;
+                                              return (
+                                                <button
+                                                  key={note}
+                                                  className={`key-btn white-key ${isNoteActive ? 'active' : ''} ${isNoteActive && isDormant ? 'dormant' : ''} ${isNotePreviewing ? 'previewing' : ''}`}
+                                                  tabIndex={isCurrentOctave ? 0 : -1}
+                                                  onPointerDown={(e) => handleKeyPointerDown(e, note)}
+                                                  onPointerMove={handleKeyPointerMove}
+                                                  onPointerUp={(e) => endKeyHold(e.pointerId)}
+                                                  onPointerCancel={(e) => endKeyHold(e.pointerId)}
+                                                  onContextMenu={(e) => e.preventDefault()}
+                                                  onClick={() => handleKeyClick(note)}
+                                                  aria-pressed={isNoteActive}
+                                                  aria-label={noteWithOctave}
+                                                />
+                                              );
+                                            })}
+                                          </div>
+                                        </div>
                                       );
                                     })}
                                   </div>
