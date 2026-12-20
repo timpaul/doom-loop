@@ -153,6 +153,7 @@ export class AudioEngine {
     private currentSynthVoice: SoundType | null = null;
     private currentOscType: OscillatorType = 'sine';
     private isContinuous = false;
+    private stepChance = 1;
     private sequencePart: Tone.Part | null = null;
     private sequenceEventId: number | null = null;
     private sequenceEndEventId: number | null = null;
@@ -566,7 +567,7 @@ export class AudioEngine {
                                 this.scheduleStepNotification(event.stepIndex, [], time);
                             }
 
-                            if (event.notes && event.notes.length > 0) {
+                            if (event.notes && event.notes.length > 0 && this.passesStepChance()) {
                                 const playDuration = Math.max(0.01, event.duration * noteLengthRatio);
                                 noiseEnv.triggerAttackRelease(playDuration, time);
                             }
@@ -606,7 +607,7 @@ export class AudioEngine {
                             if (typeof event.stepIndex === 'number') {
                                 this.scheduleStepNotification(event.stepIndex, [], time);
                             }
-                            if (event.notes && event.notes.length > 0) {
+                            if (event.notes && event.notes.length > 0 && this.passesStepChance()) {
                                 const playDuration = Math.max(0.01, event.duration * noteLengthRatio);
                                 noiseEnv.triggerAttackRelease(playDuration, time);
                             }
@@ -656,18 +657,23 @@ export class AudioEngine {
                             if (event.notes && event.notes.length > 0) {
                                 const playDuration = Math.max(0.01, event.duration * noteLengthRatio);
                                 if (playMode === 'random') {
-                                    const randomNote = event.notes[Math.floor(Math.random() * event.notes.length)];
-                                    notesPlaying = [randomNote];
-                                    this.metalVoices[0].triggerAttackRelease(randomNote, playDuration, time);
+                                    if (this.passesStepChance()) {
+                                        const randomNote = event.notes[Math.floor(Math.random() * event.notes.length)];
+                                        notesPlaying = [randomNote];
+                                        this.metalVoices[0].triggerAttackRelease(randomNote, playDuration, time);
+                                    }
                                 } else if (playMode === 'arp') {
-                                    const note = event.notes[0];
-                                    notesPlaying = [note];
-                                    const voice = this.metalVoices[metalVoiceIdx % this.metalVoices.length];
-                                    metalVoiceIdx = (metalVoiceIdx + 1) % this.metalVoices.length;
-                                    voice.triggerAttackRelease(note, playDuration, time);
+                                    if (this.passesStepChance()) {
+                                        const note = event.notes[0];
+                                        notesPlaying = [note];
+                                        const voice = this.metalVoices[metalVoiceIdx % this.metalVoices.length];
+                                        metalVoiceIdx = (metalVoiceIdx + 1) % this.metalVoices.length;
+                                        voice.triggerAttackRelease(note, playDuration, time);
+                                    }
                                 } else {
-                                    notesPlaying = [...event.notes];
-                                    event.notes.slice(0, this.metalVoices.length).forEach((note: string, i: number) => {
+                                    const chosenNotes = this.filterNotesByChance(event.notes);
+                                    notesPlaying = chosenNotes;
+                                    chosenNotes.slice(0, this.metalVoices.length).forEach((note: string, i: number) => {
                                         this.metalVoices[i].triggerAttackRelease(note, playDuration, time);
                                     });
                                 }
@@ -714,18 +720,23 @@ export class AudioEngine {
                             if (event.notes && event.notes.length > 0 && this.metalVoices.length > 0) {
                                 const playDuration = Math.max(0.01, event.duration * noteLengthRatio);
                                 if (playMode === 'random') {
-                                    const randomNote = event.notes[Math.floor(Math.random() * event.notes.length)];
-                                    notesPlaying = [randomNote];
-                                    this.metalVoices[0].triggerAttackRelease(randomNote, playDuration, time);
+                                    if (this.passesStepChance()) {
+                                        const randomNote = event.notes[Math.floor(Math.random() * event.notes.length)];
+                                        notesPlaying = [randomNote];
+                                        this.metalVoices[0].triggerAttackRelease(randomNote, playDuration, time);
+                                    }
                                 } else if (playMode === 'arp') {
-                                    const note = event.notes[0];
-                                    notesPlaying = [note];
-                                    const voice = this.metalVoices[metalVoiceIdx % this.metalVoices.length];
-                                    metalVoiceIdx = (metalVoiceIdx + 1) % this.metalVoices.length;
-                                    voice.triggerAttackRelease(note, playDuration, time);
+                                    if (this.passesStepChance()) {
+                                        const note = event.notes[0];
+                                        notesPlaying = [note];
+                                        const voice = this.metalVoices[metalVoiceIdx % this.metalVoices.length];
+                                        metalVoiceIdx = (metalVoiceIdx + 1) % this.metalVoices.length;
+                                        voice.triggerAttackRelease(note, playDuration, time);
+                                    }
                                 } else {
-                                    notesPlaying = [...event.notes];
-                                    event.notes.slice(0, this.metalVoices.length).forEach((note: string, i: number) => {
+                                    const chosenNotes = this.filterNotesByChance(event.notes);
+                                    notesPlaying = chosenNotes;
+                                    chosenNotes.slice(0, this.metalVoices.length).forEach((note: string, i: number) => {
                                         this.metalVoices[i].triggerAttackRelease(note, playDuration, time);
                                     });
                                 }
@@ -775,12 +786,17 @@ export class AudioEngine {
                             if (event.notes && event.notes.length > 0) {
                                 const playDuration = Math.max(0.01, event.duration * noteLengthRatio);
                                 if (playMode === 'random') {
-                                    const randomNote = event.notes[Math.floor(Math.random() * event.notes.length)];
-                                    notesPlaying = [randomNote];
-                                    this.polySynth?.triggerAttackRelease([randomNote], playDuration, time);
+                                    if (this.passesStepChance()) {
+                                        const randomNote = event.notes[Math.floor(Math.random() * event.notes.length)];
+                                        notesPlaying = [randomNote];
+                                        this.polySynth?.triggerAttackRelease([randomNote], playDuration, time);
+                                    }
                                 } else {
-                                    notesPlaying = [...event.notes];
-                                    this.polySynth?.triggerAttackRelease(event.notes, playDuration, time);
+                                    const chosenNotes = this.filterNotesByChance(event.notes);
+                                    if (chosenNotes.length > 0) {
+                                        notesPlaying = chosenNotes;
+                                        this.polySynth?.triggerAttackRelease(chosenNotes, playDuration, time);
+                                    }
                                 }
                             }
 
@@ -824,12 +840,17 @@ export class AudioEngine {
                             if (event.notes && event.notes.length > 0) {
                                 const playDuration = Math.max(0.01, event.duration * noteLengthRatio);
                                 if (playMode === 'random') {
-                                    const randomNote = event.notes[Math.floor(Math.random() * event.notes.length)];
-                                    notesPlaying = [randomNote];
-                                    this.polySynth?.triggerAttackRelease([randomNote], playDuration, time);
+                                    if (this.passesStepChance()) {
+                                        const randomNote = event.notes[Math.floor(Math.random() * event.notes.length)];
+                                        notesPlaying = [randomNote];
+                                        this.polySynth?.triggerAttackRelease([randomNote], playDuration, time);
+                                    }
                                 } else {
-                                    notesPlaying = [...event.notes];
-                                    this.polySynth?.triggerAttackRelease(event.notes, playDuration, time);
+                                    const chosenNotes = this.filterNotesByChance(event.notes);
+                                    if (chosenNotes.length > 0) {
+                                        notesPlaying = chosenNotes;
+                                        this.polySynth?.triggerAttackRelease(chosenNotes, playDuration, time);
+                                    }
                                 }
                             }
                             if (typeof event.stepIndex === 'number') {
@@ -853,6 +874,22 @@ export class AudioEngine {
         }
 
         this.syncRandomLfoTimers();
+    }
+
+    public setStepChance(chance: number) {
+        this.stepChance = Math.max(0, Math.min(1, chance));
+    }
+
+    private passesStepChance(): boolean {
+        if (this.stepChance >= 1) return true;
+        if (this.stepChance <= 0) return false;
+        return Math.random() < this.stepChance;
+    }
+
+    private filterNotesByChance(notes: string[]): string[] {
+        if (this.stepChance >= 1) return [...notes];
+        if (this.stepChance <= 0) return [];
+        return notes.filter(() => Math.random() < this.stepChance);
     }
 
     private scheduleStepNotification(stepIndex: number, playingNotes: string[], time: number) {

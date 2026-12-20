@@ -976,6 +976,19 @@ const ARP_PATTERN_OPTIONS: { value: ArpPattern; label: string }[] = [
                             formatValue={formatPercentDisplay}
                           />
                         </div>
+                        <div className="control-row">
+                          <ControlLabel help="SEQUENCER.Chance">Chance</ControlLabel>
+                          <Slider
+                            min="0"
+                            max="1"
+                            step="0.01"
+                            value={sound.chance ?? 1}
+                            onChange={e => update({ chance: parseFloat(e.target.value) })}
+                            aria-label="Note Chance"
+                            displayValue={formatPercentDisplay(sound.chance ?? 1)}
+                            formatValue={formatPercentDisplay}
+                          />
+                        </div>
                         {sound.sourceType !== 'noise' && (
                           <>
                             <div className="control-row">

@@ -125,6 +125,7 @@ export interface SoundState {
     seqLengthScale: LFOScale;
     seqLengthRate: number;
     slack?: number;
+    chance?: number;
     playMode: PlayMode;
     arpPattern?: ArpPattern;
     isMuted?: boolean;
@@ -437,6 +438,7 @@ export const DEFAULT_SOUND: Omit<SoundState, 'id' | 'name'> = {
     seqLengthScale: 'minute',
     seqLengthRate: 30,
     slack: 0,
+    chance: 1,
     oscillatorType: 'sine',
     fmHarmonicity: 1,
     fmModulationIndex: 10,
