@@ -335,6 +335,20 @@ const ARP_PATTERN_OPTIONS: { value: ArpPattern; label: string }[] = [
       const [selectedStep, setSelectedStep] = useState(0);
       const [playingState, setPlayingState] = useState<{ step: number | null; notes: string[] }>(() => audioManager.getPlayingStep(sound.id));
 
+      const hasAnyStepRatio = Array.isArray(sound.stepRatios)
+        && sound.stepRatios.some(r => typeof r === 'number' && r > 0);
+      const isStepEnabled = (step: number) =>
+        hasAnyStepRatio
+          ? typeof sound.stepRatios?.[step] === 'number' && (sound.stepRatios[step] as number) > 0
+          : step === 0;
+
+      useEffect(() => {
+        if (!isStepEnabled(selectedStep)) {
+          const firstEnabled = [0, 1, 2, 3, 4, 5, 6, 7].find(isStepEnabled) ?? 0;
+          setSelectedStep(firstEnabled);
+        }
+      }, [sound.stepRatios, selectedStep]);
+
       useEffect(() => {
         return audioManager.subscribeStep(sound.id, (step, notes) => {
           setPlayingState({ step, notes });
@@ -992,19 +1006,23 @@ const ARP_PATTERN_OPTIONS: { value: ArpPattern; label: string }[] = [
                           <div className="control-row">
                             <ControlLabel help="TONES.Step">Step</ControlLabel>
                             <div className="segmented-control step-sequencer-control" style={{ marginTop: 0 }}>
-                              {[0, 1, 2, 3, 4, 5, 6, 7].map(step => (
-                                <button
-                                  key={step}
-                                  className={`segment-btn ${selectedStep === step ? 'active' : ''}`}
-                                  onClick={() => setSelectedStep(step)}
-                                >
-                                  <span
-                                    className={`step-playing-dot ${activePlayingStep === step ? 'active' : ''}`}
-                                    aria-hidden="true"
-                                  />
-                                  {step + 1}
-                                </button>
-                              ))}
+                              {[0, 1, 2, 3, 4, 5, 6, 7].map(step => {
+                                const enabled = isStepEnabled(step);
+                                return (
+                                  <button
+                                    key={step}
+                                    className={`segment-btn ${selectedStep === step && enabled ? 'active' : ''}`}
+                                    disabled={!enabled}
+                                    onClick={() => enabled && setSelectedStep(step)}
+                                  >
+                                    <span
+                                      className={`step-playing-dot ${activePlayingStep === step ? 'active' : ''}`}
+                                      aria-hidden="true"
+                                    />
+                                    {step + 1}
+                                  </button>
+                                );
+                              })}
                             </div>
                           </div>
                           {(() => {
@@ -1015,22 +1033,6 @@ const ARP_PATTERN_OPTIONS: { value: ArpPattern; label: string }[] = [
                             const canTransposeUp = canTransposeStep(currentStepConfig, 1);
                             return (
                               <>
-                                <div className="control-row">
-                                  <ControlLabel help="TONES.Octave">Octave</ControlLabel>
-                                  <div className="segmented-control octave-selector-control" style={{ marginTop: 0 }}>
-                                    {[1, 2, 3, 4, 5, 6].map(oct => (
-                                      <button
-                                        key={oct}
-                                        className={`segment-btn ${currentOctave === oct ? 'active' : ''}`}
-                                        onClick={() => handleOctaveChange(oct)}
-                                        aria-pressed={currentOctave === oct}
-                                      >
-                                        {oct}
-                                      </button>
-                                    ))}
-                                  </div>
-                                </div>
-
                                 <div className="control-row">
                                   <ControlLabel help="TONES.Transpose">Transpose</ControlLabel>
                                   <div className="segmented-control" style={{ marginTop: 0 }}>
@@ -1050,6 +1052,22 @@ const ARP_PATTERN_OPTIONS: { value: ArpPattern; label: string }[] = [
                                     >
                                       +1 oct
                                     </button>
+                                  </div>
+                                </div>
+
+                                <div className="control-row">
+                                  <ControlLabel help="TONES.Octave">Octave</ControlLabel>
+                                  <div className="segmented-control octave-selector-control" style={{ marginTop: 0 }}>
+                                    {[1, 2, 3, 4, 5, 6].map(oct => (
+                                      <button
+                                        key={oct}
+                                        className={`segment-btn ${currentOctave === oct ? 'active' : ''}`}
+                                        onClick={() => handleOctaveChange(oct)}
+                                        aria-pressed={currentOctave === oct}
+                                      >
+                                        {oct}
+                                      </button>
+                                    ))}
                                   </div>
                                 </div>
 
