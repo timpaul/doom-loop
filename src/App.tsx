@@ -264,6 +264,33 @@ const UngroupIcon = () => (
       </svg>
       )
 
+function CollapsibleControls({ isOpen, inGap = false, children }: { isOpen: boolean; inGap?: boolean; children: React.ReactNode }) {
+  const [allowOverflow, setAllowOverflow] = useState(isOpen);
+
+  useEffect(() => {
+    if (!isOpen) {
+      setAllowOverflow(false);
+      return;
+    }
+    const timer = setTimeout(() => setAllowOverflow(true), 260);
+    return () => clearTimeout(timer);
+  }, [isOpen]);
+
+  return (
+    <div
+      className={`collapsible-controls ${isOpen ? 'open' : ''} ${inGap ? 'in-gap' : ''}`.trim()}
+      aria-hidden={!isOpen}
+    >
+      <div
+        className="collapsible-controls-inner"
+        style={allowOverflow ? { overflow: 'visible' } : undefined}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
 const ArpPatternIcon = ({ pattern }: { pattern: ArpPattern }) => (
   <svg width="20" height="14" viewBox="0 0 20 14" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     {pattern === 'up-down' && (
@@ -974,7 +1001,7 @@ const ARP_PATTERN_OPTIONS: { value: ArpPattern; label: string }[] = [
                                 </button>
                               </div>
                             </div>
-                            {sound.playMode === 'arp' && (
+                            <CollapsibleControls isOpen={sound.playMode === 'arp'}>
                               <div className="control-row">
                                 <ControlLabel help="SEQUENCER.Pattern">Pattern</ControlLabel>
                                 <div className="segmented-control arp-pattern-control" style={{ marginTop: 0 }}>
@@ -991,7 +1018,7 @@ const ARP_PATTERN_OPTIONS: { value: ArpPattern; label: string }[] = [
                                   ))}
                                 </div>
                               </div>
-                            )}
+                            </CollapsibleControls>
                           </>
                         )}
                       </>
@@ -1277,7 +1304,7 @@ const ARP_PATTERN_OPTIONS: { value: ArpPattern; label: string }[] = [
                                   formatValue={formatPercentDisplay}
                                 />
                               </div>
-                              {(sound.volLfoType || 'sine') !== 'random' && (
+                              <CollapsibleControls isOpen={(sound.volLfoType || 'sine') !== 'random'}>
                                 <div className="control-row">
                                   <ControlLabel help="VOLUME_LFO.Phase">Phase</ControlLabel>
                                   <Slider
@@ -1289,7 +1316,7 @@ const ARP_PATTERN_OPTIONS: { value: ArpPattern; label: string }[] = [
                                     formatValue={formatPercentDisplay}
                                   />
                                 </div>
-                              )}
+                              </CollapsibleControls>
                             </>
                           )}
                         </div>
@@ -1342,7 +1369,7 @@ const ARP_PATTERN_OPTIONS: { value: ArpPattern; label: string }[] = [
                                   formatValue={formatPercentDisplay}
                                 />
                               </div>
-                              {(sound.panLfoType || 'sine') !== 'random' && (
+                              <CollapsibleControls isOpen={(sound.panLfoType || 'sine') !== 'random'}>
                                 <div className="control-row">
                                   <ControlLabel help="PAN_LFO.Phase">Phase</ControlLabel>
                                   <Slider
@@ -1354,7 +1381,7 @@ const ARP_PATTERN_OPTIONS: { value: ArpPattern; label: string }[] = [
                                     formatValue={formatPercentDisplay}
                                   />
                                 </div>
-                              )}
+                              </CollapsibleControls>
                             </>
                           )}
                         </div>
@@ -1419,7 +1446,7 @@ const ARP_PATTERN_OPTIONS: { value: ArpPattern; label: string }[] = [
                                   formatValue={formatPercentDisplay}
                                 />
                               </div>
-                              {(sound.autoFilterType || 'sine') !== 'random' && (
+                              <CollapsibleControls isOpen={(sound.autoFilterType || 'sine') !== 'random'}>
                                 <div className="control-row">
                                   <ControlLabel help="FILTER_LFO.Phase">Phase</ControlLabel>
                                   <Slider
@@ -1431,7 +1458,7 @@ const ARP_PATTERN_OPTIONS: { value: ArpPattern; label: string }[] = [
                                     formatValue={formatPercentDisplay}
                                   />
                                 </div>
-                              )}
+                              </CollapsibleControls>
                             </>
                           )}
                         </div>
@@ -1590,7 +1617,7 @@ const ARP_PATTERN_OPTIONS: { value: ArpPattern; label: string }[] = [
                                   formatValue={formatPercentDisplay}
                                 />
                               </div>
-                              {(sound.detuneLfoType || 'sine') !== 'random' && (
+                              <CollapsibleControls isOpen={(sound.detuneLfoType || 'sine') !== 'random'}>
                                 <div className="control-row">
                                   <ControlLabel help="DETUNE_LFO.Phase">Phase</ControlLabel>
                                   <Slider
@@ -1602,7 +1629,7 @@ const ARP_PATTERN_OPTIONS: { value: ArpPattern; label: string }[] = [
                                     formatValue={formatPercentDisplay}
                                   />
                                 </div>
-                              )}
+                              </CollapsibleControls>
                             </>
                           )}
                         </div>
@@ -1788,7 +1815,7 @@ function SoundGroupPanel({
                     </button>
                   </div>
                 </div>
-                {playMode !== 'all' && (
+                <CollapsibleControls isOpen={playMode !== 'all'} inGap>
                   <div className="control-row">
                     <ControlLabel help="GROUP.Switch">Switch</ControlLabel>
                     <Slider
@@ -1802,7 +1829,7 @@ function SoundGroupPanel({
                       formatValue={formatPercentDisplay}
                     />
                   </div>
-                )}
+                </CollapsibleControls>
                 <div className="control-row">
                   <ControlLabel help="GROUP.Start">Start</ControlLabel>
                   <Slider
@@ -1837,7 +1864,7 @@ function SoundGroupPanel({
                     formatValue={v => formatPercentDisplay(Math.min(v, Math.max(0, Math.round((0.99 - startDelay) * 100) / 100)))}
                   />
                 </div>
-                {(startDelay > 0 || endPadding > 0) && (
+                <CollapsibleControls isOpen={startDelay > 0 || endPadding > 0} inGap>
                   <div className="control-row">
                     <ControlLabel help="GROUP.Fade">Fade</ControlLabel>
                     <Slider
@@ -1851,7 +1878,7 @@ function SoundGroupPanel({
                       formatValue={formatSecondsDisplay}
                     />
                   </div>
-                )}
+                </CollapsibleControls>
               </div>
             )}
           </section>
@@ -2161,7 +2188,7 @@ function SoundGroupPanel({
                                     </button>
                                   </div>
                                 </div>
-                                {lengthVariance === 'random' ? (
+                                <CollapsibleControls isOpen={lengthVariance === 'random'} inGap>
                                   <div className="control-row">
                                     <ControlLabel help="MIX.VarianceAmount">Amount</ControlLabel>
                                     <Slider
@@ -2175,36 +2202,39 @@ function SoundGroupPanel({
                                       formatValue={formatPercentDisplay}
                                     />
                                   </div>
-                                ) : mix.items.length === 0 ? (
-                                  <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', padding: '8px 0' }}>
-                                    Add tracks to the mix to adjust their length ratios.
-                                  </div>
-                                ) : (
-                                  mix.items.map(item => {
-                                    const track = state.savedTracks.find(t => t.id === item.trackId) || state.communityTracks.find(t => t.id === item.trackId);
-                                    const trackName = track?.name || 'Unknown Track';
-                                    const fraction = totalWeight > 0 ? (item.weight || 1) / totalWeight : 1 / mix.items.length;
-                                    return (
-                                      <div key={item.id} className="control-row track-length-row">
-                                        <span className="track-length-label" title={trackName}>{trackName}</span>
-                                        <Slider
-                                          min="0"
-                                          max="1"
-                                          step="0.005"
-                                          value={fraction}
-                                          disabled={mix.items.length <= 1}
-                                          onChange={e => dispatch({
-                                            type: 'UPDATE_MIX_ITEM_WEIGHT',
-                                            payload: { itemId: item.id, fraction: parseFloat(e.target.value) }
-                                          })}
-                                          aria-label={`${trackName} length ratio`}
-                                          displayValue={`${Math.round(fraction * 100)}%`}
-                                          formatValue={v => `${Math.round(v * 100)}%`}
-                                        />
-                                      </div>
-                                    );
-                                  })
-                                )}
+                                </CollapsibleControls>
+                                <CollapsibleControls isOpen={lengthVariance === 'ratios'} inGap>
+                                  {mix.items.length === 0 ? (
+                                    <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', padding: '8px 0' }}>
+                                      Add tracks to the mix to adjust their length ratios.
+                                    </div>
+                                  ) : (
+                                    mix.items.map(item => {
+                                      const track = state.savedTracks.find(t => t.id === item.trackId) || state.communityTracks.find(t => t.id === item.trackId);
+                                      const trackName = track?.name || 'Unknown Track';
+                                      const fraction = totalWeight > 0 ? (item.weight || 1) / totalWeight : 1 / mix.items.length;
+                                      return (
+                                        <div key={item.id} className="control-row track-length-row">
+                                          <span className="track-length-label" title={trackName}>{trackName}</span>
+                                          <Slider
+                                            min="0"
+                                            max="1"
+                                            step="0.005"
+                                            value={fraction}
+                                            disabled={mix.items.length <= 1}
+                                            onChange={e => dispatch({
+                                              type: 'UPDATE_MIX_ITEM_WEIGHT',
+                                              payload: { itemId: item.id, fraction: parseFloat(e.target.value) }
+                                            })}
+                                            aria-label={`${trackName} length ratio`}
+                                            displayValue={`${Math.round(fraction * 100)}%`}
+                                            formatValue={v => `${Math.round(v * 100)}%`}
+                                          />
+                                        </div>
+                                      );
+                                    })
+                                  )}
+                                </CollapsibleControls>
                               </div>
                             );
                           })()}
@@ -2235,7 +2265,7 @@ function SoundGroupPanel({
                             <button className={`segment-btn ${mix.shuffle ? 'active' : ''}`} onClick={() => updateSettings({ shuffle: true })}>On</button>
                           </div>
                         </div>
-                        {mix.shuffle && !mix.repeat && (
+                        <CollapsibleControls isOpen={mix.shuffle && !mix.repeat} inGap>
                           <div className="control-row">
                             <ControlLabel help="MIX.Stop after">Stop after</ControlLabel>
                             <Slider
@@ -2249,7 +2279,7 @@ function SoundGroupPanel({
                               aria-label="Stop after"
                             />
                           </div>
-                        )}
+                        </CollapsibleControls>
                         <div className="control-row">
                           <ControlLabel help="MIX.Fade in">Fade in</ControlLabel>
                           <Slider
@@ -3258,7 +3288,7 @@ const useAudioActions = () => {
                                   </button>
                                 </div>
                               </div>
-                              {(currentTrack?.groupPlayMode ?? 'all') !== 'all' && (
+                              <CollapsibleControls isOpen={(currentTrack?.groupPlayMode ?? 'all') !== 'all'} inGap>
                                 <div className="control-row">
                                   <ControlLabel help="TRACK.GroupSwitch">Switch</ControlLabel>
                                   <Slider
@@ -3272,7 +3302,7 @@ const useAudioActions = () => {
                                     formatValue={formatPercentDisplay}
                                   />
                                 </div>
-                              )}
+                              </CollapsibleControls>
                             </div>
                           )}
                         </div>
