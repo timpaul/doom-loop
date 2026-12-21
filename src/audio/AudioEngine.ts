@@ -131,6 +131,9 @@ class GongVoice {
 
     private brushNoise: Tone.Noise;
     private brushFilter: Tone.Filter;
+    private brushAirNoise: Tone.Noise;
+    private brushAirFilter: Tone.Filter;
+    private brushAirGain: Tone.Gain;
     private brushModGain: Tone.Gain;
     private brushLfo: Tone.LFO;
     private brushEnv: Tone.AmplitudeEnvelope;
@@ -179,14 +182,19 @@ class GongVoice {
         this.tapNoise.chain(this.tapFilter, this.tapMix);
         this.tapMix.chain(this.tapEnv, this.output);
 
-        // 4. Brush mode circular rim-scraping friction
+        // 4. Brush mode circular rim-scraping friction (tonal rim hum + subtle white-noise brush)
         this.brushNoise = new Tone.Noise('pink');
         this.brushFilter = new Tone.Filter({ type: 'bandpass', frequency: 900, Q: 5.5 });
+        this.brushAirNoise = new Tone.Noise('white');
+        this.brushAirFilter = new Tone.Filter({ type: 'bandpass', frequency: 3800, Q: 1.6 });
+        this.brushAirGain = new Tone.Gain(0.11);
         this.brushModGain = new Tone.Gain(0);
-        this.brushLfo = new Tone.LFO({ frequency: 0.68, min: 0.05, max: 0.16 });
+        this.brushLfo = new Tone.LFO({ frequency: 0.68, min: 0.06, max: 0.2 });
         this.brushLfo.connect(this.brushModGain.gain);
         this.brushEnv = new Tone.AmplitudeEnvelope({ attack: 1.4, decay: 0.8, sustain: 0.7, release: 3.5 });
-        this.brushNoise.chain(this.brushFilter, this.brushModGain, this.brushEnv, this.output);
+        this.brushNoise.chain(this.brushFilter, this.brushModGain);
+        this.brushAirNoise.chain(this.brushAirFilter, this.brushAirGain, this.brushModGain);
+        this.brushModGain.chain(this.brushEnv, this.output);
 
         this.applyConfig();
     }
@@ -209,6 +217,7 @@ class GongVoice {
         this.tapOsc.start();
         this.tapNoise.start();
         this.brushNoise.start();
+        this.brushAirNoise.start();
         this.brushLfo.start();
         this.started = true;
     }
@@ -223,6 +232,7 @@ class GongVoice {
         try { this.tapOsc.stop(); } catch { /* ignore */ }
         try { this.tapNoise.stop(); } catch { /* ignore */ }
         try { this.brushNoise.stop(); } catch { /* ignore */ }
+        try { this.brushAirNoise.stop(); } catch { /* ignore */ }
         try { this.brushLfo.stop(); } catch { /* ignore */ }
         this.started = false;
     }
@@ -277,6 +287,9 @@ class GongVoice {
             sustain: 0,
             release: 0.05
         });
+
+        this.brushAirGain.gain.value = 0.08 + this.brightness * 0.12;
+        this.brushAirFilter.frequency.value = 2800 + this.brightness * 2800;
 
         this.brushEnv.set({
             attack: Math.max(0.8, att),
@@ -376,6 +389,9 @@ class GongVoice {
         this.tapEnv.dispose();
         this.brushNoise.dispose();
         this.brushFilter.dispose();
+        this.brushAirNoise.dispose();
+        this.brushAirFilter.dispose();
+        this.brushAirGain.dispose();
         this.brushModGain.dispose();
         this.brushLfo.dispose();
         this.brushEnv.dispose();
