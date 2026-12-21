@@ -1096,6 +1096,7 @@ class AudioManager {
         engine.setFilter(sound.filterFreq, sound.filterQ);
         engine.setLowCut(sound.lowCutFreq ?? 20);
         engine.setStepChance(sound.chance ?? 1);
+        engine.setDynamics(sound.dynamics ?? 0);
         // Updated calls to use new LFO properties
         engine.setVolLFO(sound.volLfoRate, sound.volLfoDepth, sound.volLfoType || 'sine', sound.volLfoPhaseOffset ?? 0);
         engine.setPanLFO(sound.panLfoRate, sound.panLfoDepth, sound.panLfoType || 'sine', sound.panLfoPhaseOffset ?? 0);

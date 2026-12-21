@@ -2,14 +2,16 @@ import * as Tone from 'tone';
 
 export type NoiseColor = 'white' | 'pink' | 'brown' | 'blue' | 'purple' | 'green';
 export type ToneType = 'Low note' | 'Mid note' | 'High note' | 'Low chord' | 'Mid chord' | 'High chord';
-export type SoundType = 'noise' | 'tone' | 'fm' | 'metal' | 'pluck' | 'kick';
+export type SoundType = 'noise' | 'tone' | 'fm' | 'metal' | 'pluck' | 'kick' | 'gong';
+export type GongMode = 'tap' | 'brush';
 export type LFOModType = 'sine' | 'random';
 export type OscillatorType = 'sine' | 'square' | 'triangle' | 'sawtooth' | 'fatsine' | 'fatsquare' | 'fattriangle' | 'fatsawtooth' | 'pulse' | 'pwm';
 
 // Effects that are transparent when their amount is 0, and so can be removed from the
-// signal chain to save CPU. (Distortion is excluded: Tone's curve at amount 0 still
-// attenuates the signal, so bypassing it would change the level of existing tracks.)
-type BypassableEffect = 'chorus' | 'chebyshev' | 'delay' | 'vibrato';
+// signal chain to save CPU. (Distortion uses a permanent 1/3 trim gain matching Tone.Distortion(0)'s
+// -9.54 dB level so bypassing the WaveShaper at amount 0 is completely seamless and avoids
+// Tone.Distortion's hard ±0.001 dead-zone crossover distortion on quiet tails.)
+type BypassableEffect = 'chorus' | 'chebyshev' | 'distortion' | 'delay' | 'vibrato';
 
 interface EffectSlot {
     node: Tone.ToneAudioNode | null;
@@ -97,6 +99,290 @@ function enableVoiceStealing(polySynth: Tone.PolySynth) {
     };
 }
 
+/**
+ * Acoustic-inspired Gong / Singing Bowl synthesizer voice.
+ * Models four physical elements:
+ * 1. Low-end fundamental body that decays faster than the singing mid-range.
+ * 2. Long-resonating mid-range singing partials (2.0x and 2.756x inharmonic bronze modes)
+ *    with subtle beating pairs so the sustain breathes organically rather than sounding static.
+ * 3. Short high-frequency strike/tap transient (5.404x overtone + bandpass noise burst),
+ *    velocity- and brightness-sensitive.
+ * 4. Optional 'brush' mode adding a soft circularly-modulated rim-scraping friction noise
+ *    that smoothly excites the singing resonance.
+ */
+class GongVoice {
+    private output: Tone.Gain;
+    private lowOsc: Tone.Oscillator;
+    private lowEnv: Tone.AmplitudeEnvelope;
+
+    private mid1A: Tone.Oscillator;
+    private mid1B: Tone.Oscillator;
+    private mid2A: Tone.Oscillator;
+    private mid2B: Tone.Oscillator;
+    private mid1Gain: Tone.Gain;
+    private mid2Gain: Tone.Gain;
+    private midEnv: Tone.AmplitudeEnvelope;
+
+    private tapOsc: Tone.Oscillator;
+    private tapNoise: Tone.Noise;
+    private tapFilter: Tone.Filter;
+    private tapMix: Tone.Gain;
+    private tapEnv: Tone.AmplitudeEnvelope;
+
+    private brushNoise: Tone.Noise;
+    private brushFilter: Tone.Filter;
+    private brushModGain: Tone.Gain;
+    private brushLfo: Tone.LFO;
+    private brushEnv: Tone.AmplitudeEnvelope;
+
+    private started = false;
+    private disposed = false;
+    private mode: GongMode = 'tap';
+    private brightness = 0.45;
+    private detuneCents = 0;
+    private baseFreq = 220;
+    private envelope = { attack: 0.03, decay: 2.0, sustain: 0.35, release: 18.0 };
+
+    constructor(mode: GongMode = 'tap', brightness = 0.45) {
+        this.mode = mode;
+        this.brightness = Math.max(0, Math.min(1, brightness));
+        this.output = new Tone.Gain(0.7);
+
+        // 1. Low fundamental body (decays faster than mid resonance)
+        this.lowOsc = new Tone.Oscillator({ type: 'sine', frequency: 220 });
+        this.lowEnv = new Tone.AmplitudeEnvelope({ attack: 0.015, decay: 1.5, sustain: 0.15, release: 6.0 });
+        this.lowOsc.chain(this.lowEnv, this.output);
+
+        // 2. Long-resonating mid-range singing partials with subtle acoustic beating
+        this.mid1A = new Tone.Oscillator({ type: 'sine', frequency: 440 });
+        this.mid1B = new Tone.Oscillator({ type: 'sine', frequency: 440.75 });
+        this.mid2A = new Tone.Oscillator({ type: 'sine', frequency: 606.3 });
+        this.mid2B = new Tone.Oscillator({ type: 'sine', frequency: 607.65 });
+        this.mid1Gain = new Tone.Gain(0.32);
+        this.mid2Gain = new Tone.Gain(0.22);
+        this.midEnv = new Tone.AmplitudeEnvelope({ attack: 0.04, decay: 2.5, sustain: 0.45, release: 18.0 });
+        this.mid1A.connect(this.mid1Gain);
+        this.mid1B.connect(this.mid1Gain);
+        this.mid2A.connect(this.mid2Gain);
+        this.mid2B.connect(this.mid2Gain);
+        this.mid1Gain.connect(this.midEnv);
+        this.mid2Gain.connect(this.midEnv);
+        this.midEnv.connect(this.output);
+
+        // 3. Short high-frequency tap transient
+        this.tapOsc = new Tone.Oscillator({ type: 'sine', frequency: 1188 });
+        this.tapNoise = new Tone.Noise('pink');
+        this.tapFilter = new Tone.Filter({ type: 'bandpass', frequency: 2400, Q: 3.5 });
+        this.tapMix = new Tone.Gain(0.28);
+        this.tapEnv = new Tone.AmplitudeEnvelope({ attack: 0.002, decay: 0.055, sustain: 0, release: 0.07 });
+        this.tapOsc.connect(this.tapMix);
+        this.tapNoise.chain(this.tapFilter, this.tapMix);
+        this.tapMix.chain(this.tapEnv, this.output);
+
+        // 4. Brush mode circular rim-scraping friction
+        this.brushNoise = new Tone.Noise('pink');
+        this.brushFilter = new Tone.Filter({ type: 'bandpass', frequency: 900, Q: 5.5 });
+        this.brushModGain = new Tone.Gain(0);
+        this.brushLfo = new Tone.LFO({ frequency: 0.68, min: 0.05, max: 0.16 });
+        this.brushLfo.connect(this.brushModGain.gain);
+        this.brushEnv = new Tone.AmplitudeEnvelope({ attack: 1.4, decay: 0.8, sustain: 0.7, release: 3.5 });
+        this.brushNoise.chain(this.brushFilter, this.brushModGain, this.brushEnv, this.output);
+
+        this.applyConfig();
+    }
+
+    public connect(dest: Tone.ToneAudioNode) {
+        this.output.connect(dest);
+    }
+
+    public disconnect() {
+        try { this.output.disconnect(); } catch { /* ignore */ }
+    }
+
+    private ensureStarted() {
+        if (this.started || this.disposed) return;
+        this.lowOsc.start();
+        this.mid1A.start();
+        this.mid1B.start();
+        this.mid2A.start();
+        this.mid2B.start();
+        this.tapOsc.start();
+        this.tapNoise.start();
+        this.brushNoise.start();
+        this.brushLfo.start();
+        this.started = true;
+    }
+
+    public stopOscillators() {
+        if (!this.started || this.disposed) return;
+        try { this.lowOsc.stop(); } catch { /* ignore */ }
+        try { this.mid1A.stop(); } catch { /* ignore */ }
+        try { this.mid1B.stop(); } catch { /* ignore */ }
+        try { this.mid2A.stop(); } catch { /* ignore */ }
+        try { this.mid2B.stop(); } catch { /* ignore */ }
+        try { this.tapOsc.stop(); } catch { /* ignore */ }
+        try { this.tapNoise.stop(); } catch { /* ignore */ }
+        try { this.brushNoise.stop(); } catch { /* ignore */ }
+        try { this.brushLfo.stop(); } catch { /* ignore */ }
+        this.started = false;
+    }
+
+    public setConfig(mode: GongMode, brightness: number) {
+        this.mode = mode;
+        this.brightness = Math.max(0, Math.min(1, brightness));
+        this.applyConfig();
+    }
+
+    public setEnvelope(env: { attack: number; decay: number; sustain: number; release: number }) {
+        this.envelope = { ...env };
+        this.applyConfig();
+    }
+
+    public setDetune(cents: number) {
+        this.detuneCents = cents;
+        this.applyPitch(this.baseFreq);
+    }
+
+    private applyConfig() {
+        const isBrush = this.mode === 'brush';
+        const rel = Math.max(0.5, this.envelope.release);
+        const att = Math.max(0.004, this.envelope.attack);
+        const dec = Math.max(0.1, this.envelope.decay);
+        const sus = Math.max(0, Math.min(1, this.envelope.sustain));
+
+        // Low body decays faster than mid-range resonance
+        this.lowEnv.set({
+            attack: isBrush ? Math.max(0.9, att) : Math.min(0.06, att + 0.01),
+            decay: Math.max(0.25, rel * 0.32),
+            sustain: isBrush ? Math.min(0.45, sus * 0.6) : Math.min(0.18, sus * 0.25),
+            release: Math.max(0.4, rel * 0.36)
+        });
+
+        // Mid-range singing resonance holds for the full release
+        this.midEnv.set({
+            attack: isBrush ? Math.max(1.2, att) : Math.max(0.02, Math.min(0.18, att + 0.025)),
+            decay: Math.max(0.5, dec),
+            sustain: isBrush ? Math.max(0.55, sus) : Math.max(0.25, sus * 0.7),
+            release: rel
+        });
+
+        // Brightness controls upper singing overtone and tap transient balance
+        this.mid1Gain.gain.value = 0.28 + (1 - this.brightness) * 0.08;
+        this.mid2Gain.gain.value = 0.1 + this.brightness * 0.26;
+        this.tapMix.gain.value = isBrush ? 0.03 * this.brightness : (0.1 + this.brightness * 0.32);
+
+        this.tapEnv.set({
+            attack: 0.002,
+            decay: 0.035 + this.brightness * 0.045,
+            sustain: 0,
+            release: 0.05
+        });
+
+        this.brushEnv.set({
+            attack: Math.max(0.8, att),
+            decay: 0.6,
+            sustain: 0.75,
+            release: Math.min(4.0, Math.max(0.8, rel * 0.28))
+        });
+    }
+
+    private applyPitch(freq: number, time?: number) {
+        this.baseFreq = freq;
+        const detuneFactor = Math.pow(2, this.detuneCents / 1200);
+        const f0 = Math.max(30, Math.min(4000, freq * detuneFactor));
+        const fMid1 = Math.min(12000, f0 * 2.0);
+        const fMid2 = Math.min(14000, f0 * 2.756);
+        const fTap = Math.min(16000, f0 * 5.404);
+        const fTapNoise = Math.max(600, Math.min(10000, f0 * (4.5 + this.brightness * 4.0)));
+        const fBrush = Math.max(350, Math.min(4600, f0 * (2.6 + this.brightness * 1.4)));
+
+        if (time !== undefined) {
+            this.lowOsc.frequency.setValueAtTime(f0, time);
+            this.mid1A.frequency.setValueAtTime(fMid1, time);
+            this.mid1B.frequency.setValueAtTime(fMid1 + 0.75, time);
+            this.mid2A.frequency.setValueAtTime(fMid2, time);
+            this.mid2B.frequency.setValueAtTime(fMid2 + 1.35, time);
+            this.tapOsc.frequency.setValueAtTime(fTap, time);
+            this.tapFilter.frequency.setValueAtTime(fTapNoise, time);
+            this.brushFilter.frequency.setValueAtTime(fBrush, time);
+        } else {
+            this.lowOsc.frequency.value = f0;
+            this.mid1A.frequency.value = fMid1;
+            this.mid1B.frequency.value = fMid1 + 0.75;
+            this.mid2A.frequency.value = fMid2;
+            this.mid2B.frequency.value = fMid2 + 1.35;
+            this.tapOsc.frequency.value = fTap;
+            this.tapFilter.frequency.value = fTapNoise;
+            this.brushFilter.frequency.value = fBrush;
+        }
+    }
+
+    public triggerAttack(note: string, time: number, velocity = 1) {
+        if (this.disposed) return;
+        this.ensureStarted();
+        const freq = Tone.Frequency(note).toFrequency();
+        this.applyPitch(freq, time);
+        const v = Math.max(0.05, Math.min(1, velocity));
+        this.lowEnv.triggerAttack(time, v);
+        this.midEnv.triggerAttack(time, v);
+        if (this.mode === 'tap') {
+            this.tapEnv.triggerAttackRelease(0.04, time, v * v);
+        } else {
+            this.brushEnv.triggerAttack(time, v);
+        }
+    }
+
+    public triggerRelease(time: number) {
+        if (this.disposed || !this.started) return;
+        this.lowEnv.triggerRelease(time);
+        this.midEnv.triggerRelease(time);
+        if (this.mode === 'brush') {
+            this.brushEnv.triggerRelease(time);
+        }
+    }
+
+    public triggerAttackRelease(note: string, duration: number, time: number, velocity = 1) {
+        if (this.disposed) return;
+        this.ensureStarted();
+        const freq = Tone.Frequency(note).toFrequency();
+        this.applyPitch(freq, time);
+        const v = Math.max(0.05, Math.min(1, velocity));
+        const holdDur = this.mode === 'brush' ? Math.max(0.6, duration) : Math.min(0.25, Math.max(0.04, duration));
+        this.lowEnv.triggerAttackRelease(holdDur, time, v);
+        this.midEnv.triggerAttackRelease(holdDur, time, v);
+        if (this.mode === 'tap') {
+            this.tapEnv.triggerAttackRelease(0.04, time, v * v);
+        } else {
+            this.brushEnv.triggerAttackRelease(holdDur, time, v);
+        }
+    }
+
+    public dispose() {
+        this.disposed = true;
+        this.stopOscillators();
+        this.lowOsc.dispose();
+        this.lowEnv.dispose();
+        this.mid1A.dispose();
+        this.mid1B.dispose();
+        this.mid2A.dispose();
+        this.mid2B.dispose();
+        this.mid1Gain.dispose();
+        this.mid2Gain.dispose();
+        this.midEnv.dispose();
+        this.tapOsc.dispose();
+        this.tapNoise.dispose();
+        this.tapFilter.dispose();
+        this.tapMix.dispose();
+        this.tapEnv.dispose();
+        this.brushNoise.dispose();
+        this.brushFilter.dispose();
+        this.brushModGain.dispose();
+        this.brushLfo.dispose();
+        this.brushEnv.dispose();
+        this.output.dispose();
+    }
+}
+
 export class AudioEngine {
     public channel: Tone.Channel;
 
@@ -106,6 +392,8 @@ export class AudioEngine {
     private noiseEnv: Tone.AmplitudeEnvelope | null = null;
     private polySynth: Tone.PolySynth | null = null;
     private metalVoices: ContinuousMetalSynth[] = [];
+    private gongVoices: GongVoice[] = [];
+    private gongVoiceIdx = 0;
 
     // Effects
     private lowCutFilter: Tone.Filter;
@@ -146,7 +434,8 @@ export class AudioEngine {
     private currentGranulatorAmount = 0;
     private delay: Tone.FeedbackDelay | null = null;
     private chorus: Tone.Chorus | null = null;
-    private distortion: Tone.Distortion;
+    private distortionTrim: Tone.Gain;
+    private distortion: Tone.WaveShaper | null = null;
     private chebyshev: Tone.Chebyshev | null = null;
 
     private currentSource: SoundType | null = null;
@@ -154,6 +443,7 @@ export class AudioEngine {
     private currentOscType: OscillatorType = 'sine';
     private isContinuous = false;
     private stepChance = 1;
+    private dynamics = 0;
     private sequencePart: Tone.Part | null = null;
     private sequenceEventId: number | null = null;
     private sequenceEndEventId: number | null = null;
@@ -196,7 +486,8 @@ export class AudioEngine {
         this.dryGain = new Tone.Gain(1);
         this.reverbSendGain = new Tone.Gain(0);
         this.granulatorSendGain = new Tone.Gain(0);
-        this.distortion = new Tone.Distortion(0);
+        // Preserves Tone.Distortion(0)'s exact 1/3 (-9.54 dB) level with pure linear gain
+        this.distortionTrim = new Tone.Gain(1 / 3);
 
         // Channel alternatives for Volume and Pan
         this.channel = new Tone.Channel({ volume: 0, pan: 0 }); // Keeping just for routing volume currently, could be simplified to Gain
@@ -216,7 +507,8 @@ export class AudioEngine {
             slot(this.volLfoGain, null),
             slot(null, 'chorus'),
             slot(null, 'chebyshev'),
-            slot(this.distortion, null),
+            slot(null, 'distortion'),
+            slot(this.distortionTrim, null),
             slot(null, 'delay'),
             slot(null, 'vibrato'),
             slot(this.panner, null),
@@ -255,6 +547,16 @@ export class AudioEngine {
             this.setSlotNode('chorus', this.chorus);
         }
         return this.chorus;
+    }
+
+    private ensureDistortion(): Tone.WaveShaper {
+        if (!this.distortion) {
+            // Odd length (4097) ensures an exact x=0 center sample with no zero-crossing step
+            this.distortion = new Tone.WaveShaper(x => x, 4097);
+            this.distortion.oversample = '2x';
+            this.setSlotNode('distortion', this.distortion);
+        }
+        return this.distortion;
     }
 
     private ensureChebyshev(): Tone.Chebyshev {
@@ -472,6 +774,11 @@ export class AudioEngine {
             voice.dispose();
         });
         this.metalVoices = [];
+        this.gongVoices.forEach(voice => {
+            voice.disconnect();
+            voice.dispose();
+        });
+        this.gongVoices = [];
         this.lowCutFilter.dispose();
         this.filter.dispose();
         this.autoFilter.dispose();
@@ -508,7 +815,8 @@ export class AudioEngine {
         this.granulatorSendGain.dispose();
         this.delay?.dispose();
         this.chorus?.dispose();
-        this.distortion.dispose();
+        this.distortion?.dispose();
+        this.distortionTrim.dispose();
         this.chebyshev?.dispose();
         this.panner.dispose();
         this.channel.dispose();
@@ -569,7 +877,7 @@ export class AudioEngine {
 
                             if (event.notes && event.notes.length > 0 && this.passesStepChance()) {
                                 const playDuration = Math.max(0.01, event.duration * noteLengthRatio);
-                                noiseEnv.triggerAttackRelease(playDuration, time);
+                                noiseEnv.triggerAttackRelease(playDuration, time, this.sampleVelocity());
                             }
                             
                             const randomFactor = Math.pow(2, (Math.random() * 2 - 1) * slack);
@@ -609,7 +917,7 @@ export class AudioEngine {
                             }
                             if (event.notes && event.notes.length > 0 && this.passesStepChance()) {
                                 const playDuration = Math.max(0.01, event.duration * noteLengthRatio);
-                                noiseEnv.triggerAttackRelease(playDuration, time);
+                                noiseEnv.triggerAttackRelease(playDuration, time, this.sampleVelocity());
                             }
                         }, partEvents);
 
@@ -660,7 +968,7 @@ export class AudioEngine {
                                     if (this.passesStepChance()) {
                                         const randomNote = event.notes[Math.floor(Math.random() * event.notes.length)];
                                         notesPlaying = [randomNote];
-                                        this.metalVoices[0].triggerAttackRelease(randomNote, playDuration, time);
+                                        this.metalVoices[0].triggerAttackRelease(randomNote, playDuration, time, this.sampleVelocity());
                                     }
                                 } else if (playMode === 'arp') {
                                     if (this.passesStepChance()) {
@@ -668,13 +976,13 @@ export class AudioEngine {
                                         notesPlaying = [note];
                                         const voice = this.metalVoices[metalVoiceIdx % this.metalVoices.length];
                                         metalVoiceIdx = (metalVoiceIdx + 1) % this.metalVoices.length;
-                                        voice.triggerAttackRelease(note, playDuration, time);
+                                        voice.triggerAttackRelease(note, playDuration, time, this.sampleVelocity());
                                     }
                                 } else {
                                     const chosenNotes = this.filterNotesByChance(event.notes);
                                     notesPlaying = chosenNotes;
                                     chosenNotes.slice(0, this.metalVoices.length).forEach((note: string, i: number) => {
-                                        this.metalVoices[i].triggerAttackRelease(note, playDuration, time);
+                                        this.metalVoices[i].triggerAttackRelease(note, playDuration, time, this.sampleVelocity());
                                     });
                                 }
                             }
@@ -723,7 +1031,7 @@ export class AudioEngine {
                                     if (this.passesStepChance()) {
                                         const randomNote = event.notes[Math.floor(Math.random() * event.notes.length)];
                                         notesPlaying = [randomNote];
-                                        this.metalVoices[0].triggerAttackRelease(randomNote, playDuration, time);
+                                        this.metalVoices[0].triggerAttackRelease(randomNote, playDuration, time, this.sampleVelocity());
                                     }
                                 } else if (playMode === 'arp') {
                                     if (this.passesStepChance()) {
@@ -731,13 +1039,13 @@ export class AudioEngine {
                                         notesPlaying = [note];
                                         const voice = this.metalVoices[metalVoiceIdx % this.metalVoices.length];
                                         metalVoiceIdx = (metalVoiceIdx + 1) % this.metalVoices.length;
-                                        voice.triggerAttackRelease(note, playDuration, time);
+                                        voice.triggerAttackRelease(note, playDuration, time, this.sampleVelocity());
                                     }
                                 } else {
                                     const chosenNotes = this.filterNotesByChance(event.notes);
                                     notesPlaying = chosenNotes;
                                     chosenNotes.slice(0, this.metalVoices.length).forEach((note: string, i: number) => {
-                                        this.metalVoices[i].triggerAttackRelease(note, playDuration, time);
+                                        this.metalVoices[i].triggerAttackRelease(note, playDuration, time, this.sampleVelocity());
                                     });
                                 }
                             }
@@ -756,6 +1064,127 @@ export class AudioEngine {
                         if (!isTransportRunning) {
                             Tone.getTransport().start();
                         }
+                    }
+                }
+            }
+        } else if (sourceType === 'gong') {
+            const { events, loopLength, playMode, noteLengthRatio = 1.0, isContinuous = false, slack = 0, envelope } = value as { events: Array<{ time: number, notes: string[], duration: number, stepIndex?: number }>, loopLength: number, playMode: 'chord' | 'random' | 'arp', noteLengthRatio?: number, isContinuous?: boolean, slack?: number, envelope: { attack: number, decay: number, sustain: number, release: number } };
+            this.isContinuous = isContinuous;
+            this.setEnvelope(envelope);
+
+            const triggerGongNotes = (notes: string[], playDuration: number, time: number) => {
+                if (this.gongVoices.length === 0) return;
+                for (const note of notes) {
+                    const voice = this.gongVoices[this.gongVoiceIdx % this.gongVoices.length];
+                    this.gongVoiceIdx = (this.gongVoiceIdx + 1) % this.gongVoices.length;
+                    voice.triggerAttackRelease(note, playDuration, time, this.sampleVelocity());
+                }
+            };
+
+            if (this.gongVoices.length > 0 && events.length > 0) {
+                if (isContinuous) {
+                    if (playMode === 'random' && events[0].notes.length > 0) {
+                        const randomNote = events[0].notes[Math.floor(Math.random() * events[0].notes.length)];
+                        this.gongVoices[0].triggerAttack(randomNote, Tone.now(), this.sampleVelocity());
+                    } else {
+                        events[0].notes.slice(0, this.gongVoices.length).forEach((note, i) => {
+                            this.gongVoices[i].triggerAttack(note, Tone.now(), this.sampleVelocity());
+                        });
+                    }
+                } else if (slack > 0) {
+                    let stepIndex = 0;
+                    const scheduleNextStep = (time: number) => {
+                        if (!events || events.length === 0 || this.gongVoices.length === 0) return;
+                        const event = events[stepIndex];
+                        let notesPlaying: string[] = [];
+                        if (event.notes && event.notes.length > 0) {
+                            const playDuration = Math.max(0.05, event.duration * noteLengthRatio);
+                            if (playMode === 'random') {
+                                if (this.passesStepChance()) {
+                                    const randomNote = event.notes[Math.floor(Math.random() * event.notes.length)];
+                                    notesPlaying = [randomNote];
+                                    triggerGongNotes(notesPlaying, playDuration, time);
+                                }
+                            } else if (playMode === 'arp') {
+                                if (this.passesStepChance()) {
+                                    notesPlaying = [event.notes[0]];
+                                    triggerGongNotes(notesPlaying, playDuration, time);
+                                }
+                            } else {
+                                const chosenNotes = this.filterNotesByChance(event.notes);
+                                if (chosenNotes.length > 0) {
+                                    notesPlaying = chosenNotes;
+                                    triggerGongNotes(chosenNotes, playDuration, time);
+                                }
+                            }
+                        }
+                        if (typeof event.stepIndex === 'number') {
+                            this.scheduleStepNotification(event.stepIndex, notesPlaying, time);
+                        }
+                        const randomFactor = Math.pow(2, (Math.random() * 2 - 1) * slack);
+                        const nextDuration = event.duration * randomFactor;
+                        const isLastStep = stepIndex === events.length - 1;
+                        stepIndex = (stepIndex + 1) % events.length;
+                        if (isLastStep) {
+                            this.sequenceEndEventId = Tone.getTransport().scheduleOnce((endTime) => {
+                                this.sequenceEndEventId = null;
+                                this.scheduleSequenceEnd(endTime);
+                            }, "+" + nextDuration);
+                        }
+                        this.sequenceEventId = Tone.getTransport().scheduleOnce(scheduleNextStep, "+" + nextDuration);
+                    };
+                    if (Tone.getTransport().state !== 'started') Tone.getTransport().start();
+                    this.sequenceEventId = Tone.getTransport().scheduleOnce(scheduleNextStep, "+" + 0.05);
+                } else {
+                    const partEvents: any[] = events.map(e => ({ ...e }));
+                    if (loopLength > 0) {
+                        const endMarkerTime = loopLength > 0.1 ? loopLength - 0.01 : loopLength * 0.95;
+                        partEvents.push({
+                            time: endMarkerTime,
+                            notes: [],
+                            duration: 0.005,
+                            isEndMarker: true
+                        });
+                    }
+                    this.sequencePart = new Tone.Part((time, event: any) => {
+                        if (event.isEndMarker) {
+                            this.scheduleSequenceEnd(time);
+                            return;
+                        }
+                        let notesPlaying: string[] = [];
+                        if (event.notes && event.notes.length > 0) {
+                            const playDuration = Math.max(0.05, event.duration * noteLengthRatio);
+                            if (playMode === 'random') {
+                                if (this.passesStepChance()) {
+                                    const randomNote = event.notes[Math.floor(Math.random() * event.notes.length)];
+                                    notesPlaying = [randomNote];
+                                    triggerGongNotes(notesPlaying, playDuration, time);
+                                }
+                            } else if (playMode === 'arp') {
+                                if (this.passesStepChance()) {
+                                    notesPlaying = [event.notes[0]];
+                                    triggerGongNotes(notesPlaying, playDuration, time);
+                                }
+                            } else {
+                                const chosenNotes = this.filterNotesByChance(event.notes);
+                                if (chosenNotes.length > 0) {
+                                    notesPlaying = chosenNotes;
+                                    triggerGongNotes(chosenNotes, playDuration, time);
+                                }
+                            }
+                        }
+                        if (typeof event.stepIndex === 'number') {
+                            this.scheduleStepNotification(event.stepIndex, notesPlaying, time);
+                        }
+                    }, partEvents);
+
+                    this.sequencePart.loop = true;
+                    this.sequencePart.loopEnd = loopLength;
+                    const isTransportRunning = Tone.getTransport().state === 'started';
+                    const startTime = (isTransportRunning && Tone.getTransport().seconds >= 0.05) ? Tone.getTransport().seconds + 0.05 : 0;
+                    this.sequencePart.start(startTime);
+                    if (!isTransportRunning) {
+                        Tone.getTransport().start();
                     }
                 }
             }
@@ -789,13 +1218,13 @@ export class AudioEngine {
                                     if (this.passesStepChance()) {
                                         const randomNote = event.notes[Math.floor(Math.random() * event.notes.length)];
                                         notesPlaying = [randomNote];
-                                        this.polySynth?.triggerAttackRelease([randomNote], playDuration, time);
+                                        this.polySynth?.triggerAttackRelease([randomNote], playDuration, time, this.sampleVelocity());
                                     }
                                 } else {
                                     const chosenNotes = this.filterNotesByChance(event.notes);
                                     if (chosenNotes.length > 0) {
                                         notesPlaying = chosenNotes;
-                                        this.polySynth?.triggerAttackRelease(chosenNotes, playDuration, time);
+                                        this.polySynth?.triggerAttackRelease(chosenNotes, playDuration, time, this.sampleVelocity());
                                     }
                                 }
                             }
@@ -843,13 +1272,13 @@ export class AudioEngine {
                                     if (this.passesStepChance()) {
                                         const randomNote = event.notes[Math.floor(Math.random() * event.notes.length)];
                                         notesPlaying = [randomNote];
-                                        this.polySynth?.triggerAttackRelease([randomNote], playDuration, time);
+                                        this.polySynth?.triggerAttackRelease([randomNote], playDuration, time, this.sampleVelocity());
                                     }
                                 } else {
                                     const chosenNotes = this.filterNotesByChance(event.notes);
                                     if (chosenNotes.length > 0) {
                                         notesPlaying = chosenNotes;
-                                        this.polySynth?.triggerAttackRelease(chosenNotes, playDuration, time);
+                                        this.polySynth?.triggerAttackRelease(chosenNotes, playDuration, time, this.sampleVelocity());
                                     }
                                 }
                             }
@@ -878,6 +1307,16 @@ export class AudioEngine {
 
     public setStepChance(chance: number) {
         this.stepChance = Math.max(0, Math.min(1, chance));
+    }
+
+    public setDynamics(dynamics: number) {
+        this.dynamics = Math.max(0, Math.min(1, dynamics));
+    }
+
+    private sampleVelocity(): number {
+        if (this.dynamics <= 0.001) return 1;
+        // Uniformly vary attack velocity down to ~15% at max dynamics for natural touch
+        return 1 - Math.random() * this.dynamics * 0.85;
     }
 
     private passesStepChance(): boolean {
@@ -938,6 +1377,12 @@ export class AudioEngine {
             if (this.metalVoices.length > 0) {
                 this.metalVoices[0].triggerAttack(note, now);
             }
+        } else if (this.currentSynthVoice === 'gong') {
+            if (this.gongVoices.length > 0) {
+                const voice = this.gongVoices[this.gongVoiceIdx % this.gongVoices.length];
+                this.gongVoiceIdx = (this.gongVoiceIdx + 1) % this.gongVoices.length;
+                voice.triggerAttack(note, now, this.sampleVelocity());
+            }
         } else if (this.polySynth) {
             this.polySynth.triggerAttack([note], now);
         }
@@ -950,6 +1395,8 @@ export class AudioEngine {
             if (this.metalVoices.length > 0) {
                 this.metalVoices[0].triggerRelease(now);
             }
+        } else if (this.currentSynthVoice === 'gong') {
+            this.gongVoices.forEach(voice => voice.triggerRelease(now));
         } else if (this.polySynth) {
             this.polySynth.triggerRelease([note], now);
         }
@@ -979,6 +1426,9 @@ export class AudioEngine {
         } else if (this.isContinuous) {
             if (this.currentSource === 'metal') {
                 this.metalVoices.forEach(voice => voice.stopOscillators());
+            } else if (this.currentSource === 'gong') {
+                const now = Tone.now();
+                this.gongVoices.forEach(voice => voice.triggerRelease(now));
             } else if (this.currentSource !== null) {
                 this.polySynth?.releaseAll();
             }
@@ -1016,6 +1466,8 @@ export class AudioEngine {
             }
         } else if (this.currentSource === 'metal') {
             this.metalVoices.forEach(voice => voice.stopOscillators());
+        } else if (this.currentSource === 'gong') {
+            this.gongVoices.forEach(voice => voice.stopOscillators());
         } else if (this.currentSource !== null) {
             this.polySynth?.releaseAll();
         }
@@ -1398,7 +1850,16 @@ export class AudioEngine {
     }
 
     public setDistortion(amount: number) {
-        this.distortion.distortion = amount;
+        const clamped = Math.max(0, Math.min(1, amount));
+        const wanted = clamped > 0.001;
+        if (!wanted && !this.distortion) return;
+        const shaper = wanted ? this.ensureDistortion() : this.distortion!;
+        this.setEffectWanted('distortion', wanted);
+        const k = clamped * 100;
+        const deg = Math.PI / 180;
+        // Matches Tone.Distortion's curve * 3 (compensated by permanent 1/3 distortionTrim),
+        // without Tone.Distortion's hard ±0.001 dead-zone that caused low-volume crossover buzz.
+        shaper.setMap((x) => (3 * (3 + k) * x * 20 * deg) / (Math.PI + k * Math.abs(x)));
     }
 
     public setPan(pan: number) {
@@ -1434,6 +1895,7 @@ export class AudioEngine {
             if (rampTime > 0) voice.detune.rampTo(targetCents, rampTime);
             else voice.detune.value = targetCents;
         });
+        this.gongVoices.forEach(voice => voice.setDetune(targetCents));
     }
 
     public setDetune(cents: number, rampTime = 0.05) {
@@ -1451,6 +1913,8 @@ export class AudioEngine {
             // For MetalSynth, keep sustain at 0 so it behaves as a crisp percussive strike that decays to silence
             const metalEnv = { ...envelope, sustain: 0 };
             this.metalVoices.forEach(voice => voice.set({ envelope: metalEnv }));
+        } else if (this.currentSynthVoice === 'gong') {
+            this.gongVoices.forEach(voice => voice.setEnvelope(envelope));
         } else if ((this.currentSynthVoice === 'tone' || this.currentSynthVoice === 'fm' || this.currentSynthVoice === 'kick') && this.polySynth) {
             this.polySynth.set({ envelope });
         }
@@ -1463,6 +1927,55 @@ export class AudioEngine {
         const sourceType = sound.sourceType as SoundType;
         const oscType = sound.oscillatorType as OscillatorType || 'sine';
         
+        if (sourceType === 'gong') {
+            // Clean up metalVoices if switching from metal
+            if (this.metalVoices.length > 0) {
+                this.metalVoices.forEach(voice => {
+                    voice.stopOscillators();
+                    voice.disconnect();
+                    voice.dispose();
+                });
+                this.metalVoices = [];
+            }
+
+            const mode: GongMode = sound.gongMode === 'brush' ? 'brush' : 'tap';
+            const brightness = sound.gongBrightness ?? 0.45;
+            const targetVoiceCount = 6;
+
+            if (this.currentSynthVoice !== 'gong' || this.gongVoices.length !== targetVoiceCount) {
+                this.currentSynthVoice = 'gong';
+                this.gongVoices.forEach(v => { v.disconnect(); v.dispose(); });
+                this.gongVoices = [];
+                this.gongVoiceIdx = 0;
+
+                let env = { attack: 0.03, decay: 2.0, sustain: 0.35, release: 18.0 };
+                if (this.currentEnvelopeStr) {
+                    try { env = JSON.parse(this.currentEnvelopeStr); } catch { /* ignore */ }
+                }
+                const effectiveDetune = this.currentDetune + this.currentRandomDetuneOffset;
+                for (let i = 0; i < targetVoiceCount; i++) {
+                    const voice = new GongVoice(mode, brightness);
+                    voice.setEnvelope(env);
+                    voice.setDetune(effectiveDetune);
+                    voice.connect(this.channel);
+                    this.gongVoices.push(voice);
+                }
+                return true;
+            } else {
+                this.gongVoices.forEach(voice => voice.setConfig(mode, brightness));
+                return false;
+            }
+        }
+
+        // Clean up gongVoices if switching away from gong
+        if (this.gongVoices.length > 0) {
+            this.gongVoices.forEach(voice => {
+                voice.disconnect();
+                voice.dispose();
+            });
+            this.gongVoices = [];
+        }
+
         if (sourceType === 'metal') {
             const maxChordNotes = Array.isArray(sound.stepConfigs)
                 ? sound.stepConfigs.reduce(

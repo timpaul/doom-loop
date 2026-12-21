@@ -748,6 +748,12 @@ const ARP_PATTERN_OPTIONS: { value: ArpPattern; label: string }[] = [
                         >
                           Kick
                         </button>
+                        <button
+                          className={`color-btn ${sound.sourceType === 'gong' ? 'active' : ''}`}
+                          onClick={() => update({ sourceType: 'gong' })}
+                        >
+                          Gong
+                        </button>
                       </div>
                     )}
                   </section>
@@ -922,6 +928,43 @@ const ARP_PATTERN_OPTIONS: { value: ArpPattern; label: string }[] = [
                     </section>
                   )}
 
+                  {sound.sourceType === 'gong' && (
+                    <section className={`panel-group ${collapsedPanels['GONG'] ? 'collapsed' : ''}`}>
+                      <h2 className="panel-title" onClick={() => togglePanel('GONG')}>GONG</h2>
+                      {!collapsedPanels['GONG'] && (
+                        <>
+                          <div className="control-row">
+                            <ControlLabel help="GONG.Mode">Mode</ControlLabel>
+                            <div className="segmented-control" style={{ marginTop: 0 }} role="group" aria-label="Gong play mode">
+                              <button
+                                className={`segment-btn ${(sound.gongMode ?? 'tap') === 'tap' ? 'active' : ''}`}
+                                onClick={() => update({ gongMode: 'tap' })}
+                              >
+                                Tap
+                              </button>
+                              <button
+                                className={`segment-btn ${sound.gongMode === 'brush' ? 'active' : ''}`}
+                                onClick={() => update({ gongMode: 'brush' })}
+                              >
+                                Brush
+                              </button>
+                            </div>
+                          </div>
+                          <div className="control-row">
+                            <ControlLabel help="GONG.Brightness">Brightness</ControlLabel>
+                            <Slider
+                              min="0" max="1" step="0.01"
+                              value={sound.gongBrightness ?? 0.45}
+                              onChange={(e) => update({ gongBrightness: parseFloat(e.target.value) })}
+                              displayValue={formatPercentDisplay(sound.gongBrightness ?? 0.45)}
+                              formatValue={formatPercentDisplay}
+                            />
+                          </div>
+                        </>
+                      )}
+                    </section>
+                  )}
+
                   <section className={`panel-group ${collapsedPanels['SEQUENCER'] ? 'collapsed' : ''}`}>
                     <h2 className="panel-title" onClick={() => togglePanel('SEQUENCER')}>SEQUENCER</h2>
                     {!collapsedPanels['SEQUENCER'] && sound.stepConfigs && sound.stepRatios && (
@@ -986,6 +1029,19 @@ const ARP_PATTERN_OPTIONS: { value: ArpPattern; label: string }[] = [
                             onChange={e => update({ chance: parseFloat(e.target.value) })}
                             aria-label="Note Chance"
                             displayValue={formatPercentDisplay(sound.chance ?? 1)}
+                            formatValue={formatPercentDisplay}
+                          />
+                        </div>
+                        <div className="control-row">
+                          <ControlLabel help="SEQUENCER.Dynamics">Dynamics</ControlLabel>
+                          <Slider
+                            min="0"
+                            max="1"
+                            step="0.01"
+                            value={sound.dynamics ?? 0}
+                            onChange={e => update({ dynamics: parseFloat(e.target.value) })}
+                            aria-label="Note Dynamics"
+                            displayValue={formatPercentDisplay(sound.dynamics ?? 0)}
                             formatValue={formatPercentDisplay}
                           />
                         </div>
@@ -1246,11 +1302,11 @@ const ARP_PATTERN_OPTIONS: { value: ArpPattern; label: string }[] = [
                             <ControlLabel help="ENVELOPE.Release">Release</ControlLabel>
                             <Slider
                               min="0" max="1" step="0.01"
-                              value={Math.pow(sound.envRelease / 10, 1 / 3) || 0}
-                              onChange={e => update({ envRelease: Math.pow(parseFloat(e.target.value), 3) * 10 })}
+                              value={Math.min(1, Math.pow((sound.envRelease || 0) / 30, 1 / 3))}
+                              onChange={e => update({ envRelease: Math.pow(parseFloat(e.target.value), 3) * 30 })}
                               aria-label="Release"
                               displayValue={formatSecondsDisplay(sound.envRelease)}
-                              formatValue={v => formatSecondsDisplay(Math.pow(v, 3) * 10)}
+                              formatValue={v => formatSecondsDisplay(Math.pow(v, 3) * 30)}
                             />
                           </div>
                           <div className="control-row" style={{ marginTop: '8px', borderTop: '1px solid var(--border-color)', paddingTop: '8px' }}>

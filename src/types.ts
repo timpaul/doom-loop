@@ -64,6 +64,7 @@ export function transposeStepNotes(config: StepConfig | undefined, deltaOctaves:
 
 export type PlayMode = 'chord' | 'random' | 'arp';
 export type ArpPattern = 'up-down' | 'down-up' | 'up' | 'down';
+export type GongMode = 'tap' | 'brush';
 
 const PITCH_CLASS_SEMITONES: Record<string, number> = {
     C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11
@@ -119,6 +120,8 @@ export interface SoundState {
     pluckDampening?: number;
     kickPitchDecay?: number;
     kickOctaves?: number;
+    gongMode?: GongMode;
+    gongBrightness?: number;
     noiseColor: NoiseColor;
     stepConfigs: StepConfig[];
     stepRatios: (number | string | null)[];
@@ -126,6 +129,7 @@ export interface SoundState {
     seqLengthRate: number;
     slack?: number;
     chance?: number;
+    dynamics?: number;
     playMode: PlayMode;
     arpPattern?: ArpPattern;
     isMuted?: boolean;
@@ -439,6 +443,7 @@ export const DEFAULT_SOUND: Omit<SoundState, 'id' | 'name'> = {
     seqLengthRate: 30,
     slack: 0,
     chance: 1,
+    dynamics: 0,
     oscillatorType: 'sine',
     fmHarmonicity: 1,
     fmModulationIndex: 10,
@@ -449,6 +454,8 @@ export const DEFAULT_SOUND: Omit<SoundState, 'id' | 'name'> = {
     pluckDampening: 4000,
     kickPitchDecay: 0.05,
     kickOctaves: 10,
+    gongMode: 'tap',
+    gongBrightness: 0.45,
     envAttack: 0.5,
     envDecay: 0.1,
     envSustain: 1.0,

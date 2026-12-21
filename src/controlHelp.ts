@@ -30,11 +30,16 @@ export const CONTROL_HELP: Record<string, string> = {
   'KICK.Pitch Decay': 'How quickly the kick drops from its starting pitch to its base note.',
   'KICK.Octaves': 'How far above the base note the kick starts before dropping.',
 
+  // Gong
+  'GONG.Mode': 'Tap strikes the gong or bowl with a soft mallet; Brush circles the rim with a gentle friction scrape that swells into resonance.',
+  'GONG.Brightness': 'Balance of upper singing overtones and initial strike brightness.',
+
   // Sequencer
   'SEQUENCER.Ratios': 'Relative duration of each step in the sequence. A 2 plays twice as long as a 1.',
   'SEQUENCER.Length': 'Total time taken to play through all the steps once. From 100hz to 1hr.',
   'SEQUENCER.Jitter': 'Adds random variation to the timing of each step for a looser feel.',
   'SEQUENCER.Chance': 'Probability that each note plays when its step triggers.',
+  'SEQUENCER.Dynamics': 'Randomizes the attack volume of each triggered note for a more organic, less mechanical feel.',
   'SEQUENCER.Play': 'Play every note in a step at once, pick one at random, or arpeggiate through them sequentially.',
   'SEQUENCER.Pattern': 'Order in which the arpeggiator steps through the notes: up-down, down-up, up, or down.',
 

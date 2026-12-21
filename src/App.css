@@ -686,11 +686,10 @@ header {
 
 /* Colour Picker Blobs */
 .colour-picker-grid {
-    display: flex;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     align-items: center;
-    justify-content: center;
     gap: 12px;
-    flex-wrap: wrap;
     margin-top: 8px;
 }
 
@@ -708,9 +707,7 @@ header {
     font-size: 0.85rem;
     font-weight: 500;
     min-width: 0;
-    flex-basis: calc(33.333% - 8px);
     text-align: center;
-    flex-grow: 1;
     white-space: nowrap;
     transition: all 0.2s ease;
 }
@@ -2278,7 +2275,6 @@ body:has(.action-sheet-backdrop) {
     .color-btn {
         padding: 6px 6px;
         font-size: 0.8rem;
-        flex-basis: calc(33.333% - 4px);
     }
 
     .synth-picker-grid .color-btn {
