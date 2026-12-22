@@ -2998,7 +2998,7 @@
       "ai": "all",
       "notes": "Tuned aluminum, crystal, and bamboo wind chimes in D Major 9 pentatonic stirred by an unpredictable garden breeze. High jitter, low-to-medium note chance, random gust volume modulation, and dynamic touch create organic clusters rather than steady loops.",
       "gain": 0,
-      "transpose": 0,
+      "transpose": 12,
       "spatialize": 1.45,
       "stereoWidth": 1.32,
       "glue": 0.3,
@@ -3010,10 +3010,10 @@
       "reverbLowCut": 260,
       "reverbHighCut": 8200,
       "granulatorGrainSize": 0.32,
-      "granulatorDensity": 0.35,
-      "granulatorSpray": 0.5,
+      "granulatorDensity": 0.79,
+      "granulatorSpray": 0.68,
       "granulatorPitch": 0,
-      "granulatorShimmer": 0.15,
+      "granulatorShimmer": 0.61,
       "granulatorReverse": 0.15,
       "granulatorFeedback": 0.28,
       "granulatorFreeze": false,
@@ -3107,9 +3107,9 @@
           "envAttack": 3.5,
           "envDecay": 0.3,
           "envSustain": 0.85,
-          "envRelease": 21.149070000000002,
+          "envRelease": 30,
           "noteLengthRatio": 0.9,
-          "volume": 0.05,
+          "volume": 0.14,
           "pan": 0,
           "filterMinFreq": 20,
           "filterMaxFreq": 20000,
@@ -3119,12 +3119,166 @@
           "volLfoType": "random",
           "volLfoScale": "minute",
           "volLfoRate": 16,
-          "volLfoDepth": 0.79,
+          "volLfoDepth": 0.94,
           "volLfoPhaseOffset": 0,
           "panLfoType": "random",
           "panLfoScale": "minute",
           "panLfoRate": 19,
           "panLfoDepth": 0.38,
+          "panLfoPhaseOffset": 0,
+          "autoFilterType": "random",
+          "autoFilterRate": 2.71,
+          "autoFilterScale": "minute",
+          "autoFilterBaseFreq": 20000,
+          "autoFilterOctaves": 3.4,
+          "autoFilterPhaseOffset": 0,
+          "detuneLfoType": "sine",
+          "detuneLfoScale": "minute",
+          "detuneLfoRate": 30,
+          "detuneLfoDepth": 0,
+          "detuneLfoPhaseOffset": 0,
+          "reverbAmount": 0,
+          "granulatorAmount": 0,
+          "delayAmount": 0,
+          "delayTime": 0.35,
+          "delayFeedback": 0.35,
+          "chorusAmount": 0,
+          "distortionAmount": 0,
+          "chebyshevAmount": 0,
+          "skipCrossfades": false,
+          "detune": 0,
+          "id": "sanc-wc-1",
+          "name": "Garden Breeze"
+        },
+        {
+          "sourceType": "fm",
+          "noiseColor": "brown",
+          "playMode": "arp",
+          "arpPattern": "up-down",
+          "isMuted": false,
+          "stepConfigs": [
+            {
+              "activeNotes": [
+                "A5",
+                "B5",
+                "D6",
+                "E6",
+                "F#6"
+              ],
+              "octave": 5
+            },
+            {
+              "activeNotes": [
+                "F#5",
+                "A5",
+                "D6",
+                "E6"
+              ],
+              "octave": 6
+            },
+            {
+              "activeNotes": [
+                "F#5",
+                "A5",
+                "D6",
+                "E6"
+              ],
+              "octave": 5
+            },
+            {
+              "activeNotes": [
+                "F#5",
+                "A5",
+                "D6",
+                "E6"
+              ],
+              "octave": 5
+            },
+            {
+              "activeNotes": [
+                "F#5",
+                "A5",
+                "D6",
+                "E6"
+              ],
+              "octave": 5
+            },
+            {
+              "activeNotes": [
+                "F#5",
+                "A5",
+                "D6",
+                "E6"
+              ],
+              "octave": 5
+            },
+            {
+              "activeNotes": [
+                "F#5",
+                "A5",
+                "D6",
+                "E6"
+              ],
+              "octave": 5
+            },
+            {
+              "activeNotes": [
+                "F#5",
+                "A5",
+                "D6",
+                "E6"
+              ],
+              "octave": 5
+            }
+          ],
+          "stepRatios": [
+            2,
+            3,
+            2,
+            3,
+            "-",
+            null,
+            null,
+            null
+          ],
+          "seqLengthScale": "minute",
+          "seqLengthRate": 7.36,
+          "slack": 1,
+          "chance": 0.28,
+          "dynamics": 0.85,
+          "oscillatorType": "sine",
+          "fmHarmonicity": 2.76,
+          "fmModulationIndex": 1.8,
+          "metalHarmonicity": 5.1,
+          "metalResonance": 4000,
+          "pluckAttackNoise": 0.1,
+          "pluckResonance": 0.9,
+          "pluckDampening": 4000,
+          "kickPitchDecay": 0.05,
+          "kickOctaves": 10,
+          "gongMode": "tap",
+          "gongBrightness": 0.45,
+          "envAttack": 0.004,
+          "envDecay": 1.8,
+          "envSustain": 0.05,
+          "envRelease": 8,
+          "noteLengthRatio": 0.3,
+          "volume": 0.1,
+          "pan": 0,
+          "filterMinFreq": 20,
+          "filterMaxFreq": 20000,
+          "filterFreq": 20000,
+          "filterQ": 1,
+          "lowCutFreq": 750,
+          "volLfoType": "sine",
+          "volLfoScale": "minute",
+          "volLfoRate": 30,
+          "volLfoDepth": 0,
+          "volLfoPhaseOffset": 0,
+          "panLfoType": "random",
+          "panLfoScale": "second",
+          "panLfoRate": 6,
+          "panLfoDepth": 0.65,
           "panLfoPhaseOffset": 0,
           "autoFilterType": "sine",
           "autoFilterRate": 30,
@@ -3137,18 +3291,18 @@
           "detuneLfoRate": 30,
           "detuneLfoDepth": 0,
           "detuneLfoPhaseOffset": 0,
-          "reverbAmount": 0.55,
+          "reverbAmount": 0.68,
           "granulatorAmount": 0,
-          "delayAmount": 0,
-          "delayTime": 0.35,
-          "delayFeedback": 0.35,
+          "delayAmount": 0.2,
+          "delayTime": 0.45,
+          "delayFeedback": 0.3,
           "chorusAmount": 0,
           "distortionAmount": 0,
           "chebyshevAmount": 0,
           "skipCrossfades": false,
           "detune": 0,
-          "id": "sanc-wc-1",
-          "name": "Garden Breeze"
+          "id": "sanc-wc-3",
+          "name": "Crystal High Chimes"
         },
         {
           "sourceType": "gong",
@@ -3270,7 +3424,7 @@
           "envSustain": 0.14,
           "envRelease": 10.5,
           "noteLengthRatio": 0.35,
-          "volume": 0.13,
+          "volume": 0.02,
           "pan": 0,
           "filterMinFreq": 20,
           "filterMaxFreq": 20000,
@@ -3310,160 +3464,6 @@
           "detune": 0,
           "id": "sanc-wc-2",
           "name": "Silver Tube Chimes"
-        },
-        {
-          "sourceType": "fm",
-          "noiseColor": "brown",
-          "playMode": "arp",
-          "arpPattern": "up-down",
-          "isMuted": false,
-          "stepConfigs": [
-            {
-              "activeNotes": [
-                "A5",
-                "B5",
-                "D6",
-                "E6",
-                "F#6"
-              ],
-              "octave": 5
-            },
-            {
-              "activeNotes": [
-                "F#5",
-                "A5",
-                "D6",
-                "E6"
-              ],
-              "octave": 5
-            },
-            {
-              "activeNotes": [
-                "F#5",
-                "A5",
-                "D6",
-                "E6"
-              ],
-              "octave": 5
-            },
-            {
-              "activeNotes": [
-                "F#5",
-                "A5",
-                "D6",
-                "E6"
-              ],
-              "octave": 5
-            },
-            {
-              "activeNotes": [
-                "F#5",
-                "A5",
-                "D6",
-                "E6"
-              ],
-              "octave": 5
-            },
-            {
-              "activeNotes": [
-                "F#5",
-                "A5",
-                "D6",
-                "E6"
-              ],
-              "octave": 5
-            },
-            {
-              "activeNotes": [
-                "F#5",
-                "A5",
-                "D6",
-                "E6"
-              ],
-              "octave": 5
-            },
-            {
-              "activeNotes": [
-                "F#5",
-                "A5",
-                "D6",
-                "E6"
-              ],
-              "octave": 5
-            }
-          ],
-          "stepRatios": [
-            2,
-            3,
-            2,
-            3,
-            null,
-            null,
-            null,
-            null
-          ],
-          "seqLengthScale": "minute",
-          "seqLengthRate": 11.5,
-          "slack": 0.72,
-          "chance": 0.28,
-          "dynamics": 0.85,
-          "oscillatorType": "sine",
-          "fmHarmonicity": 2.76,
-          "fmModulationIndex": 1.8,
-          "metalHarmonicity": 5.1,
-          "metalResonance": 4000,
-          "pluckAttackNoise": 0.1,
-          "pluckResonance": 0.9,
-          "pluckDampening": 4000,
-          "kickPitchDecay": 0.05,
-          "kickOctaves": 10,
-          "gongMode": "tap",
-          "gongBrightness": 0.45,
-          "envAttack": 0.004,
-          "envDecay": 1.8,
-          "envSustain": 0.05,
-          "envRelease": 8,
-          "noteLengthRatio": 0.3,
-          "volume": 0.072,
-          "pan": 0,
-          "filterMinFreq": 20,
-          "filterMaxFreq": 20000,
-          "filterFreq": 20000,
-          "filterQ": 1,
-          "lowCutFreq": 750,
-          "volLfoType": "sine",
-          "volLfoScale": "minute",
-          "volLfoRate": 30,
-          "volLfoDepth": 0,
-          "volLfoPhaseOffset": 0,
-          "panLfoType": "random",
-          "panLfoScale": "second",
-          "panLfoRate": 6,
-          "panLfoDepth": 0.65,
-          "panLfoPhaseOffset": 0,
-          "autoFilterType": "sine",
-          "autoFilterRate": 30,
-          "autoFilterScale": "minute",
-          "autoFilterBaseFreq": 20000,
-          "autoFilterOctaves": 0,
-          "autoFilterPhaseOffset": 0,
-          "detuneLfoType": "sine",
-          "detuneLfoScale": "minute",
-          "detuneLfoRate": 30,
-          "detuneLfoDepth": 0,
-          "detuneLfoPhaseOffset": 0,
-          "reverbAmount": 0.68,
-          "granulatorAmount": 0,
-          "delayAmount": 0.2,
-          "delayTime": 0.45,
-          "delayFeedback": 0.3,
-          "chorusAmount": 0,
-          "distortionAmount": 0,
-          "chebyshevAmount": 0,
-          "skipCrossfades": false,
-          "detune": 0,
-          "id": "sanc-wc-3",
-          "name": "Crystal High Chimes"
         },
         {
           "sourceType": "pluck",
@@ -3613,7 +3613,7 @@
           "detuneLfoRate": 30,
           "detuneLfoDepth": 0,
           "detuneLfoPhaseOffset": 0,
-          "reverbAmount": 0.55,
+          "reverbAmount": 0.75,
           "granulatorAmount": 0,
           "delayAmount": 0,
           "delayTime": 0.35,
