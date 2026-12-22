@@ -2996,7 +2996,7 @@
       "name": "Wind Chimes",
       "author": "Gemini",
       "ai": "all",
-      "notes": "Tuned aluminum, crystal, and bamboo wind chimes in D Major 9 pentatonic stirred by an unpredictable garden breeze. High jitter, low-to-medium note chance, random gust volume modulation, and dynamic touch create organic clusters rather than steady loops.",
+      "notes": "Tuned aluminum, crystal, and bamboo wind chimes in D Hirajōshi (D, E, F, A, Bb) stirred by an unpredictable garden breeze. High jitter, low-to-medium note chance, random gust volume modulation, and dynamic touch create organic clusters rather than steady loops.",
       "gain": 0,
       "transpose": 12,
       "spatialize": 1.45,
@@ -3160,16 +3160,16 @@
             {
               "activeNotes": [
                 "A5",
-                "B5",
+                "Bb5",
                 "D6",
                 "E6",
-                "F#6"
+                "F6"
               ],
               "octave": 5
             },
             {
               "activeNotes": [
-                "F#5",
+                "F5",
                 "A5",
                 "D6",
                 "E6"
@@ -3178,7 +3178,7 @@
             },
             {
               "activeNotes": [
-                "F#5",
+                "F5",
                 "A5",
                 "D6",
                 "E6"
@@ -3187,7 +3187,7 @@
             },
             {
               "activeNotes": [
-                "F#5",
+                "F5",
                 "A5",
                 "D6",
                 "E6"
@@ -3196,7 +3196,7 @@
             },
             {
               "activeNotes": [
-                "F#5",
+                "F5",
                 "A5",
                 "D6",
                 "E6"
@@ -3205,7 +3205,7 @@
             },
             {
               "activeNotes": [
-                "F#5",
+                "F5",
                 "A5",
                 "D6",
                 "E6"
@@ -3214,7 +3214,7 @@
             },
             {
               "activeNotes": [
-                "F#5",
+                "F5",
                 "A5",
                 "D6",
                 "E6"
@@ -3223,7 +3223,7 @@
             },
             {
               "activeNotes": [
-                "F#5",
+                "F5",
                 "A5",
                 "D6",
                 "E6"
@@ -3315,9 +3315,9 @@
               "activeNotes": [
                 "D4",
                 "E4",
-                "F#4",
+                "F4",
                 "A4",
-                "B4"
+                "Bb4"
               ],
               "octave": 4
             },
@@ -3325,15 +3325,15 @@
               "activeNotes": [
                 "E4",
                 "A4",
-                "B4",
+                "Bb4",
                 "D5",
-                "F#5"
+                "F5"
               ],
               "octave": 4
             },
             {
               "activeNotes": [
-                "F#4",
+                "F4",
                 "A4",
                 "D5",
                 "E5",
@@ -3343,7 +3343,7 @@
             },
             {
               "activeNotes": [
-                "F#4",
+                "F4",
                 "A4",
                 "D5",
                 "E5",
@@ -3353,7 +3353,7 @@
             },
             {
               "activeNotes": [
-                "F#4",
+                "F4",
                 "A4",
                 "D5",
                 "E5",
@@ -3363,7 +3363,7 @@
             },
             {
               "activeNotes": [
-                "F#4",
+                "F4",
                 "A4",
                 "D5",
                 "E5",
@@ -3373,7 +3373,7 @@
             },
             {
               "activeNotes": [
-                "F#4",
+                "F4",
                 "A4",
                 "D5",
                 "E5",
@@ -3383,7 +3383,7 @@
             },
             {
               "activeNotes": [
-                "F#4",
+                "F4",
                 "A4",
                 "D5",
                 "E5",
@@ -3477,7 +3477,7 @@
                 "D3",
                 "A3",
                 "E4",
-                "F#4",
+                "F4",
                 "A4"
               ],
               "octave": 3
@@ -3487,7 +3487,7 @@
                 "D3",
                 "A3",
                 "E4",
-                "F#4",
+                "F4",
                 "A4"
               ],
               "octave": 3
@@ -3497,7 +3497,7 @@
                 "D3",
                 "A3",
                 "E4",
-                "F#4",
+                "F4",
                 "A4"
               ],
               "octave": 3
@@ -3507,7 +3507,7 @@
                 "D3",
                 "A3",
                 "E4",
-                "F#4",
+                "F4",
                 "A4"
               ],
               "octave": 3
@@ -3517,7 +3517,7 @@
                 "D3",
                 "A3",
                 "E4",
-                "F#4",
+                "F4",
                 "A4"
               ],
               "octave": 3
@@ -3527,7 +3527,7 @@
                 "D3",
                 "A3",
                 "E4",
-                "F#4",
+                "F4",
                 "A4"
               ],
               "octave": 3
@@ -3537,7 +3537,7 @@
                 "D3",
                 "A3",
                 "E4",
-                "F#4",
+                "F4",
                 "A4"
               ],
               "octave": 3
@@ -3547,7 +3547,7 @@
                 "D3",
                 "A3",
                 "E4",
-                "F#4",
+                "F4",
                 "A4"
               ],
               "octave": 3
