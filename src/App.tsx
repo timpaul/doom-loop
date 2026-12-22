@@ -264,6 +264,59 @@ const UngroupIcon = () => (
       </svg>
       )
 
+const CollapseAllIcon = () => (
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+        <polyline points="7 4 12 9 17 4" />
+        <polyline points="7 20 12 15 17 20" />
+      </svg>
+      )
+
+const ExpandAllIcon = () => (
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+        <polyline points="7 9 12 4 17 9" />
+        <polyline points="7 15 12 20 17 15" />
+      </svg>
+      )
+
+const SOURCE_PANEL_KEY_MAP: Record<SoundState['sourceType'], string> = {
+  noise: 'NOISE',
+  tone: 'SYNTH',
+  fm: 'FM_SYNTH',
+  metal: 'METAL',
+  pluck: 'PLUCK',
+  kick: 'KICK',
+  gong: 'GONG',
+};
+
+const ALL_TOP_LEVEL_PANEL_KEYS = [
+  'TYPE',
+  'NOISE',
+  'SYNTH',
+  'FM_SYNTH',
+  'METAL',
+  'PLUCK',
+  'KICK',
+  'GONG',
+  'SEQUENCER',
+  'TONES',
+  'ENVELOPE',
+  'VOLUME',
+  'PAN',
+  'FILTER',
+  'EFFECTS',
+  'DELAY',
+  'PITCH',
+  'MIXES',
+];
+
+function getVisibleSoundPanelKeys(sourceType: SoundState['sourceType']): string[] {
+  const keys = ['TYPE', SOURCE_PANEL_KEY_MAP[sourceType], 'SEQUENCER'];
+  if (sourceType !== 'noise') keys.push('TONES');
+  if (sourceType !== 'pluck') keys.push('ENVELOPE');
+  keys.push('VOLUME', 'PAN', 'FILTER', 'EFFECTS', 'DELAY', 'PITCH', 'MIXES');
+  return keys;
+}
+
 function CollapsibleControls({ isOpen, inGap = false, children }: { isOpen: boolean; inGap?: boolean; children: React.ReactNode }) {
   const [allowOverflow, setAllowOverflow] = useState(isOpen);
 
@@ -393,6 +446,20 @@ const ARP_PATTERN_OPTIONS: { value: ArpPattern; label: string }[] = [
 
   const togglePanel = (panelName: string) => {
           setCollapsedPanels(prev => ({ ...prev, [panelName]: !prev[panelName] }));
+  };
+
+  const visiblePanelKeys = getVisibleSoundPanelKeys(sound.sourceType);
+  const expandedPanelCount = visiblePanelKeys.filter(key => !collapsedPanels[key]).length;
+  const shouldCollapseAll = expandedPanelCount >= visiblePanelKeys.length / 2;
+
+  const toggleAllPanels = () => {
+    setCollapsedPanels(prev => {
+      const next = { ...prev };
+      for (const key of ALL_TOP_LEVEL_PANEL_KEYS) {
+        next[key] = shouldCollapseAll;
+      }
+      return next;
+    });
   };
 
         const noiseColors: NoiseColor[] = ['white', 'pink', 'blue', 'brown', 'green', 'purple'];
@@ -673,6 +740,16 @@ const ARP_PATTERN_OPTIONS: { value: ArpPattern; label: string }[] = [
                 />
                 <div className="noise-header-right">
                   <div className="noise-header-actions desktop-actions">
+                    {isExpanded && (
+                      <button
+                        className="icon-btn"
+                        data-tooltip={shouldCollapseAll ? 'Collapse all' : 'Expand all'}
+                        onClick={toggleAllPanels}
+                        aria-label={shouldCollapseAll ? 'Collapse all panels' : 'Expand all panels'}
+                      >
+                        {shouldCollapseAll ? <CollapseAllIcon /> : <ExpandAllIcon />}
+                      </button>
+                    )}
                     <button className="icon-btn" data-tooltip="Duplicate" onClick={() => dispatch({ type: 'DUPLICATE_SOUND', payload: sound.id })} aria-label="Duplicate Sound">
                       <DuplicateIcon />
                     </button>
@@ -684,6 +761,13 @@ const ARP_PATTERN_OPTIONS: { value: ArpPattern; label: string }[] = [
                     title={sound.name || 'Sound'}
                     ariaLabel="Sound actions"
                     items={[
+                      ...(isExpanded
+                        ? [{
+                            label: shouldCollapseAll ? 'Collapse all panels' : 'Expand all panels',
+                            icon: shouldCollapseAll ? <CollapseAllIcon /> : <ExpandAllIcon />,
+                            onClick: toggleAllPanels,
+                          }]
+                        : []),
                       {
                         label: 'Duplicate sound',
                         icon: <DuplicateIcon />,

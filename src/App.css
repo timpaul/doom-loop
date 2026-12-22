@@ -318,7 +318,7 @@ header {
 
 .noise-header {
     display: grid;
-    grid-template-columns: 108px minmax(0, 1fr) 108px;
+    grid-template-columns: 144px minmax(0, 1fr) 144px;
     align-items: center;
     gap: 8px;
     padding: 12px 16px;
