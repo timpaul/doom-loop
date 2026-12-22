@@ -543,6 +543,7 @@ class AudioManager {
     private masterOutputTap: Tone.Gain;
     private engines: Map<string, AudioEngine> = new Map();
     private soundStates: Map<string, SoundState> = new Map();
+    private engineMixItemIds: Map<string, string | undefined> = new Map();
     private previousSources: Map<string, string> = new Map();
     private trackBuses: Map<string, TrackBus> = new Map();
     private mainTrackBus: TrackBus | null = null;
@@ -957,9 +958,8 @@ class AudioManager {
             this.getTrackBus(mixItemId).transpose = transpose;
         }
 
-        const prefix = mixItemId ? `${mixItemId}-` : '';
         for (const [engineId, engine] of this.engines.entries()) {
-            const matchesTrack = mixItemId ? engineId.startsWith(prefix) : !engineId.includes('-');
+            const matchesTrack = this.engineMixItemIds.get(engineId) === mixItemId;
             if (matchesTrack) {
                 const sound = this.soundStates.get(engineId);
                 const soundDetune = sound?.detune ?? 0;
@@ -1036,6 +1036,7 @@ class AudioManager {
             clearTimeout(pending.timer);
             this.pendingDisposalEngines.delete(engineId);
             this.engines.set(engineId, pending.engine);
+            this.engineMixItemIds.set(engineId, mixItemId);
             pending.engine.onStep = (step, notes) => {
                 this.notifyStep(id, step, notes);
             };
@@ -1050,6 +1051,7 @@ class AudioManager {
                 this.notifyStep(id, step, notes);
             };
             this.engines.set(engineId, engine);
+            this.engineMixItemIds.set(engineId, mixItemId);
             if (this.isInitialized) {
                 engine.initialize();
             }
@@ -1166,6 +1168,7 @@ class AudioManager {
 
         const engine = this.getEngine(sound.id);
         this.soundStates.set(sound.id, sound);
+        this.engineMixItemIds.set(sound.id, undefined);
         const bus = this.getTrackBus();
         this.applySoundParams(engine, sound, bus, undefined, true);
         engine.triggerPreviewNote(note);
@@ -1189,10 +1192,12 @@ class AudioManager {
         // it will be created on demand if/when the group switches to it.
         if (isGroupStandby && !this.engines.has(engineId) && !this.pendingDisposalEngines.has(engineId)) {
             this.soundStates.set(engineId, sound);
+            this.engineMixItemIds.set(engineId, mixItemId);
             return;
         }
         const engine = this.getEngine(sound.id, mixItemId);
         this.soundStates.set(engineId, sound);
+        this.engineMixItemIds.set(engineId, mixItemId);
         const bus = this.getTrackBus(mixItemId);
 
         if (mixItemId && sound.groupId) {
@@ -1333,13 +1338,12 @@ class AudioManager {
     }
 
     private updateBusGranulatorRouting(bus: TrackBus, mixItemId?: string) {
-        const prefix = mixItemId ? `${mixItemId}-` : '';
         let anyActive = false;
         let weightedReverb = 0;
         let totalWeight = 0;
 
         for (const [engineId, s] of this.soundStates.entries()) {
-            const matchesTrack = mixItemId ? engineId.startsWith(prefix) : !engineId.includes('-');
+            const matchesTrack = this.engineMixItemIds.get(engineId) === mixItemId;
             if (!matchesTrack || s.isMuted) continue;
             const g = Math.max(0, Math.min(1, s.granulatorAmount ?? 0));
             if (g > 0.001) {
@@ -1377,6 +1381,7 @@ class AudioManager {
         for (const [id] of this.soundStates.entries()) {
             if (!activeSet.has(id)) {
                 this.soundStates.delete(id);
+                this.engineMixItemIds.delete(id);
             }
         }
         for (const [id, engine] of this.engines.entries()) {
@@ -1408,6 +1413,7 @@ class AudioManager {
 
     public removeEngine(id: string) {
         this.soundStates.delete(id);
+        this.engineMixItemIds.delete(id);
         const pending = this.pendingDisposalEngines.get(id);
         if (pending) {
             clearTimeout(pending.timer);
@@ -1468,6 +1474,7 @@ class AudioManager {
         this.engines.forEach(engine => engine.dispose());
         this.engines.clear();
         this.soundStates.clear();
+        this.engineMixItemIds.clear();
         this.previousSources.clear();
         this.groupGainRamps.clear();
         this.engineGroupRampVersions.clear();
@@ -1493,6 +1500,7 @@ class AudioManager {
                     if (engineId.startsWith(prefix)) {
                         this.engines.delete(engineId);
                         this.soundStates.delete(engineId);
+                        this.engineMixItemIds.delete(engineId);
                         this.previousSources.delete(engineId);
                         engine.stop();
                         engine.dispose();
