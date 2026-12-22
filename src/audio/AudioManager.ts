@@ -526,6 +526,31 @@ const FOREGROUND_UPDATE_INTERVAL = 0.05;
 const BACKGROUND_LOOKAHEAD = 4.0;
 const BACKGROUND_UPDATE_INTERVAL = 0.5;
 
+function createSilentWavUrl(durationSeconds = 10): string {
+    const sampleRate = 8000;
+    const numSamples = sampleRate * durationSeconds;
+    const buffer = new ArrayBuffer(44 + numSamples);
+    const view = new DataView(buffer);
+    const writeStr = (offset: number, str: string) => {
+        for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+    };
+    writeStr(0, 'RIFF');
+    view.setUint32(4, 36 + numSamples, true);
+    writeStr(8, 'WAVE');
+    writeStr(12, 'fmt ');
+    view.setUint32(16, 16, true); // PCM fmt chunk size
+    view.setUint16(20, 1, true); // PCM format
+    view.setUint16(22, 1, true); // mono
+    view.setUint32(24, sampleRate, true);
+    view.setUint32(28, sampleRate, true); // byteRate
+    view.setUint16(32, 1, true); // blockAlign
+    view.setUint16(34, 8, true); // 8-bit
+    writeStr(36, 'data');
+    view.setUint32(40, numSamples, true);
+    new Uint8Array(buffer, 44).fill(0x80); // unsigned 8-bit PCM silence
+    return URL.createObjectURL(new Blob([buffer], { type: 'audio/wav' }));
+}
+
 type AudioSessionType = 'auto' | 'playback' | 'transient' | 'transient-solo' | 'ambient' | 'play-and-record';
 
 interface NavigatorWithAudioSession extends Navigator {
@@ -566,6 +591,11 @@ class AudioManager {
     private lastContextResetAt = 0;
     private highWaterNow = 0;
     private currentMasterVolume = 1;
+    private mediaAnchor: HTMLAudioElement | null = null;
+    private anchorPriming = false;
+    private anchorPrimeTimer: ReturnType<typeof setTimeout> | null = null;
+    private remotePauseHandler: (() => void) | null = null;
+    private remotePlayHandler: (() => void) | null = null;
 
     private constructor() {
         // Use 'playback' latencyHint so the browser audio thread gets a larger hardware
@@ -599,6 +629,115 @@ class AudioManager {
         return AudioManager.instance;
     }
 
+    public setRemoteControlHandlers(handlers: { onPlay?: () => void; onPause?: () => void } | null) {
+        this.remotePlayHandler = handlers?.onPlay ?? null;
+        this.remotePauseHandler = handlers?.onPause ?? null;
+    }
+
+    public getPlaybackActive(): boolean {
+        return this.isPlaybackActive;
+    }
+
+    private ensureMediaAnchor(): HTMLAudioElement | null {
+        if (typeof window === 'undefined' || typeof Audio === 'undefined') return null;
+        if (!this.mediaAnchor) {
+            try {
+                const url = createSilentWavUrl(10);
+                const audio = new Audio(url);
+                audio.loop = true;
+                audio.preload = 'auto';
+                audio.setAttribute('playsinline', '');
+                audio.setAttribute('webkit-playsinline', '');
+                // Keep unmuted with silent PCM samples so iOS WebKit registers this
+                // element with the lock-screen Now Playing / MediaSession pipeline.
+                audio.volume = 0.01;
+                audio.addEventListener('pause', () => {
+                    // Programmatic pauses always set isPlaybackActive = false first.
+                    // If playback is still active, this pause came from the OS / lock screen.
+                    if (this.isPlaybackActive) {
+                        this.remotePauseHandler?.();
+                    }
+                });
+                audio.addEventListener('play', () => {
+                    // Only treat as an external OS / lock-screen play if not already active or priming.
+                    if (!this.isPlaybackActive && !this.anchorPriming) {
+                        this.remotePlayHandler?.();
+                    }
+                });
+                this.mediaAnchor = audio;
+            } catch {
+                return null;
+            }
+        }
+        return this.mediaAnchor;
+    }
+
+    private clearAnchorPrimeTimer() {
+        if (this.anchorPrimeTimer !== null) {
+            clearTimeout(this.anchorPrimeTimer);
+            this.anchorPrimeTimer = null;
+        }
+    }
+
+    /**
+     * Synchronously starts the silent <audio> anchor inside a user gesture so iOS Safari
+     * unlocks it for MediaSession / lock-screen controls. If full playback doesn't activate
+     * shortly after (e.g. a piano key preview), automatically pauses it again.
+     */
+    private primeMediaAnchor() {
+        if (this.isPlaybackActive) return;
+        const anchor = this.ensureMediaAnchor();
+        if (!anchor) return;
+        this.clearAnchorPrimeTimer();
+        this.anchorPriming = true;
+        try {
+            void anchor.play().catch(() => {
+                // Ignore if browser blocks playback
+            });
+        } catch {
+            // Ignore
+        }
+        this.anchorPrimeTimer = setTimeout(() => {
+            this.anchorPrimeTimer = null;
+            this.anchorPriming = false;
+            if (!this.isPlaybackActive && this.mediaAnchor && !this.mediaAnchor.paused) {
+                try {
+                    this.mediaAnchor.pause();
+                } catch {
+                    // Ignore
+                }
+            }
+        }, 500);
+    }
+
+    private startMediaAnchor() {
+        this.clearAnchorPrimeTimer();
+        this.anchorPriming = false;
+        const anchor = this.ensureMediaAnchor();
+        if (!anchor) return;
+        if (anchor.paused) {
+            try {
+                void anchor.play().catch(() => {
+                    // Ignore if browser blocks playback
+                });
+            } catch {
+                // Ignore
+            }
+        }
+    }
+
+    private stopMediaAnchor() {
+        this.clearAnchorPrimeTimer();
+        this.anchorPriming = false;
+        if (this.mediaAnchor && !this.mediaAnchor.paused) {
+            try {
+                this.mediaAnchor.pause();
+            } catch {
+                // Ignore
+            }
+        }
+    }
+
     private setAudioSessionType(type: AudioSessionType) {
         const nav = navigator as NavigatorWithAudioSession;
         if (nav.audioSession) {
@@ -623,6 +762,11 @@ class AudioManager {
                 if (Tone.getContext().rawContext !== rawCtx) return;
                 const state = rawCtx.state as string;
                 if (state === 'suspended' || state === 'interrupted') {
+                    // If the media session anchor is paused, the OS/user intentionally paused
+                    // playback (e.g. lock screen, Control Center, headphones unplugged, or another app).
+                    if (this.mediaAnchor && this.mediaAnchor.paused) {
+                        return;
+                    }
                     this.scheduleAutoResume(300);
                 }
             });
@@ -837,6 +981,7 @@ class AudioManager {
         this.isPlaybackActive = active;
         if (active) {
             this.setAudioSessionType('playback');
+            this.startMediaAnchor();
             this.bindLifecycleListeners();
             if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
                 this.enterBackgroundScheduling();
@@ -844,6 +989,7 @@ class AudioManager {
                 this.scheduleFrozenContextCheck();
             }
         } else {
+            this.stopMediaAnchor();
             this.clearFrozenCheck();
             if (this.autoResumeTimer !== null) {
                 clearTimeout(this.autoResumeTimer);
@@ -855,8 +1001,9 @@ class AudioManager {
     }
 
     public async initialize() {
-        // Set playback audio session synchronously inside the user gesture for iOS
+        // Set playback audio session & prime silent <audio> anchor synchronously inside the user gesture for iOS
         this.setAudioSessionType('playback');
+        this.primeMediaAnchor();
         // Kick off AudioContext.resume() synchronously inside the tap gesture (critical for iOS Safari iframes)
         try {
             const rawCtx = Tone.getContext().rawContext as AudioContext;
@@ -889,6 +1036,17 @@ class AudioManager {
         this.setAudioSessionType('playback');
         if ((Tone.getContext().state as string) !== 'running') {
             await this.resumeWithTimeout(1200);
+        }
+    }
+
+    public async suspendContext(): Promise<void> {
+        try {
+            const rawCtx = Tone.getContext().rawContext as AudioContext;
+            if (rawCtx && rawCtx.state === 'running') {
+                await rawCtx.suspend();
+            }
+        } catch {
+            // Ignore if suspend is unsupported
         }
     }
 

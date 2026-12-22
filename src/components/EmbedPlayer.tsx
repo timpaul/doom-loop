@@ -29,31 +29,6 @@ const NextIcon = () => (
   </svg>
 );
 
-function createSilentWavUrl(): string {
-  const sampleRate = 8000;
-  const numSamples = sampleRate; // 1 second of silence
-  const buffer = new ArrayBuffer(44 + numSamples);
-  const view = new DataView(buffer);
-  const writeStr = (offset: number, str: string) => {
-    for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
-  };
-  writeStr(0, 'RIFF');
-  view.setUint32(4, 36 + numSamples, true);
-  writeStr(8, 'WAVE');
-  writeStr(12, 'fmt ');
-  view.setUint32(16, 16, true); // PCM fmt chunk size
-  view.setUint16(20, 1, true); // PCM format
-  view.setUint16(22, 1, true); // mono
-  view.setUint32(24, sampleRate, true);
-  view.setUint32(28, sampleRate, true); // byteRate
-  view.setUint16(32, 1, true); // blockAlign
-  view.setUint16(34, 8, true); // 8-bit
-  writeStr(36, 'data');
-  view.setUint32(40, numSamples, true);
-  new Uint8Array(buffer, 44).fill(0x80); // unsigned 8-bit PCM silence
-  return URL.createObjectURL(new Blob([buffer], { type: 'audio/wav' }));
-}
-
 function formatTrackByline(track: Pick<TrackState, 'author' | 'ai'>): string | null {
   const aiSuffix = track.ai === 'all' ? '(AI)' : track.ai === 'some' ? '(with AI)' : '';
   const author = track.author?.trim();
@@ -114,51 +89,6 @@ export function EmbedPlayer() {
   const [currentItemIndex, setCurrentItemIndex] = useState(0);
   const [hasStarted, setHasStarted] = useState(false);
   const progressFillRef = useRef<HTMLDivElement>(null);
-  const unlockAudioRef = useRef<HTMLAudioElement | null>(null);
-  const unlockUrlRef = useRef<string | null>(null);
-
-  const startIosAudioUnlock = useCallback(() => {
-    try {
-      if (!unlockAudioRef.current) {
-        const url = createSilentWavUrl();
-        unlockUrlRef.current = url;
-        const audio = new Audio(url);
-        audio.loop = true;
-        audio.setAttribute('playsinline', '');
-        audio.setAttribute('webkit-playsinline', '');
-        audio.volume = 0.01;
-        unlockAudioRef.current = audio;
-      }
-      void unlockAudioRef.current.play().catch(() => {
-        // Ignore if browser blocks background audio element
-      });
-    } catch {
-      // Ignore
-    }
-  }, []);
-
-  const stopIosAudioUnlock = useCallback(() => {
-    try {
-      unlockAudioRef.current?.pause();
-    } catch {
-      // Ignore
-    }
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      try {
-        unlockAudioRef.current?.pause();
-        unlockAudioRef.current = null;
-        if (unlockUrlRef.current) {
-          URL.revokeObjectURL(unlockUrlRef.current);
-          unlockUrlRef.current = null;
-        }
-      } catch {
-        // Ignore
-      }
-    };
-  }, []);
 
   useEffect(() => {
     document.documentElement.classList.add('embed-mode');
@@ -272,7 +202,6 @@ export function EmbedPlayer() {
     const handleEnded = () => {
       setIsPlaying(false);
       audioManager.setPlaybackActive(false);
-      stopIosAudioUnlock();
     };
     const handleSelectionChanged = () => {
       const items = mixPlayer.selectedMixItems;
@@ -280,17 +209,35 @@ export function EmbedPlayer() {
       if (playingIdx !== -1) setCurrentItemIndex(playingIdx);
     };
 
+    const handleRemotePause = () => {
+      audioManager.setPlaybackActive(false);
+      mixPlayer.pause();
+      void audioManager.suspendContext();
+      setIsPlaying(false);
+    };
+    const handleRemotePlay = () => {
+      audioManager.setPlaybackActive(true);
+      void audioManager.resumeContext();
+      mixPlayer.play();
+      setIsPlaying(true);
+      setHasStarted(true);
+    };
+
+    audioManager.setRemoteControlHandlers({
+      onPlay: handleRemotePlay,
+      onPause: handleRemotePause,
+    });
     window.addEventListener('mix-ended', handleEnded);
     window.addEventListener('mix-selection-changed', handleSelectionChanged);
 
     return () => {
+      audioManager.setRemoteControlHandlers(null);
       window.removeEventListener('mix-ended', handleEnded);
       window.removeEventListener('mix-selection-changed', handleSelectionChanged);
       mixPlayer.stop();
       audioManager.setPlaybackActive(false);
-      stopIosAudioUnlock();
     };
-  }, [embed, stopIosAudioUnlock]);
+  }, [embed]);
 
   // Keep active mix item index synced during playback
   useEffect(() => {
@@ -331,19 +278,15 @@ export function EmbedPlayer() {
     if (isPlaying) {
       mixPlayer.pause();
       audioManager.setPlaybackActive(false);
-      stopIosAudioUnlock();
       setIsPlaying(false);
     } else {
-      // Unlock iOS Safari media audio session synchronously inside the tap gesture
-      // (essential inside cross-origin iframes and when the iPhone silent switch is on)
-      startIosAudioUnlock();
       await audioManager.initialize();
       audioManager.setPlaybackActive(true);
       mixPlayer.play();
       setIsPlaying(true);
       setHasStarted(true);
     }
-  }, [embed, isPlaying, startIosAudioUnlock, stopIosAudioUnlock]);
+  }, [embed, isPlaying]);
 
   const handleShuttle = useCallback(async (delta: -1 | 1) => {
     if (!embed || embed.kind !== 'mix') return;
@@ -354,7 +297,6 @@ export function EmbedPlayer() {
     const targetItem = items[nextIdx];
     if (!targetItem) return;
 
-    startIosAudioUnlock();
     await audioManager.initialize();
     audioManager.setPlaybackActive(true);
     if (!isPlaying) {
@@ -368,7 +310,7 @@ export function EmbedPlayer() {
       mixPlayer.seekToItem(targetItem.id);
     }
     setCurrentItemIndex(nextIdx);
-  }, [embed, currentItemIndex, isPlaying, startIosAudioUnlock]);
+  }, [embed, currentItemIndex, isPlaying]);
 
   if (error) {
     return (

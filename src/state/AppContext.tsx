@@ -1179,7 +1179,46 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
 
     // Media Session lock-screen metadata and controls
     useEffect(() => {
-        if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
+        const handleRemotePlay = () => {
+            if (stateRef.current.isPlaying && audioManager.getPlaybackActive()) return;
+            audioManager.setPlaybackActive(true);
+            void audioManager.resumeContext();
+            if (typeof navigator !== 'undefined' && 'mediaSession' in navigator) {
+                navigator.mediaSession.playbackState = 'playing';
+            }
+            if (!stateRef.current.isPlaying) {
+                dispatch({ type: 'TOGGLE_PLAY' });
+            }
+        };
+
+        const handleRemotePause = () => {
+            if (!stateRef.current.isPlaying && !audioManager.getPlaybackActive()) return;
+            // Stop and suspend audio synchronously inside the lock-screen/remote event handler
+            // so playback cuts immediately even if iOS throttles React or suspends background JS.
+            audioManager.setPlaybackActive(false);
+            audioManager.stopAll();
+            mixPlayer.pause();
+            prevIsPlayingRef.current = false;
+            void audioManager.suspendContext();
+            if (typeof navigator !== 'undefined' && 'mediaSession' in navigator) {
+                navigator.mediaSession.playbackState = 'paused';
+            }
+            if (stateRef.current.isPlaying) {
+                dispatch({ type: 'STOP_PLAYBACK' });
+            }
+        };
+
+        audioManager.setRemoteControlHandlers({
+            onPlay: handleRemotePlay,
+            onPause: handleRemotePause,
+        });
+
+        if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) {
+            return () => {
+                audioManager.setRemoteControlHandlers(null);
+            };
+        }
+
         const ms = navigator.mediaSession;
         const setHandler = (action: MediaSessionAction, handler: MediaSessionActionHandler | null) => {
             try {
@@ -1189,24 +1228,12 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
             }
         };
 
-        setHandler('play', () => {
-            audioManager.resumeContext();
-            if (!stateRef.current.isPlaying) {
-                dispatch({ type: 'TOGGLE_PLAY' });
-            }
-        });
-        setHandler('pause', () => {
-            if (stateRef.current.isPlaying) {
-                dispatch({ type: 'TOGGLE_PLAY' });
-            }
-        });
-        setHandler('stop', () => {
-            if (stateRef.current.isPlaying) {
-                dispatch({ type: 'STOP_PLAYBACK' });
-            }
-        });
+        setHandler('play', handleRemotePlay);
+        setHandler('pause', handleRemotePause);
+        setHandler('stop', handleRemotePause);
 
         return () => {
+            audioManager.setRemoteControlHandlers(null);
             setHandler('play', null);
             setHandler('pause', null);
             setHandler('stop', null);
