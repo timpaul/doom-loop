@@ -1386,17 +1386,6 @@ body.embed-mode #root {
     margin-top: 8px;
 }
 
-.welcome-links-sep {
-    color: var(--text-secondary);
-    opacity: 0.6;
-    user-select: none;
-}
-
-.welcome-import-link,
-.welcome-about-link {
-    font-size: 0.95rem;
-}
-
 /* Load Screen */
 .load-screen {
     display: flex;
@@ -1738,18 +1727,6 @@ body.embed-mode #root {
 .create-track-btn:hover {
     background-color: var(--accent-hover);
     transform: scale(1.02);
-}
-
-.import-track-link {
-    background: transparent;
-    color: var(--accent-color);
-    text-decoration: none;
-    font-size: 1.05rem;
-    transition: color 0.2s ease;
-}
-
-.import-track-link:hover {
-    color: var(--accent-hover);
 }
 
 .empty-state {

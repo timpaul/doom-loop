@@ -3815,11 +3815,10 @@ function SectionTabs({ activeTab }: { activeTab: 'library' | 'community' }) {
                             </button>
                           </div>
                           <div className="welcome-links">
-                            <button className="import-track-link welcome-about-link" onClick={() => navigate('/about')}>
+                            <button type="button" className="detail-action-btn" onClick={() => navigate('/about')}>
                               Read the docs
                             </button>
-                            <span className="welcome-links-sep" aria-hidden="true">&middot;</span>
-                            <button className="import-track-link welcome-import-link" onClick={handleImportClick}>
+                            <button type="button" className="detail-action-btn" onClick={handleImportClick}>
                               Import an existing track or mix
                             </button>
                           </div>
@@ -3957,10 +3956,9 @@ function SectionTabs({ activeTab }: { activeTab: 'library' | 'community' }) {
                           </div>
                           <div className="create-track-container">
                             <button className="create-track-btn" onClick={handleCreateNewTrack}>Create new track</button>
-                            <div style={{ display: 'flex', gap: '8px', alignItems: 'center', justifyContent: 'center' }}>
-                              <button className="import-track-link" onClick={handleImportClick}>Import track</button>
-                              <span style={{ color: 'var(--text-secondary)', opacity: 0.5 }}>&middot;</span>
-                              <button className="import-track-link" onClick={() => navigate('/community/mixes')}>Browse community mixes</button>
+                            <div className="detail-actions-row">
+                              <button type="button" className="detail-action-btn" onClick={handleImportClick}>Import track</button>
+                              <button type="button" className="detail-action-btn" onClick={() => navigate('/community/mixes')}>Browse community mixes</button>
                             </div>
                             <input
                               type="file"
@@ -4064,10 +4062,9 @@ function SectionTabs({ activeTab }: { activeTab: 'library' | 'community' }) {
                           </div>
                           <div className="create-track-container">
                             <button className="create-track-btn" onClick={handleCreateNewMix}>Create new mix</button>
-                            <div style={{ display: 'flex', gap: '8px', alignItems: 'center', justifyContent: 'center' }}>
-                              <button className="import-track-link" onClick={handleImportClick}>Import mix</button>
-                              <span style={{ color: 'var(--text-secondary)', opacity: 0.5 }}>&middot;</span>
-                              <button className="import-track-link" onClick={() => navigate('/community/mixes')}>Browse community mixes</button>
+                            <div className="detail-actions-row">
+                              <button type="button" className="detail-action-btn" onClick={handleImportClick}>Import mix</button>
+                              <button type="button" className="detail-action-btn" onClick={() => navigate('/community/mixes')}>Browse community mixes</button>
                             </div>
                             <input
                               type="file"
@@ -4349,7 +4346,7 @@ function SectionTabs({ activeTab }: { activeTab: 'library' | 'community' }) {
                         </div>
                       )}
                       <div className="create-track-container" style={{ marginTop: '20px' }}>
-                        <button className="import-track-link" onClick={() => navigate(state.listMode === 'mixes' ? '/mixes' : '/tracks')}>Back to my library</button>
+                        <button type="button" className="detail-action-btn" onClick={() => navigate(state.listMode === 'mixes' ? '/mixes' : '/tracks')}>Back to my library</button>
                       </div>
                     </main>
 
