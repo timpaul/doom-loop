@@ -18,7 +18,7 @@ import { MobileActionMenu } from './components/MobileActionMenu'
 import { EmbedModal } from './components/EmbedModal'
 import { EmbedPlayer } from './components/EmbedPlayer'
 import { decodeEmbedPayload, type EmbeddedMixPayload } from './utils/embed'
-import { handleAnalyticsOptOutFromUrl, initAnalytics, trackPageView, trackPlayback } from './utils/analytics'
+import { consumePendingOptOutToast, handleAnalyticsOptOutFromUrl, initAnalytics, trackPageView, trackPlayback } from './utils/analytics'
 
 function exportTrackJson(track: TrackState) {
   const { id, name, author, notes, ...rest } = track;
@@ -4975,14 +4975,14 @@ function ImportSharedScreen({ kind }: { kind: 'track' | 'mix' }) {
   }, [location.pathname]);
 
   useEffect(() => {
-    const optOutChange = handleAnalyticsOptOutFromUrl();
+    const optOutChange = consumePendingOptOutToast() ?? handleAnalyticsOptOutFromUrl(location.search);
     if (optOutChange === 'disabled') {
       dispatch({ type: 'SET_TOAST', payload: 'Analytics disabled on this device.' });
     } else if (optOutChange === 'enabled') {
       dispatch({ type: 'SET_TOAST', payload: 'Analytics re-enabled on this device.' });
     }
     initAnalytics();
-  }, [dispatch]);
+  }, [location.search, dispatch]);
 
   useEffect(() => {
     trackPageView(location.pathname, state.communityTracks, state.communityMixes);
@@ -5047,7 +5047,7 @@ function ImportSharedScreen({ kind }: { kind: 'track' | 'mix' }) {
                   <>
                     {!isEmbedPath && <RouteSync />}
                     <Routes>
-                      <Route path="/" element={<Navigate to="/tracks" replace />} />
+                      <Route path="/" element={<Navigate to={{ pathname: '/tracks', search: location.search }} replace />} />
                       <Route path="/tracks" element={<ListScreen listMode="tracks" />} />
                       <Route path="/tracks/:id" element={<TrackDetailScreen />} />
                       <Route path="/mixes" element={<ListScreen listMode="mixes" />} />

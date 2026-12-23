@@ -27,6 +27,7 @@ declare global {
 
 let scriptLoaded = false;
 let scriptLoading = false;
+let pendingOptOutToast: 'disabled' | 'enabled' | null = null;
 const pendingQueue: GoatCounterVars[] = [];
 const sessionPlayedKeys = new Set<string>();
 
@@ -70,27 +71,34 @@ export function isAnalyticsEnabled(): boolean {
 }
 
 /**
- * Checks for `?no-track=1` or `?no-track=0` in either the query string or hash
- * query string so you can easily opt out your own devices (including mobile)
- * without opening DevTools. Normal visitors never have anything written to storage.
+ * Checks for `?no-track=1` or `?no-track=0` in either the query string, hash
+ * query string, or React Router's `location.search` so you can easily opt out
+ * your own devices (including mobile) without opening DevTools. Normal visitors
+ * never have anything written to storage.
  */
-export function handleAnalyticsOptOutFromUrl(): 'disabled' | 'enabled' | null {
+export function handleAnalyticsOptOutFromUrl(routerSearch?: string): 'disabled' | 'enabled' | null {
   if (typeof window === 'undefined') return null;
 
   const searchParams = new URLSearchParams(window.location.search);
+  const routerParams = routerSearch ? new URLSearchParams(routerSearch) : null;
   const hashQueryIdx = window.location.hash.indexOf('?');
   const hashParams =
     hashQueryIdx !== -1
       ? new URLSearchParams(window.location.hash.slice(hashQueryIdx + 1))
       : null;
 
-  const flag = searchParams.get('no-track') ?? hashParams?.get('no-track');
+  const flag =
+    routerParams?.get('no-track') ??
+    searchParams.get('no-track') ??
+    hashParams?.get('no-track');
+
   if (flag === '1' || flag === 'true') {
     try {
       localStorage.setItem(OPT_OUT_KEY, 't');
     } catch {
       // Ignore storage errors
     }
+    pendingQueue.length = 0;
     return 'disabled';
   }
   if (flag === '0' || flag === 'false') {
@@ -103,6 +111,17 @@ export function handleAnalyticsOptOutFromUrl(): 'disabled' | 'enabled' | null {
   }
   return null;
 }
+
+export function consumePendingOptOutToast(): 'disabled' | 'enabled' | null {
+  const val = pendingOptOutToast;
+  pendingOptOutToast = null;
+  return val;
+}
+
+// Capture `?no-track=1` / `?no-track=0` immediately at module load, BEFORE
+// React Router's `<Route path="/" element={<Navigate to="/tracks" replace />} />`
+// strips the query string from `#/?no-track=1`.
+pendingOptOutToast = handleAnalyticsOptOutFromUrl();
 
 function flushQueue() {
   if (!window.goatcounter?.count) return;
