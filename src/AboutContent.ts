@@ -64,6 +64,17 @@ When you import a mix, Doom Loop will also add any tracks from it that you don't
 There's also a record feature (top right) that lets you record a mix or track and export it as a WAV file.
 
 
+## Embed player
+
+You can embed any track or mix — from your Library or the Community — into another website or blog using the Embed button. This opens a live preview along with an HTML iframe snippet you can copy and paste into your page.
+
+For Community tracks and mixes, Doom Loop generates a short embed link. For your own tracks and mixes, the data is compressed directly into the embed URL itself, so it plays anywhere without needing an account or cloud hosting.
+
+When embedding a track, you can leave it set to Infinite playback or choose a Fixed length (from 1 minute up to 8 hours). Setting a fixed length also enables mix-specific group settings (Start, End and Fade) and adds a progress bar to the player.
+
+Embedded mixes include next/previous track controls and a progress bar, and clicking the title or the Doom Loop icon in any embedded player opens the track or mix directly in Doom Loop.
+
+
 ## Privacy
 
 Doom Loop does not use cookies, accounts, or personal tracking. To understand how many people use the app and which Community tracks and mixes are played most, it uses cookie-free [GoatCounter](https://www.goatcounter.com) analytics for anonymous page views and Community play counts (private track and mix names in your Library are never sent).
