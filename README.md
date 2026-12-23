@@ -331,3 +331,9 @@ If you get an `"Invalid file."` toast when importing, the AI likely included JSO
 ## Contributing
 
 Fork the repo at [github.com/timpaul/doom-loop](https://github.com/timpaul/doom-loop) and submit a pull request. Track and mix contributions welcome!
+
+## License
+
+- **Source code**: Licensed under the [MIT License](LICENSE).
+- **Community tracks and mixes** (`src/audio/community/`): Licensed under [Creative Commons Attribution 4.0 International (CC BY 4.0)](src/audio/community/LICENSE) — free to listen, embed, remix, include in mixes, and use with attribution to the author.
+- **Your own creations**: You own everything you create in Doom Loop (tracks, mixes, and recorded audio). Doom Loop claims no rights over your work.

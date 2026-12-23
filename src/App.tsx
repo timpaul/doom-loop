@@ -4241,7 +4241,7 @@ function CommunityListScreen({ listMode }: { listMode: 'tracks' | 'mixes' }) {
       .catch(err => console.error("Clipboard failed", err));
 
     const title = encodeURIComponent(`Track Submission: ${track.name}`);
-    const body = encodeURIComponent(`Please review my track submission!\n\n*(Your track JSON has been copied to your clipboard. Please paste it below!)*\n\n\`\`\`json\n[ PASTE JSON HERE ]\n\`\`\``);
+    const body = encodeURIComponent(`Please review my track submission!\n\n- [x] I agree to share this track in the Doom Loop Community library under the [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) license (allowing others to listen, embed, remix, and include it in mixes with attribution).\n\n*(Your track JSON has been copied to your clipboard. Please paste it below!)*\n\n\`\`\`json\n[ PASTE JSON HERE ]\n\`\`\``);
     const issueUrl = `https://github.com/timpaul/doom-loop/issues/new?title=${title}&body=${body}`;
     window.open(issueUrl, '_blank');
 
@@ -4266,7 +4266,7 @@ function CommunityListScreen({ listMode }: { listMode: 'tracks' | 'mixes' }) {
       .catch(err => console.error("Clipboard failed", err));
 
     const title = encodeURIComponent(`Mix Submission: ${mix.name}`);
-    const body = encodeURIComponent(`Please review my mix submission!\n\n*(Your mix JSON has been copied to your clipboard. Please paste it below!)*\n\n\`\`\`json\n[ PASTE JSON HERE ]\n\`\`\``);
+    const body = encodeURIComponent(`Please review my mix submission!\n\n- [x] I agree to share this mix in the Doom Loop Community library under the [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) license (allowing others to listen, embed, remix, and include it in mixes with attribution).\n\n*(Your mix JSON has been copied to your clipboard. Please paste it below!)*\n\n\`\`\`json\n[ PASTE JSON HERE ]\n\`\`\``);
     const issueUrl = `https://github.com/timpaul/doom-loop/issues/new?title=${title}&body=${body}`;
     window.open(issueUrl, '_blank');
 
@@ -4519,6 +4519,19 @@ function CommunityListScreen({ listMode }: { listMode: 'tracks' | 'mixes' }) {
                 );
               })
             )}
+
+            <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', textAlign: 'center', margin: '12px 0 4px', lineHeight: 1.45 }}>
+              By submitting to the Community library, you agree to share this {listMode === 'tracks' ? 'track' : 'mix'} under{' '}
+              <a
+                href="https://creativecommons.org/licenses/by/4.0/"
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ color: 'var(--text-primary)', textDecoration: 'underline' }}
+              >
+                CC BY 4.0
+              </a>
+              , allowing others to listen, embed, remix, and include it in mixes with attribution.
+            </p>
 
             <div className="modal-actions">
               <button

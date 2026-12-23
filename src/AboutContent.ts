@@ -75,6 +75,13 @@ When embedding a track, you can leave it set to Infinite playback or choose a Fi
 Embedded mixes include next/previous track controls and a progress bar, and clicking the title or the Doom Loop icon in any embedded player opens the track or mix directly in Doom Loop.
 
 
+## Copyright and licensing
+
+You own everything you create in Doom Loop — tracks, mixes, and any audio you record. Doom Loop claims no rights over your work.
+
+Tracks and mixes submitted to the Community library are shared under the [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/) license, allowing anyone to listen, embed, remix, include them in mixes, and use recordings with attribution to the author.
+
+
 ## Privacy
 
 Doom Loop does not use cookies, accounts, or personal tracking. To understand how many people use the app and which Community tracks and mixes are played most, it uses cookie-free [GoatCounter](https://www.goatcounter.com) analytics for anonymous page views and Community play counts (private track and mix names in your Library are never sent).
