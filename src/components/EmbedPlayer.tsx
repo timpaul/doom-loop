@@ -100,6 +100,7 @@ export function EmbedPlayer() {
           id: embed.communityId || embed.track.id,
           name: embed.track.name,
           isCommunity: !!embed.communityId,
+          source: 'embed',
         });
       } else {
         trackPlayback({
@@ -107,10 +108,43 @@ export function EmbedPlayer() {
           id: embed.communityId || embed.mix.id,
           name: embed.mix.name,
           isCommunity: !!embed.communityId,
+          source: 'embed',
         });
       }
     }, 10000);
     return () => clearTimeout(timer);
+  }, [isPlaying, embed]);
+
+  // Track individual tracks that play for 10+ seconds inside an embedded mix
+  useEffect(() => {
+    if (!isPlaying || !embed || embed.kind !== 'mix') return;
+
+    const secondsByItemId = new Map<string, number>();
+    const reportedItemIds = new Set<string>();
+
+    const interval = setInterval(() => {
+      for (const item of mixPlayer.selectedMixItems) {
+        if (!mixPlayer.isTrackPlaying(item.id) || reportedItemIds.has(item.id)) continue;
+        const nextSec = (secondsByItemId.get(item.id) ?? 0) + 2;
+        secondsByItemId.set(item.id, nextSec);
+        if (nextSec >= 10) {
+          reportedItemIds.add(item.id);
+          const commTrack = COMMUNITY_TRACKS.find(t => t.id === item.trackId);
+          const track = commTrack || embed.tracks.find(t => t.id === item.trackId);
+          if (track) {
+            trackPlayback({
+              kind: 'track',
+              id: track.id,
+              name: track.name,
+              isCommunity: !!commTrack,
+              source: 'embed-mix-track',
+            });
+          }
+        }
+      }
+    }, 2000);
+
+    return () => clearInterval(interval);
   }, [isPlaying, embed]);
 
   useEffect(() => {

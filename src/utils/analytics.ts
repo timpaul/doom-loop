@@ -217,8 +217,27 @@ export function trackPageView(
   sendHit({ path: normalized });
 }
 
+export type PlaybackSource =
+  | 'community-list'
+  | 'community-detail'
+  | 'community-mix-track'
+  | 'embed'
+  | 'embed-mix-track'
+  | 'library'
+  | 'library-mix-track';
+
+export function getPlaybackSourceForPath(pathname: string): 'community-list' | 'community-detail' | 'library' {
+  if (pathname === '/community/tracks' || pathname === '/community/mixes') {
+    return 'community-list';
+  }
+  if (pathname.startsWith('/community/tracks/') || pathname.startsWith('/community/mixes/')) {
+    return 'community-detail';
+  }
+  return 'library';
+}
+
 /**
- * Tracks a track or mix play event (deduplicated once per item per session).
+ * Tracks a track or mix play event (deduplicated once per source+item per session).
  * Only community track/mix IDs and names are sent; user-created items are
  * bucketed anonymously as `custom`.
  */
@@ -227,27 +246,36 @@ export function trackPlayback(params: {
   id: string;
   name: string;
   isCommunity: boolean;
+  source: PlaybackSource;
 }) {
   if (!isAnalyticsEnabled()) return;
 
-  const key = params.isCommunity
-    ? `${params.kind}:${params.id}`
-    : `${params.kind}:custom`;
+  const targetId = params.isCommunity ? params.id : 'custom';
+  const key = `${params.source}:${params.kind}:${targetId}`;
 
   if (sessionPlayedKeys.has(key)) return;
   sessionPlayedKeys.add(key);
 
-  if (params.isCommunity) {
-    sendHit({
-      path: `play/${params.kind}/${params.id}`,
-      title: `Play ${params.kind === 'mix' ? 'Mix' : 'Track'}: ${params.name}`,
-      event: true,
-    });
-  } else {
-    sendHit({
-      path: `play/${params.kind}/custom`,
-      title: `Play ${params.kind === 'mix' ? 'Custom Mix' : 'Custom Track'}`,
-      event: true,
-    });
-  }
+  const isMixTrack =
+    params.source === 'community-mix-track' ||
+    params.source === 'embed-mix-track' ||
+    params.source === 'library-mix-track';
+
+  const path = isMixTrack
+    ? `play/${params.source}/${targetId}`
+    : `play/${params.source}/${params.kind}/${targetId}`;
+
+  const label = params.isCommunity
+    ? params.name
+    : params.kind === 'mix'
+      ? 'Custom Mix'
+      : 'Custom Track';
+
+  const kindLabel = isMixTrack ? 'Mix Track' : params.kind === 'mix' ? 'Mix' : 'Track';
+
+  sendHit({
+    path,
+    title: `Play ${kindLabel} (${params.source}): ${label}`,
+    event: true,
+  });
 }

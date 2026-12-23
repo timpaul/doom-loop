@@ -18,7 +18,7 @@ import { MobileActionMenu } from './components/MobileActionMenu'
 import { EmbedModal } from './components/EmbedModal'
 import { EmbedPlayer } from './components/EmbedPlayer'
 import { decodeEmbedPayload, type EmbeddedMixPayload } from './utils/embed'
-import { consumePendingOptOutToast, handleAnalyticsOptOutFromUrl, initAnalytics, trackPageView, trackPlayback } from './utils/analytics'
+import { consumePendingOptOutToast, getPlaybackSourceForPath, handleAnalyticsOptOutFromUrl, initAnalytics, trackPageView, trackPlayback } from './utils/analytics'
 
 function exportTrackJson(track: TrackState) {
   const { id, name, author, notes, ...rest } = track;
@@ -4984,12 +4984,17 @@ function ImportSharedScreen({ kind }: { kind: 'track' | 'mix' }) {
     initAnalytics();
   }, [location.search, dispatch]);
 
+  const latestPathnameRef = useRef(location.pathname);
+  latestPathnameRef.current = location.pathname;
+
   useEffect(() => {
     trackPageView(location.pathname, state.communityTracks, state.communityMixes);
   }, [location.pathname, state.communityTracks, state.communityMixes]);
 
   useEffect(() => {
     if (!state.isPlaying) return;
+
+    const playSource = getPlaybackSourceForPath(latestPathnameRef.current);
 
     const timer = setTimeout(() => {
       if (state.playbackMode === 'mix' && state.currentMixId) {
@@ -5002,6 +5007,7 @@ function ImportSharedScreen({ kind }: { kind: 'track' | 'mix' }) {
             id: mix.id,
             name: mix.name,
             isCommunity: !!commMix,
+            source: playSource,
           });
         }
       } else if (state.playbackMode === 'track' && state.currentTrackId) {
@@ -5014,6 +5020,7 @@ function ImportSharedScreen({ kind }: { kind: 'track' | 'mix' }) {
             id: track.id,
             name: track.name,
             isCommunity: !!commTrack,
+            source: playSource,
           });
         }
       }
@@ -5029,6 +5036,49 @@ function ImportSharedScreen({ kind }: { kind: 'track' | 'mix' }) {
     state.communityMixes,
     state.savedTracks,
     state.savedMixes,
+  ]);
+
+  // Track individual tracks that play for 10+ seconds inside an active mix
+  useEffect(() => {
+    if (!state.isPlaying || state.playbackMode !== 'mix' || !state.currentMixId) return;
+
+    const secondsByItemId = new Map<string, number>();
+    const reportedItemIds = new Set<string>();
+
+    const interval = setInterval(() => {
+      const mixTrackSource = latestPathnameRef.current.startsWith('/community/')
+        ? 'community-mix-track'
+        : 'library-mix-track';
+
+      for (const item of mixPlayer.selectedMixItems) {
+        if (!mixPlayer.isTrackPlaying(item.id) || reportedItemIds.has(item.id)) continue;
+        const nextSec = (secondsByItemId.get(item.id) ?? 0) + 2;
+        secondsByItemId.set(item.id, nextSec);
+        if (nextSec >= 10) {
+          reportedItemIds.add(item.id);
+          const commTrack = state.communityTracks.find(t => t.id === item.trackId);
+          const savedTrack = state.savedTracks.find(t => t.id === item.trackId);
+          const track = commTrack || savedTrack;
+          if (track) {
+            trackPlayback({
+              kind: 'track',
+              id: track.id,
+              name: track.name,
+              isCommunity: !!commTrack,
+              source: mixTrackSource,
+            });
+          }
+        }
+      }
+    }, 2000);
+
+    return () => clearInterval(interval);
+  }, [
+    state.isPlaying,
+    state.playbackMode,
+    state.currentMixId,
+    state.communityTracks,
+    state.savedTracks,
   ]);
 
   useEffect(() => {
