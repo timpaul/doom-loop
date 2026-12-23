@@ -4521,9 +4521,11 @@ function CommunityTrackDetailScreen() {
         <div style={{ fontSize: '2rem', fontWeight: 500, textAlign: 'center', color: 'var(--text-primary)', marginBottom: '8px', letterSpacing: '-0.5px' }}>
           {track.name}
         </div>
-        <div style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', opacity: 0.8, letterSpacing: '0.5px', textAlign: 'center' }}>
-          {byline ? `${byline} · ` : ''}{track.sounds.length} sound{track.sounds.length !== 1 ? 's' : ''}
-        </div>
+        {byline && (
+          <div style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', opacity: 0.8, letterSpacing: '0.5px', textAlign: 'center' }}>
+            {byline}
+          </div>
+        )}
         {isInLibrary ? (
           <button className="quick-create-btn" style={{ marginTop: '12px' }} onClick={(e) => { e.stopPropagation(); navigate(`/tracks/${track.id}`); }}>
             Edit in library
