@@ -147,6 +147,7 @@ export const CONTROL_HELP: Record<string, string> = {
   'MIX.Fade in': 'Time for the mix to fade in at the start. Up to 10 minutes',
   'MIX.Fade out': 'Time for the mix to fade out at the end. Up to 10 minutes',
   'MIX.Author': 'Who made this mix.',
+  'MIX.AI': 'Whether AI was used to help create the tracks in this mix, calculated automatically from its tracks.',
   'MIX.Notes': 'Any notes about the mix, such as how it was made or when to listen to it.',
   'MIX.X fade': 'Overlap time where one track fades out as the next fades in. Up to 10 minutes',
 };

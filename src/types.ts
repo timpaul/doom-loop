@@ -183,7 +183,7 @@ export interface SoundState {
 }
 
 export type GroupPlayMode = 'random' | 'all' | 'sequence';
-export type AIUsage = 'none' | 'some' | 'all';
+export type AIUsage = 'none' | 'some' | 'mostly' | 'all';
 
 export interface SoundGroupState {
     id: string;

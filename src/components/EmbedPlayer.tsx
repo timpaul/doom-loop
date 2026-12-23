@@ -30,13 +30,8 @@ const NextIcon = () => (
   </svg>
 );
 
-function formatTrackByline(track: Pick<TrackState, 'author' | 'ai'>): string | null {
-  const aiSuffix = track.ai === 'all' || track.ai === 'some' ? '(+AI)' : '';
-  const author = track.author?.trim();
-  if (author && aiSuffix) return `${author} ${aiSuffix}`;
-  if (author) return author;
-  if (aiSuffix) return aiSuffix;
-  return null;
+function formatTrackByline(track: Pick<TrackState, 'author'>): string | null {
+  return track.author?.trim() || null;
 }
 
 function formatDurationColon(totalSec: number): string {

@@ -51,13 +51,47 @@ function formatPercentDisplay(val: number): string {
   return `${p}%`;
 }
 
-function formatTrackByline(track: Pick<TrackState, 'author' | 'ai'>): string | null {
-  const aiSuffix = track.ai === 'all' || track.ai === 'some' ? '(+AI)' : '';
-  const author = track.author?.trim();
-  if (author && aiSuffix) return `${author} ${aiSuffix}`;
-  if (author) return author;
-  if (aiSuffix) return aiSuffix;
-  return null;
+const AI_USAGE_PERCENT: Record<AIUsage, number> = {
+  none: 0,
+  some: 25,
+  mostly: 75,
+  all: 100,
+};
+
+function formatAIUsageLabel(ai?: AIUsage): string {
+  switch (ai) {
+    case 'all': return 'All';
+    case 'mostly': return 'Mostly';
+    case 'some': return 'Some';
+    default: return 'None';
+  }
+}
+
+function computeMixAIUsage(mix: MixState, tracks: TrackState[]): AIUsage {
+  const trackMap = new Map<string, TrackState>();
+  for (const t of tracks) {
+    if (!trackMap.has(t.id)) trackMap.set(t.id, t);
+  }
+  const resolvedTracks: TrackState[] = [];
+  for (const item of mix.items) {
+    const t = trackMap.get(item.trackId);
+    if (t) resolvedTracks.push(t);
+  }
+  if (resolvedTracks.length === 0) return 'none';
+
+  const totalPercent = resolvedTracks.reduce(
+    (sum, t) => sum + AI_USAGE_PERCENT[t.ai ?? 'none'],
+    0
+  );
+  const avgPercent = totalPercent / resolvedTracks.length;
+  if (avgPercent <= 0) return 'none';
+  if (avgPercent >= 100) return 'all';
+  if (avgPercent > 50) return 'mostly';
+  return 'some';
+}
+
+function formatTrackByline(track: Pick<TrackState, 'author'>): string | null {
+  return track.author?.trim() || null;
 }
 
 function formatMixByline(mix: MixState, tracks: TrackState[]): string | null {
@@ -82,16 +116,7 @@ function formatMixByline(mix: MixState, tracks: TrackState[]): string | null {
     if (trackAuthors.length === 1) author = trackAuthors[0];
   }
 
-  let ai: AIUsage = 'none';
-  if (resolvedTracks.length > 0) {
-    if (resolvedTracks.every(t => t.ai === 'all')) {
-      ai = 'all';
-    } else if (resolvedTracks.some(t => t.ai === 'all' || t.ai === 'some')) {
-      ai = 'some';
-    }
-  }
-
-  return formatTrackByline({ author, ai });
+  return author || null;
 }
 
 function formatSecondsDisplay(sec: number): string {
@@ -2327,6 +2352,19 @@ function MixDetailScreen() {
                         />
                       </div>
                     </div>
+                    <div className="control-row" style={{ minHeight: '36px' }}>
+                      <ControlLabel help="MIX.AI">AI used</ControlLabel>
+                      <div
+                        style={{
+                          flex: 1,
+                          fontSize: '0.95rem',
+                          lineHeight: '1.5',
+                          color: 'var(--text-primary)',
+                        }}
+                      >
+                        {formatAIUsageLabel(computeMixAIUsage(mix, [...state.savedTracks, ...state.communityTracks]))}
+                      </div>
+                    </div>
                     <div className="control-row" style={{ alignItems: 'flex-start' }}>
                       <ControlLabel help="MIX.Notes" style={{ paddingTop: '10px' }}>Notes</ControlLabel>
                       <div className="slider-wrapper">
@@ -3259,7 +3297,7 @@ function TrackDetailScreen() {
                       </div>
                     </div>
                     <div className="control-row">
-                      <ControlLabel help="TRACK.AI">AI</ControlLabel>
+                      <ControlLabel help="TRACK.AI">AI used</ControlLabel>
                       <div className="segmented-control" style={{ marginTop: 0 }}>
                         <button
                           className={`segment-btn ${(currentTrack?.ai ?? 'none') === 'none' ? 'active' : ''}`}
@@ -3272,6 +3310,12 @@ function TrackDetailScreen() {
                           onClick={() => dispatch({ type: 'UPDATE_TRACK_META', payload: { ai: 'some' } })}
                         >
                           Some
+                        </button>
+                        <button
+                          className={`segment-btn ${(currentTrack?.ai ?? 'none') === 'mostly' ? 'active' : ''}`}
+                          onClick={() => dispatch({ type: 'UPDATE_TRACK_META', payload: { ai: 'mostly' } })}
+                        >
+                          Mostly
                         </button>
                         <button
                           className={`segment-btn ${(currentTrack?.ai ?? 'none') === 'all' ? 'active' : ''}`}
@@ -4541,7 +4585,7 @@ function CommunityTrackDetailScreen() {
 
   const isInLibrary = state.savedTracks.some(t => t.id === track.id);
   const byline = formatTrackByline(track);
-  const aiLabel = track.ai === 'all' ? 'All' : track.ai === 'some' ? 'Some' : 'None';
+  const aiLabel = formatAIUsageLabel(track.ai);
   const trackItems = getTrackItems(track.sounds, track.soundGroups);
   const containingMixes = state.communityMixes.filter(m => m.items.some(item => item.trackId === track.id));
 
@@ -4620,7 +4664,7 @@ function CommunityTrackDetailScreen() {
                 </div>
               </div>
               <div className="control-row" style={{ marginTop: '0', minHeight: '36px' }}>
-                <ControlLabel help="TRACK.AI">AI</ControlLabel>
+                <ControlLabel help="TRACK.AI">AI used</ControlLabel>
                 <div
                   style={{
                     flex: 1,
@@ -4910,6 +4954,19 @@ function CommunityMixDetailScreen() {
                   }}
                 >
                   {mix.author || '—'}
+                </div>
+              </div>
+              <div className="control-row" style={{ marginTop: '0', minHeight: '36px' }}>
+                <ControlLabel help="MIX.AI">AI used</ControlLabel>
+                <div
+                  style={{
+                    flex: 1,
+                    fontSize: '0.95rem',
+                    lineHeight: '1.5',
+                    color: 'var(--text-primary)',
+                  }}
+                >
+                  {formatAIUsageLabel(computeMixAIUsage(mix, [...state.communityTracks, ...state.savedTracks]))}
                 </div>
               </div>
               <div className="control-row" style={{ alignItems: 'flex-start', minHeight: '36px', paddingTop: '4px' }}>
