@@ -199,7 +199,7 @@ An AI does not hear through a cochlea wired to a limbic system; it perceives str
 ## 6. Pingala II
 
 - **File**: [`src/audio/community/pingala_ii.json`](src/audio/community/pingala_ii.json) (standalone community track)
-- **Prompt / Aesthetic**: An expanded generative concert-harp study building on Tim Paul's *Pingala* (from `procedures.json`), applying the Fibonacci sequence and golden ratio ($\varphi \approx 1.618$, $1/\varphi \approx 0.618$) across rhythm, form, timbre, and modulation, with heavy chance-driven structural dynamics so every listen unfolds differently.
+- **Prompt / Aesthetic**: An expanded generative concert-harp study building on Tim Paul's original *Pingala*, applying the Fibonacci sequence and golden ratio ($\varphi \approx 1.618$, $1/\varphi \approx 0.618$) across rhythm, form, timbre, and modulation, with heavy chance-driven structural dynamics so every listen unfolds differently.
 - **Structure**: 1 standalone track containing **5 contrasting Sound Groups** governed by track-level random switching (`groupPlayMode: "random"`, `groupSwitchProbability: 0.618`) over **2 continuous chance-driven sympathetic harp layers** (17 sounds total; 5 engines active at any moment).
 - **Harmonic Territory**: Unified white-key diatonic pitch collection (`C, D, E, F, G, A, B`) pivoting freely across five modal rooms: `I · Dm9 Harp Cascade`, `II · G13 Lydian Flourish`, `III · Cmaj9 Glass Stillness`, `IV · Am11 Nocturne`, and `V · Fmaj7#11 Golden Spiral`.
 

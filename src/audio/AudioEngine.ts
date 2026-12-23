@@ -1,4 +1,5 @@
 import * as Tone from 'tone';
+import { ContinuousNoise } from './ContinuousNoise';
 
 export type NoiseColor = 'white' | 'pink' | 'brown' | 'blue' | 'purple' | 'green';
 export type ToneType = 'Low note' | 'Mid note' | 'High note' | 'Low chord' | 'Mid chord' | 'High chord';
@@ -403,7 +404,7 @@ export class AudioEngine {
     public channel: Tone.Channel;
 
     // Generators (lazily instantiated on demand so unused synth/noise nodes cost zero CPU/RAM)
-    private noise: Tone.Noise | null = null;
+    private noise: ContinuousNoise | null = null;
     private noiseFilter: Tone.Filter | null = null; // For custom noise colors
     private noiseEnv: Tone.AmplitudeEnvelope | null = null;
     private polySynth: Tone.PolySynth | null = null;
@@ -605,7 +606,7 @@ export class AudioEngine {
                     this.noiseEnv.set(JSON.parse(this.currentEnvelopeStr));
                 } catch { /* ignore */ }
             }
-            this.noise = new Tone.Noise("brown");
+            this.noise = new ContinuousNoise("brown");
             this.noise.chain(this.noiseFilter, this.noiseEnv, this.channel);
         }
     }
