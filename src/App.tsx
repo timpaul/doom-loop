@@ -4214,64 +4214,108 @@ function ListScreen({ listMode }: { listMode: 'tracks' | 'mixes' }) {
 
 
 
+const SUBMIT_ENDPOINT = (import.meta.env.VITE_SUBMIT_ENDPOINT as string | undefined)?.trim() || '';
+
 function CommunityListScreen({ listMode }: { listMode: 'tracks' | 'mixes' }) {
   const { state, dispatch } = useAppState();
   const navigate = useNavigate();
   const [isSubmitOpen, setIsSubmitOpen] = useState(false);
   const [selectedItemToSubmit, setSelectedItemToSubmit] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submittedPrUrl, setSubmittedPrUrl] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
     setSearchQuery('');
   }, [listMode]);
 
-  const handleSubmitTrack = () => {
-    if (!selectedItemToSubmit) return;
-    const track = state.savedTracks.find(t => t.id === selectedItemToSubmit);
-    if (!track) return;
-
-    const { id, name, author, notes, ...rest } = track;
-    const ordered = { id, name, author: author || '', notes: notes || '', ...rest };
-    const jsonStr = JSON.stringify(ordered, null, 2);
-
-    navigator.clipboard.writeText(jsonStr)
-      .then(() => {
-        dispatch({ type: 'SET_TOAST', payload: "Track copied to clipboard! Please paste into the issue body." });
-      })
-      .catch(err => console.error("Clipboard failed", err));
-
-    const title = encodeURIComponent(`Track Submission: ${track.name}`);
-    const body = encodeURIComponent(`Please review my track submission!\n\n- [x] I agree to share this track in the Doom Loop Community library under the [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) license (allowing others to listen, embed, remix, and include it in mixes with attribution).\n\n*(Your track JSON has been copied to your clipboard. Please paste it below!)*\n\n\`\`\`json\n[ PASTE JSON HERE ]\n\`\`\``);
-    const issueUrl = `https://github.com/timpaul/doom-loop/issues/new?title=${title}&body=${body}`;
-    window.open(issueUrl, '_blank');
-
+  const closeSubmitModal = () => {
+    if (isSubmitting) return;
     setIsSubmitOpen(false);
     setSelectedItemToSubmit(null);
+    setSubmitError(null);
+    setSubmittedPrUrl(null);
   };
 
-  const handleSubmitMix = () => {
-    if (!selectedItemToSubmit) return;
-    const mix = state.savedMixes.find(m => m.id === selectedItemToSubmit);
-    if (!mix) return;
-
-    const trackIdsInMix = new Set(mix.items.map(item => item.trackId));
-    const bundledTracks = state.savedTracks.filter(track => trackIdsInMix.has(track.id));
-    const payload = { type: 'doom-loop-mix', mix, tracks: bundledTracks };
+  const fallbackDownloadAndOpenIssue = (kind: 'track' | 'mix', name: string, payload: unknown) => {
+    const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'submission';
+    const fileName = `${slug}.json`;
     const jsonStr = JSON.stringify(payload, null, 2);
+    const blob = new Blob([jsonStr], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
 
-    navigator.clipboard.writeText(jsonStr)
-      .then(() => {
-        dispatch({ type: 'SET_TOAST', payload: "Mix copied to clipboard! Please paste into the issue body." });
-      })
-      .catch(err => console.error("Clipboard failed", err));
+    dispatch({ type: 'SET_TOAST', payload: `Downloaded ${fileName} — attach it to the GitHub issue.` });
 
-    const title = encodeURIComponent(`Mix Submission: ${mix.name}`);
-    const body = encodeURIComponent(`Please review my mix submission!\n\n- [x] I agree to share this mix in the Doom Loop Community library under the [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) license (allowing others to listen, embed, remix, and include it in mixes with attribution).\n\n*(Your mix JSON has been copied to your clipboard. Please paste it below!)*\n\n\`\`\`json\n[ PASTE JSON HERE ]\n\`\`\``);
+    const label = kind === 'track' ? 'Track' : 'Mix';
+    const title = encodeURIComponent(`${label} Submission: ${name}`);
+    const body = encodeURIComponent(
+      `Please review my ${kind} submission!\n\n- [x] I agree to share this ${kind} in the Doom Loop Community library under the [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) license (allowing others to listen, embed, remix, and include it in mixes with attribution).\n\n*(Please drag and drop \`${fileName}\` here to attach it.)*`
+    );
     const issueUrl = `https://github.com/timpaul/doom-loop/issues/new?title=${title}&body=${body}`;
     window.open(issueUrl, '_blank');
 
     setIsSubmitOpen(false);
     setSelectedItemToSubmit(null);
+    setSubmitError(null);
+  };
+
+  const handleSubmit = async () => {
+    if (!selectedItemToSubmit || isSubmitting) return;
+
+    let kind: 'track' | 'mix';
+    let itemName: string;
+    let payload: Record<string, unknown>;
+
+    if (listMode === 'tracks') {
+      const track = state.savedTracks.find(t => t.id === selectedItemToSubmit);
+      if (!track) return;
+      const { id, name, author, notes, ...rest } = track;
+      kind = 'track';
+      itemName = track.name;
+      payload = { id, name, author: author || '', notes: notes || '', ...rest };
+    } else {
+      const mix = state.savedMixes.find(m => m.id === selectedItemToSubmit);
+      if (!mix) return;
+      const trackIdsInMix = new Set(mix.items.map(item => item.trackId));
+      const bundledTracks = state.savedTracks.filter(track => trackIdsInMix.has(track.id));
+      kind = 'mix';
+      itemName = mix.name;
+      payload = { type: 'doom-loop-mix', mix, tracks: bundledTracks };
+    }
+
+    if (!SUBMIT_ENDPOINT) {
+      fallbackDownloadAndOpenIssue(kind, itemName, payload);
+      return;
+    }
+
+    setIsSubmitting(true);
+    setSubmitError(null);
+
+    try {
+      const res = await fetch(SUBMIT_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ kind, payload, licenseAccepted: true }),
+      });
+      const data = await res.json().catch(() => ({})) as { ok?: boolean; prUrl?: string; error?: string };
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || 'Submission failed. Please try again.');
+      }
+      setSubmittedPrUrl(data.prUrl || null);
+      dispatch({ type: 'SET_TOAST', payload: `${kind === 'track' ? 'Track' : 'Mix'} submitted for review!` });
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : 'Submission failed. Please try again.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleTrackListTogglePlay = async (e: React.MouseEvent, track: TrackState) => {
@@ -4490,9 +4534,13 @@ function CommunityListScreen({ listMode }: { listMode: 'tracks' | 'mixes' }) {
             <div className="modal-header">
               <div style={{ width: '40px' }} />
               <h2 className="modal-title">
-                {listMode === 'tracks' ? 'Select track to submit via GitHub' : 'Select mix to submit via GitHub'}
+                {submittedPrUrl
+                  ? 'Submission received'
+                  : listMode === 'tracks'
+                    ? 'Select track to submit'
+                    : 'Select mix to submit'}
               </h2>
-              <button className="modal-close-btn" onClick={() => setIsSubmitOpen(false)} aria-label="Close modal">
+              <button className="modal-close-btn" onClick={closeSubmitModal} aria-label="Close modal" disabled={isSubmitting}>
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round">
                   <line x1="18" y1="6" x2="6" y2="18"></line>
                   <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -4500,49 +4548,83 @@ function CommunityListScreen({ listMode }: { listMode: 'tracks' | 'mixes' }) {
               </button>
             </div>
 
-            {submittableItems.length === 0 ? (
-              <p className="empty-state" style={{ padding: '20px', color: '#888' }}>
-                {listMode === 'tracks' ? 'No saved tracks to submit.' : 'No saved mixes to submit.'}
-              </p>
+            {submittedPrUrl ? (
+              <div style={{ padding: '16px 8px', textAlign: 'center', display: 'flex', flexDirection: 'column', gap: '16px', alignItems: 'center' }}>
+                <p style={{ margin: 0, color: 'var(--text-primary)', lineHeight: 1.5 }}>
+                  Thanks! Your {listMode === 'tracks' ? 'track' : 'mix'} has been submitted to the Community library for review.
+                </p>
+                <a
+                  href={submittedPrUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', textDecoration: 'underline' }}
+                >
+                  View submission on GitHub
+                </a>
+                <div className="modal-actions" style={{ width: '100%' }}>
+                  <button className="create-track-btn" onClick={closeSubmitModal}>
+                    Done
+                  </button>
+                </div>
+              </div>
             ) : (
-              submittableItems.map(item => {
-                const isSelected = selectedItemToSubmit === item.id;
-                return (
-                  <div
-                    key={item.id}
-                    className={`modal-track-item ${isSelected ? 'selected' : ''}`}
-                    onClick={() => setSelectedItemToSubmit(isSelected ? null : item.id)}
+              <>
+                {submittableItems.length === 0 ? (
+                  <p className="empty-state" style={{ padding: '20px', color: '#888' }}>
+                    {listMode === 'tracks' ? 'No saved tracks to submit.' : 'No saved mixes to submit.'}
+                  </p>
+                ) : (
+                  submittableItems.map(item => {
+                    const isSelected = selectedItemToSubmit === item.id;
+                    return (
+                      <div
+                        key={item.id}
+                        className={`modal-track-item ${isSelected ? 'selected' : ''}`}
+                        onClick={() => {
+                          if (!isSubmitting) {
+                            setSelectedItemToSubmit(isSelected ? null : item.id);
+                            setSubmitError(null);
+                          }
+                        }}
+                      >
+                        <div className="custom-checkbox" />
+                        <span style={{ fontSize: '1.1rem' }}>{item.name}</span>
+                      </div>
+                    );
+                  })
+                )}
+
+                <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', textAlign: 'center', margin: '12px 0 4px', lineHeight: 1.45 }}>
+                  By submitting to the Community library, you agree to share this {listMode === 'tracks' ? 'track' : 'mix'} under{' '}
+                  <a
+                    href="https://creativecommons.org/licenses/by/4.0/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ color: 'var(--text-primary)', textDecoration: 'underline' }}
                   >
-                    <div className="custom-checkbox" />
-                    <span style={{ fontSize: '1.1rem' }}>{item.name}</span>
-                  </div>
-                );
-              })
+                    CC BY 4.0
+                  </a>
+                  , allowing others to listen, embed, remix, and include it in mixes with attribution.
+                </p>
+
+                {submitError && (
+                  <p style={{ fontSize: '0.85rem', color: '#ff6b6b', textAlign: 'center', margin: '4px 0 0' }}>
+                    {submitError}
+                  </p>
+                )}
+
+                <div className="modal-actions">
+                  <button
+                    className="create-track-btn"
+                    onClick={handleSubmit}
+                    disabled={!selectedItemToSubmit || isSubmitting}
+                    style={{ opacity: !selectedItemToSubmit || isSubmitting ? 0.5 : 1 }}
+                  >
+                    {isSubmitting ? 'Submitting…' : 'Submit to Community'}
+                  </button>
+                </div>
+              </>
             )}
-
-            <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', textAlign: 'center', margin: '12px 0 4px', lineHeight: 1.45 }}>
-              By submitting to the Community library, you agree to share this {listMode === 'tracks' ? 'track' : 'mix'} under{' '}
-              <a
-                href="https://creativecommons.org/licenses/by/4.0/"
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{ color: 'var(--text-primary)', textDecoration: 'underline' }}
-              >
-                CC BY 4.0
-              </a>
-              , allowing others to listen, embed, remix, and include it in mixes with attribution.
-            </p>
-
-            <div className="modal-actions">
-              <button
-                className="create-track-btn"
-                onClick={listMode === 'tracks' ? handleSubmitTrack : handleSubmitMix}
-                disabled={!selectedItemToSubmit}
-                style={{ opacity: !selectedItemToSubmit ? 0.5 : 1 }}
-              >
-                Create submission request
-              </button>
-            </div>
           </div>
         </div>
       )}

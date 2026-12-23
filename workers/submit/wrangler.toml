@@ -1,0 +1,12 @@
+name = "doom-loop-submit"
+main = "src/index.ts"
+compatibility_date = "2026-01-01"
+
+[observability]
+enabled = true
+
+[vars]
+GITHUB_OWNER = "timpaul"
+GITHUB_REPO = "doom-loop"
+GITHUB_BASE_BRANCH = "main"
+ALLOWED_ORIGINS = "https://doomloop.cc,http://localhost:5173"
