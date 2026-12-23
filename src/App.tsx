@@ -11,6 +11,7 @@ import type { SoundState, TrackState, LFOType, MixState, SoundGroupState, ArpPat
 import { getTrackItems, getTrackGranulatorParams, getMaxCrossFadeMinutes, MIN_OCTAVE, MAX_OCTAVE, normalizeStepNotes, parseStepNote, canTransposeStep, transposeStepNotes } from './types'
 import type { NoiseColor, OscillatorType } from './audio/AudioEngine'
 import { aboutMarkdown } from './AboutContent'
+import { privacyMarkdown } from './PrivacyContent'
 import { Slider } from './components/Slider'
 import { ControlLabel } from './components/ControlLabel'
 import { RateSlider } from './components/RateSlider'
@@ -2785,6 +2786,55 @@ const useAudioActions = () => {
               );
 }
 
+              function PrivacyScreen() {
+  const navigate = useNavigate();
+  const handleClose = useCallback(() => {
+    if (window.history.state && window.history.state.idx > 0) {
+      navigate(-1);
+    } else {
+      navigate('/tracks');
+    }
+  }, [navigate]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        handleClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [handleClose]);
+
+  return (
+              <div className="app-container load-screen about-screen">
+                <div className="about-close-bar">
+                  <button
+                    className="modal-close-btn about-close-btn"
+                    onClick={handleClose}
+                    aria-label="Close privacy notice"
+                    title="Close (Esc)"
+                  >
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                      <line x1="18" y1="6" x2="6" y2="18"></line>
+                      <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                  </button>
+                </div>
+                <div className="modal-track-list" style={{ maxWidth: '800px', backgroundColor: 'transparent', margin: '0 auto 40px auto' }}>
+                  <div className="markdown-content">
+                    <ReactMarkdown>{privacyMarkdown}</ReactMarkdown>
+                  </div>
+                  <div className="modal-actions" style={{ marginTop: '48px' }}>
+                    <button className="create-track-btn" onClick={handleClose}>
+                      Go Back
+                    </button>
+                  </div>
+                </div>
+              </div>
+              );
+}
+
               function TrackDetailScreen() {
   const {state, dispatch} = useAppState();
               const {id} = useParams<{ id: string }>();
@@ -5114,12 +5164,13 @@ function ImportSharedScreen({ kind }: { kind: 'track' | 'mix' }) {
                       <Route path="/embed/*" element={<EmbedPlayer />} />
 
                       <Route path="/about" element={<AboutScreen />} />
+                      <Route path="/privacy" element={<PrivacyScreen />} />
                       <Route path="*" element={<NotFoundScreen />} />
                     </Routes>
 
                     {!isEmbedPath && (
                       <footer className="app-footer">
-                        &copy; 2026 <a href="https://www.timpaul.co.uk" target="_blank" rel="noopener noreferrer">Tim Paul</a> &middot; <button className="text-btn" onClick={() => navigate('/about')}>What <em>is</em> this?</button>
+                        &copy; 2026 <a href="https://www.timpaul.co.uk" target="_blank" rel="noopener noreferrer">Tim Paul</a> &middot; <button className="text-btn" onClick={() => navigate('/about')}>What <em>is</em> this?</button> &middot; <button className="text-btn" onClick={() => navigate('/privacy')}>Privacy</button>
                       </footer>
                     )}
 
