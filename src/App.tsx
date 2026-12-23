@@ -52,7 +52,7 @@ function formatPercentDisplay(val: number): string {
 }
 
 function formatTrackByline(track: Pick<TrackState, 'author' | 'ai'>): string | null {
-  const aiSuffix = track.ai === 'all' ? '(AI)' : track.ai === 'some' ? '(with AI)' : '';
+  const aiSuffix = track.ai === 'all' || track.ai === 'some' ? '(+AI)' : '';
   const author = track.author?.trim();
   if (author && aiSuffix) return `${author} ${aiSuffix}`;
   if (author) return author;
@@ -2545,7 +2545,8 @@ function MixDetailScreen() {
                 onDragOver={handleMixDragOver}
                 onDrop={handleMixDrop}
                 onDragEnd={handleMixDragEnd}
-                style={{ opacity: draggedIdx === index ? 0.5 : 1 }}
+                onClick={() => navigate(`/tracks/${track.id}`)}
+                style={{ opacity: draggedIdx === index ? 0.5 : 1, cursor: 'pointer' }}
               >
                 <div className="track-list-item-main">
                   <button
@@ -2576,14 +2577,13 @@ function MixDetailScreen() {
                   <div
                     role="link"
                     tabIndex={0}
-                    onClick={() => navigate(`/tracks/${track.id}`)}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' || e.key === ' ') {
                         e.preventDefault();
                         navigate(`/tracks/${track.id}`);
                       }
                     }}
-                    style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0, cursor: 'pointer' }}
+                    style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}
                   >
                     <span className="track-item-name" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{track.name}</span>
                     <span style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', opacity: 0.8, fontVariantNumeric: 'tabular-nums', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -2595,10 +2595,10 @@ function MixDetailScreen() {
                   </div>
                 </div>
                 <div className="track-list-item-actions desktop-actions">
-                  <button className="icon-btn" data-tooltip="Duplicate" onClick={() => dispatch({ type: 'ADD_TRACK_TO_MIX', payload: item.trackId })} aria-label="Duplicate Track">
+                  <button className="icon-btn" data-tooltip="Duplicate" onClick={(e) => { e.stopPropagation(); dispatch({ type: 'ADD_TRACK_TO_MIX', payload: item.trackId }); }} aria-label="Duplicate Track">
                     <DuplicateIcon />
                   </button>
-                  <button className="icon-btn delete-btn" data-tooltip="Remove" onClick={() => dispatch({ type: 'REMOVE_MIX_ITEM', payload: item.id })} aria-label="Remove Track">
+                  <button className="icon-btn delete-btn" data-tooltip="Remove" onClick={(e) => { e.stopPropagation(); dispatch({ type: 'REMOVE_MIX_ITEM', payload: item.id }); }} aria-label="Remove Track">
                     <TrashIcon />
                   </button>
                 </div>
@@ -3231,6 +3231,77 @@ function TrackDetailScreen() {
           </h2>
           {isSettingsExpanded && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '16px' }}>
+              <div className={`sub-panel ${!isInfoExpanded ? 'collapsed' : ''}`} style={{ border: '1px solid var(--border-color)', borderRadius: '8px', padding: '12px' }}>
+                <h3 className="panel-title" onClick={() => setIsInfoExpanded(!isInfoExpanded)} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: 0, cursor: 'pointer' }}>
+                  TRACK INFO
+                  <div className="icon-btn" style={{ width: '20px', height: '20px', marginLeft: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <ChevronRightIcon isExpanded={isInfoExpanded} />
+                  </div>
+                </h3>
+                {isInfoExpanded && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '16px' }}>
+                    <div className="control-row" style={{ marginTop: '0' }}>
+                      <ControlLabel help="TRACK.Author">Author</ControlLabel>
+                      <div className="slider-wrapper">
+                        <input
+                          type="text"
+                          style={{
+                            width: '100%', height: '36px', backgroundColor: '#111111', border: '1px solid transparent',
+                            borderRadius: '16px', color: 'var(--text-primary)', fontSize: '0.95rem', fontWeight: 500,
+                            padding: '0 14px', textAlign: 'left', transition: 'all 0.2s ease', boxSizing: 'border-box',
+                            fontFamily: 'inherit'
+                          }}
+                          value={currentTrack?.author || ''}
+                          onChange={(e) => dispatch({ type: 'UPDATE_TRACK_META', payload: { author: e.target.value } })}
+                          placeholder=""
+                          aria-label="Track Author"
+                        />
+                      </div>
+                    </div>
+                    <div className="control-row">
+                      <ControlLabel help="TRACK.AI">AI</ControlLabel>
+                      <div className="segmented-control" style={{ marginTop: 0 }}>
+                        <button
+                          className={`segment-btn ${(currentTrack?.ai ?? 'none') === 'none' ? 'active' : ''}`}
+                          onClick={() => dispatch({ type: 'UPDATE_TRACK_META', payload: { ai: 'none' } })}
+                        >
+                          None
+                        </button>
+                        <button
+                          className={`segment-btn ${(currentTrack?.ai ?? 'none') === 'some' ? 'active' : ''}`}
+                          onClick={() => dispatch({ type: 'UPDATE_TRACK_META', payload: { ai: 'some' } })}
+                        >
+                          Some
+                        </button>
+                        <button
+                          className={`segment-btn ${(currentTrack?.ai ?? 'none') === 'all' ? 'active' : ''}`}
+                          onClick={() => dispatch({ type: 'UPDATE_TRACK_META', payload: { ai: 'all' } })}
+                        >
+                          All
+                        </button>
+                      </div>
+                    </div>
+                    <div className="control-row" style={{ alignItems: 'flex-start' }}>
+                      <ControlLabel help="TRACK.Notes" style={{ paddingTop: '10px' }}>Notes</ControlLabel>
+                      <div className="slider-wrapper">
+                        <textarea
+                          style={{
+                            width: '100%', backgroundColor: '#111111', border: '1px solid transparent', borderRadius: '16px',
+                            color: 'var(--text-primary)', fontSize: '0.95rem', fontWeight: 500, padding: '10px 14px',
+                            textAlign: 'left', minHeight: '120px', resize: 'vertical', lineHeight: '1.5',
+                            transition: 'all 0.2s ease', boxSizing: 'border-box', fontFamily: 'inherit'
+                          }}
+                          value={currentTrack?.notes || ''}
+                          onChange={(e) => dispatch({ type: 'UPDATE_TRACK_META', payload: { notes: e.target.value } })}
+                          placeholder=""
+                          aria-label="Track Notes"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+
               <div className={`sub-panel ${!isTrackEffectsExpanded ? 'collapsed' : ''}`} style={{ border: '1px solid var(--border-color)', borderRadius: '8px', padding: '12px' }}>
                 <h3 className="panel-title" onClick={() => setIsTrackEffectsExpanded(!isTrackEffectsExpanded)} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: 0, cursor: 'pointer' }}>
                   TRACK EFFECTS
@@ -3529,77 +3600,6 @@ function TrackDetailScreen() {
                         />
                       </div>
                     </CollapsibleControls>
-                  </div>
-                )}
-              </div>
-
-              <div className={`sub-panel ${!isInfoExpanded ? 'collapsed' : ''}`} style={{ border: '1px solid var(--border-color)', borderRadius: '8px', padding: '12px' }}>
-                <h3 className="panel-title" onClick={() => setIsInfoExpanded(!isInfoExpanded)} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: 0, cursor: 'pointer' }}>
-                  TRACK INFO
-                  <div className="icon-btn" style={{ width: '20px', height: '20px', marginLeft: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <ChevronRightIcon isExpanded={isInfoExpanded} />
-                  </div>
-                </h3>
-                {isInfoExpanded && (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '16px' }}>
-                    <div className="control-row" style={{ marginTop: '0' }}>
-                      <ControlLabel help="TRACK.Author">Author</ControlLabel>
-                      <div className="slider-wrapper">
-                        <input
-                          type="text"
-                          style={{
-                            width: '100%', height: '36px', backgroundColor: '#111111', border: '1px solid transparent',
-                            borderRadius: '16px', color: 'var(--text-primary)', fontSize: '0.95rem', fontWeight: 500,
-                            padding: '0 14px', textAlign: 'left', transition: 'all 0.2s ease', boxSizing: 'border-box',
-                            fontFamily: 'inherit'
-                          }}
-                          value={currentTrack?.author || ''}
-                          onChange={(e) => dispatch({ type: 'UPDATE_TRACK_META', payload: { author: e.target.value } })}
-                          placeholder=""
-                          aria-label="Track Author"
-                        />
-                      </div>
-                    </div>
-                    <div className="control-row">
-                      <ControlLabel help="TRACK.AI">AI</ControlLabel>
-                      <div className="segmented-control" style={{ marginTop: 0 }}>
-                        <button
-                          className={`segment-btn ${(currentTrack?.ai ?? 'none') === 'none' ? 'active' : ''}`}
-                          onClick={() => dispatch({ type: 'UPDATE_TRACK_META', payload: { ai: 'none' } })}
-                        >
-                          None
-                        </button>
-                        <button
-                          className={`segment-btn ${(currentTrack?.ai ?? 'none') === 'some' ? 'active' : ''}`}
-                          onClick={() => dispatch({ type: 'UPDATE_TRACK_META', payload: { ai: 'some' } })}
-                        >
-                          Some
-                        </button>
-                        <button
-                          className={`segment-btn ${(currentTrack?.ai ?? 'none') === 'all' ? 'active' : ''}`}
-                          onClick={() => dispatch({ type: 'UPDATE_TRACK_META', payload: { ai: 'all' } })}
-                        >
-                          All
-                        </button>
-                      </div>
-                    </div>
-                    <div className="control-row" style={{ alignItems: 'flex-start' }}>
-                      <ControlLabel help="TRACK.Notes" style={{ paddingTop: '10px' }}>Notes</ControlLabel>
-                      <div className="slider-wrapper">
-                        <textarea
-                          style={{
-                            width: '100%', backgroundColor: '#111111', border: '1px solid transparent', borderRadius: '16px',
-                            color: 'var(--text-primary)', fontSize: '0.95rem', fontWeight: 500, padding: '10px 14px',
-                            textAlign: 'left', minHeight: '120px', resize: 'vertical', lineHeight: '1.5',
-                            transition: 'all 0.2s ease', boxSizing: 'border-box', fontFamily: 'inherit'
-                          }}
-                          value={currentTrack?.notes || ''}
-                          onChange={(e) => dispatch({ type: 'UPDATE_TRACK_META', payload: { notes: e.target.value } })}
-                          placeholder=""
-                          aria-label="Track Notes"
-                        />
-                      </div>
-                    </div>
                   </div>
                 )}
               </div>
@@ -4501,6 +4501,7 @@ function CommunityTrackDetailScreen() {
 
   const [isTrackInfoExpanded, setIsTrackInfoExpanded] = useState(true);
   const [isSoundsExpanded, setIsSoundsExpanded] = useState(false);
+  const [isEmbedOpen, setIsEmbedOpen] = useState(false);
 
   const track = state.communityTracks.find(t => t.id === id);
 
@@ -4743,7 +4744,26 @@ function CommunityTrackDetailScreen() {
             </div>
           </div>
         )}
+        <div className="detail-actions-row">
+          <button
+            type="button"
+            className="detail-action-btn"
+            onClick={() => setIsEmbedOpen(true)}
+          >
+            <EmbedIcon />
+            <span>Embed</span>
+          </button>
+        </div>
       </main>
+      <EmbedModal
+        isOpen={isEmbedOpen}
+        onClose={() => setIsEmbedOpen(false)}
+        onCopied={() => dispatch({ type: 'SET_TOAST', payload: 'Embed code copied' })}
+        kind="track"
+        track={track}
+        communityTracks={state.communityTracks}
+        communityMixes={state.communityMixes}
+      />
     </div>
   );
 }
@@ -4756,6 +4776,7 @@ function CommunityMixDetailScreen() {
 
   const [, setTick] = useState(0);
   const [expandedMixInfoId, setExpandedMixInfoId] = useState<string | null>(null);
+  const [isEmbedOpen, setIsEmbedOpen] = useState(false);
   const isMixInfoExpanded = expandedMixInfoId === id;
 
   useEffect(() => {
@@ -4903,10 +4924,14 @@ function CommunityMixDetailScreen() {
               itemTimeString = `${m}:${s}`;
             }
             const byline = formatTrackByline(track);
+            const isCommunityTrack = state.communityTracks.some(t => t.id === track.id);
+            const trackRoute = isCommunityTrack ? `/community/tracks/${track.id}` : `/tracks/${track.id}`;
             return (
               <div
                 key={item.id}
                 className="track-list-item"
+                onClick={() => navigate(trackRoute)}
+                style={{ cursor: 'pointer' }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flex: 1, minWidth: 0 }}>
                   <button
@@ -4935,7 +4960,17 @@ function CommunityMixDetailScreen() {
                       {isTrackPlaying ? <PauseIcon /> : <PlayIcon />}
                     </div>
                   </button>
-                  <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+                  <div
+                    role="link"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        navigate(trackRoute);
+                      }
+                    }}
+                    style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}
+                  >
                     <span className="track-item-name" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{track.name}</span>
                     <span style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', opacity: 0.8, fontVariantNumeric: 'tabular-nums', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {byline ? `${byline} \u00B7 ${itemTimeString}` : itemTimeString}
@@ -4947,7 +4982,26 @@ function CommunityMixDetailScreen() {
             );
           })}
         </div>
+        <div className="detail-actions-row">
+          <button
+            type="button"
+            className="detail-action-btn"
+            onClick={() => setIsEmbedOpen(true)}
+          >
+            <EmbedIcon />
+            <span>Embed</span>
+          </button>
+        </div>
       </main>
+      <EmbedModal
+        isOpen={isEmbedOpen}
+        onClose={() => setIsEmbedOpen(false)}
+        onCopied={() => dispatch({ type: 'SET_TOAST', payload: 'Embed code copied' })}
+        kind="mix"
+        mix={mix}
+        communityTracks={state.communityTracks}
+        communityMixes={state.communityMixes}
+      />
     </div>
   );
 }

@@ -31,7 +31,7 @@ const NextIcon = () => (
 );
 
 function formatTrackByline(track: Pick<TrackState, 'author' | 'ai'>): string | null {
-  const aiSuffix = track.ai === 'all' ? '(AI)' : track.ai === 'some' ? '(with AI)' : '';
+  const aiSuffix = track.ai === 'all' || track.ai === 'some' ? '(+AI)' : '';
   const author = track.author?.trim();
   if (author && aiSuffix) return `${author} ${aiSuffix}`;
   if (author) return author;
@@ -67,10 +67,18 @@ function getMixDurationSeconds(mix: MixState): number {
 }
 
 type LoadedEmbed =
-  | { kind: 'track'; track: TrackState; syntheticMix: MixState; communityId?: string; encodedData?: string }
+  | {
+      kind: 'track';
+      track: TrackState;
+      playbackTrack: TrackState;
+      syntheticMix: MixState;
+      lengthMinutes?: number;
+      communityId?: string;
+      encodedData?: string;
+    }
   | { kind: 'mix'; mix: MixState; tracks: TrackState[]; communityId?: string; encodedData?: string };
 
-function parseEmbedHash(): { kind: 'track' | 'mix'; id?: string; data?: string } | null {
+function parseEmbedHash(): { kind: 'track' | 'mix'; id?: string; data?: string; lengthMinutes?: number } | null {
   const rawHash = window.location.hash.replace(/^#/, '');
   const [pathPart, queryPart] = rawHash.split('?');
   const segments = pathPart.split('/').filter(Boolean);
@@ -80,7 +88,15 @@ function parseEmbedHash(): { kind: 'track' | 'mix'; id?: string; data?: string }
   const id = segments[2] ? decodeURIComponent(segments[2]) : undefined;
   const params = new URLSearchParams(queryPart || '');
   const data = params.get('d') || undefined;
-  return { kind, id, data };
+  const rawLength = params.get('length');
+  let lengthMinutes: number | undefined;
+  if (rawLength !== null) {
+    const parsed = parseFloat(rawLength);
+    if (Number.isFinite(parsed) && parsed > 0) {
+      lengthMinutes = parsed;
+    }
+  }
+  return { kind, id, data, lengthMinutes };
 }
 
 export function EmbedPlayer() {
@@ -157,9 +173,10 @@ export function EmbedPlayer() {
   }, []);
 
   useEffect(() => {
-    let cancelled = false;
+    let loadSeq = 0;
 
     async function load() {
+      const seq = ++loadSeq;
       const parsed = parseEmbedHash();
       if (!parsed) {
         setError('Invalid embed URL.');
@@ -183,25 +200,49 @@ export function EmbedPlayer() {
           }
 
           if (!track) {
-            if (!cancelled) setError('Track not found.');
+            if (seq === loadSeq) setError('Track not found.');
             return;
           }
+
+          const hasTrackLength = parsed.lengthMinutes !== undefined;
+          const playbackTrack: TrackState = hasTrackLength
+            ? track
+            : {
+                ...track,
+                soundGroups: track.soundGroups?.map(g => ({
+                  ...g,
+                  startDelay: 0,
+                  endPadding: 0,
+                  fadeDuration: 0,
+                })),
+              };
 
           const syntheticMix: MixState = {
             id: `embed-track-${track.id}`,
             name: track.name,
             items: [{ id: `embed-item-${track.id}`, trackId: track.id, weight: 1 }],
-            lengthMinutes: 60,
+            lengthMinutes: parsed.lengthMinutes ?? 60,
             crossFadeMinutes: 0,
             fadeInMinutes: 0,
             fadeOutMinutes: 0,
-            repeat: true,
+            repeat: !hasTrackLength,
             shuffle: false,
             spread: 0,
           };
 
-          if (!cancelled) {
-            setEmbed({ kind: 'track', track, syntheticMix, communityId, encodedData: parsed.data });
+          if (seq === loadSeq) {
+            setError(null);
+            setIsPlaying(false);
+            setHasStarted(false);
+            setEmbed({
+              kind: 'track',
+              track,
+              playbackTrack,
+              syntheticMix,
+              lengthMinutes: parsed.lengthMinutes,
+              communityId,
+              encodedData: parsed.data,
+            });
           }
         } else {
           let mix: MixState | undefined;
@@ -227,23 +268,28 @@ export function EmbedPlayer() {
           }
 
           if (!mix) {
-            if (!cancelled) setError('Mix not found.');
+            if (seq === loadSeq) setError('Mix not found.');
             return;
           }
 
-          if (!cancelled) {
+          if (seq === loadSeq) {
+            setError(null);
+            setIsPlaying(false);
+            setHasStarted(false);
             setEmbed({ kind: 'mix', mix, tracks, communityId, encodedData: parsed.data });
           }
         }
       } catch (err) {
         console.error('Failed to decode embed payload:', err);
-        if (!cancelled) setError('Could not load embedded player.');
+        if (seq === loadSeq) setError('Could not load embedded player.');
       }
     }
 
     load();
+    window.addEventListener('hashchange', load);
     return () => {
-      cancelled = true;
+      loadSeq++;
+      window.removeEventListener('hashchange', load);
     };
   }, []);
 
@@ -251,7 +297,7 @@ export function EmbedPlayer() {
   useEffect(() => {
     if (!embed) return;
     if (embed.kind === 'track') {
-      mixPlayer.loadMix(embed.syntheticMix, [embed.track]);
+      mixPlayer.loadMix(embed.syntheticMix, [embed.playbackTrack]);
     } else {
       mixPlayer.loadMix(embed.mix, embed.tracks);
     }
@@ -315,9 +361,13 @@ export function EmbedPlayer() {
     return () => clearInterval(interval);
   }, [embed, isPlaying]);
 
-  // Smooth progress bar for mix playback
+  const hasProgress = Boolean(
+    embed && (embed.kind === 'mix' || (embed.kind === 'track' && embed.lengthMinutes !== undefined))
+  );
+
+  // Smooth progress bar for timed playback (mixes and fixed-length tracks)
   useEffect(() => {
-    if (!embed || embed.kind !== 'mix' || !isPlaying) return;
+    if (!hasProgress || !isPlaying) return;
     let raf = 0;
     const update = () => {
       const p = mixPlayer.getMixProgress();
@@ -328,7 +378,7 @@ export function EmbedPlayer() {
     };
     update();
     return () => cancelAnimationFrame(raf);
-  }, [embed, isPlaying]);
+  }, [hasProgress, isPlaying]);
 
   const handleTogglePlay = useCallback(async () => {
     if (!embed) return;
@@ -397,7 +447,10 @@ export function EmbedPlayer() {
   if (embed.kind === 'track') {
     title = embed.track.name;
     const byline = formatTrackByline(embed.track);
-    subtitle = byline ? `∞ · ${byline}` : '∞ · Doom Loop';
+    const lengthLabel = embed.lengthMinutes !== undefined
+      ? formatDurationColon(embed.lengthMinutes * 60)
+      : '∞';
+    subtitle = byline ? `${lengthLabel} · ${byline}` : `${lengthLabel} · Doom Loop`;
     if (embed.communityId) {
       openHref = `${window.location.origin}/#/community/tracks/${encodeURIComponent(embed.communityId)}`;
     } else if (embed.encodedData) {
@@ -498,7 +551,7 @@ export function EmbedPlayer() {
           </a>
         </div>
 
-        {embed.kind === 'mix' && (
+        {hasProgress && (
           <div className={`playback-progress embed-progress ${isPlaying ? 'visible' : ''}`} aria-hidden="true">
             <div className="playback-progress-fill" ref={progressFillRef} />
           </div>

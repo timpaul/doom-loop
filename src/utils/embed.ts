@@ -64,19 +64,27 @@ export async function decodeEmbedPayload<T>(encoded: string): Promise<T> {
 export async function buildTrackEmbedUrl(
   track: TrackState,
   communityTracks: TrackState[],
-  origin: string
+  origin: string,
+  lengthMinutes?: number
 ): Promise<{ url: string; isCommunityShortLink: boolean }> {
+  const validLength =
+    lengthMinutes !== undefined && Number.isFinite(lengthMinutes) && lengthMinutes > 0
+      ? Math.round(lengthMinutes * 100) / 100
+      : undefined;
+
   const commMatch = communityTracks.find(t => t.id === track.id);
   if (commMatch && JSON.stringify(commMatch) === JSON.stringify(track)) {
+    const lengthQuery = validLength !== undefined ? `?length=${validLength}` : '';
     return {
-      url: `${origin}/#/embed/track/${encodeURIComponent(track.id)}`,
+      url: `${origin}/#/embed/track/${encodeURIComponent(track.id)}${lengthQuery}`,
       isCommunityShortLink: true,
     };
   }
 
   const encoded = await encodeEmbedPayload(track);
+  const lengthParam = validLength !== undefined ? `&length=${validLength}` : '';
   return {
-    url: `${origin}/#/embed/track?d=${encoded}`,
+    url: `${origin}/#/embed/track?d=${encoded}${lengthParam}`,
     isCommunityShortLink: false,
   };
 }
