@@ -4499,9 +4499,10 @@ function CommunityTrackDetailScreen() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
-  const [isTrackInfoExpanded, setIsTrackInfoExpanded] = useState(true);
+  const [expandedTrackInfoId, setExpandedTrackInfoId] = useState<string | null>(null);
   const [isSoundsExpanded, setIsSoundsExpanded] = useState(false);
   const [isEmbedOpen, setIsEmbedOpen] = useState(false);
+  const isTrackInfoExpanded = expandedTrackInfoId === id;
 
   const track = state.communityTracks.find(t => t.id === id);
 
@@ -4518,11 +4519,23 @@ function CommunityTrackDetailScreen() {
     }
   };
 
+  const handleAppearsInMixTogglePlay = async (e: React.MouseEvent, mix: MixState) => {
+    e.stopPropagation();
+    if (state.playbackMode === 'mix' && state.currentMixId === mix.id) {
+      togglePlay();
+    } else {
+      await audioManager.initialize();
+      mixPlayer.stop();
+      mixPlayer.pendingSeekItemId = null;
+      dispatch({ type: 'LOAD_AND_PLAY_MIX', payload: mix.id });
+    }
+  };
+
   useEffect(() => {
-    if (track && (state.playbackMode !== 'track' || state.currentTrackId !== track.id)) {
+    if (track && state.currentTrackId !== track.id) {
       dispatch({ type: 'LOAD_TRACK', payload: track });
     }
-  }, [track, dispatch, state.currentTrackId, state.playbackMode]);
+  }, [track, dispatch, state.currentTrackId]);
 
   if (!track) return <NotFoundScreen type="Track" />;
 
@@ -4578,17 +4591,18 @@ function CommunityTrackDetailScreen() {
       </header>
 
       <main className="main-content">
-        <section className={`panel-group ${!isTrackInfoExpanded ? 'collapsed' : ''}`} style={{ marginBottom: '24px' }}>
-          <h2
-            className="panel-title"
-            onClick={() => setIsTrackInfoExpanded(!isTrackInfoExpanded)}
-            style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: 0 }}
-          >
-            TRACK INFO
-            <div className="icon-btn" style={{ width: '20px', height: '20px', marginLeft: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <ChevronRightIcon isExpanded={isTrackInfoExpanded} />
-            </div>
-          </h2>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <section className={`panel-group ${!isTrackInfoExpanded ? 'collapsed' : ''}`}>
+            <h2
+              className="panel-title"
+              onClick={() => setExpandedTrackInfoId(isTrackInfoExpanded ? null : (id ?? null))}
+              style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: 0 }}
+            >
+              TRACK INFO
+              <div className="icon-btn" style={{ width: '20px', height: '20px', marginLeft: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <ChevronRightIcon isExpanded={isTrackInfoExpanded} />
+              </div>
+            </h2>
           {isTrackInfoExpanded && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '16px' }}>
               <div className="control-row" style={{ marginTop: '0', minHeight: '36px' }}>
@@ -4637,7 +4651,7 @@ function CommunityTrackDetailScreen() {
           )}
         </section>
 
-        <section className={`panel-group ${!isSoundsExpanded ? 'collapsed' : ''}`} style={{ marginBottom: '24px' }}>
+        <section className={`panel-group ${!isSoundsExpanded ? 'collapsed' : ''}`}>
           <h2
             className="panel-title"
             onClick={() => setIsSoundsExpanded(!isSoundsExpanded)}
@@ -4718,6 +4732,7 @@ function CommunityTrackDetailScreen() {
             </div>
           )}
         </section>
+        </div>
 
         {containingMixes.length > 0 && (
           <div style={{ marginTop: '8px' }}>
@@ -4725,22 +4740,37 @@ function CommunityTrackDetailScreen() {
               APPEARS IN
             </h2>
             <div className="track-list" style={{ marginTop: '0' }}>
-              {containingMixes.map(mix => (
-                <div
-                  key={mix.id}
-                  className="track-list-item"
-                  onClick={() => navigate(`/community/mixes/${mix.id}`)}
-                >
-                  <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-                    <span className="track-item-name" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{mix.name}</span>
-                    {mix.items.length > 0 && (
-                      <span style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', opacity: 0.8, fontVariantNumeric: 'tabular-nums' }}>
-                        {mix.items.length} track{mix.items.length !== 1 ? 's' : ''} &middot; {formatLengthFullWords(mix.lengthMinutes + (mix.items.length > 1 ? (mix.items.length - 1) * mix.crossFadeMinutes : 0))}
-                      </span>
-                    )}
+              {containingMixes.map(mix => {
+                const isMixPlaying = state.isPlaying && state.playbackMode === 'mix' && state.currentMixId === mix.id;
+                return (
+                  <div
+                    key={mix.id}
+                    className="track-list-item"
+                    onClick={() => navigate(`/community/mixes/${mix.id}`)}
+                  >
+                    <div className="track-list-item-main">
+                      <button
+                        className={`track-play-btn ${isMixPlaying ? 'active' : ''}`}
+                        onClick={(e) => handleAppearsInMixTogglePlay(e, mix)}
+                        aria-label={isMixPlaying ? "Pause Mix" : "Play Mix"}
+                      >
+                        <div className="track-play-icon-circle">
+                          {isMixPlaying ? <PauseIcon /> : <PlayIcon />}
+                        </div>
+                      </button>
+                      <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+                        <span className="track-item-name" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{mix.name}</span>
+                        {mix.items.length > 0 && (
+                          <span style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', opacity: 0.8, fontVariantNumeric: 'tabular-nums' }}>
+                            {mix.items.length} track{mix.items.length !== 1 ? 's' : ''} &middot; {formatLengthFullWords(mix.lengthMinutes + (mix.items.length > 1 ? (mix.items.length - 1) * mix.crossFadeMinutes : 0))}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <PlaybackProgressBar visible={isMixPlaying} />
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         )}
