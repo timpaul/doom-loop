@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
-import { Routes, Route, Navigate, useNavigate, useParams, useLocation } from 'react-router-dom';
+import { Routes, Route, Navigate, Link, useNavigate, useParams, useLocation } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown'
 import { Chord, Note } from '@tonaljs/tonal'
 import './App.css'
@@ -4170,14 +4170,21 @@ function ListScreen({ listMode }: { listMode: 'tracks' | 'mixes' }) {
           <section className="welcome-panel">
             <h1 className="welcome-title">Welcome to Doom Loop</h1>
             <p className="welcome-subtitle">
-              Build evolving ambient tracks in your browser.
+              Build evolving ambient tracks{' '}
+              <Link
+                to="/community/tracks/track-pingala-ii"
+                style={{ color: 'var(--accent-color)', textDecoration: 'underline', textUnderlineOffset: '3px' }}
+              >
+                like this one
+              </Link>{' '}
+              in your browser.
             </p>
             <div className="welcome-actions">
               <button className="create-track-btn" onClick={handleCreateNewTrack}>
                 Create new track
               </button>
               <button className="welcome-secondary-btn" onClick={() => navigate('/community/mixes')}>
-                Browse community mixes
+                Browse community
               </button>
             </div>
             <div className="welcome-links">
@@ -4324,7 +4331,7 @@ function ListScreen({ listMode }: { listMode: 'tracks' | 'mixes' }) {
                   <button className="create-track-btn" onClick={handleCreateNewTrack}>Create new track</button>
                   <div className="detail-actions-row">
                     <button type="button" className="detail-action-btn" onClick={handleImportClick}>Import track</button>
-                    <button type="button" className="detail-action-btn" onClick={() => navigate('/community/mixes')}>Browse community mixes</button>
+                    <button type="button" className="detail-action-btn" onClick={() => navigate('/community/mixes')}>Browse community</button>
                   </div>
                   <input
                     type="file"
@@ -4430,7 +4437,7 @@ function ListScreen({ listMode }: { listMode: 'tracks' | 'mixes' }) {
                   <button className="create-track-btn" onClick={handleCreateNewMix}>Create new mix</button>
                   <div className="detail-actions-row">
                     <button type="button" className="detail-action-btn" onClick={handleImportClick}>Import mix</button>
-                    <button type="button" className="detail-action-btn" onClick={() => navigate('/community/mixes')}>Browse community mixes</button>
+                    <button type="button" className="detail-action-btn" onClick={() => navigate('/community/mixes')}>Browse community</button>
                   </div>
                   <input
                     type="file"

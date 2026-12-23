@@ -1347,7 +1347,7 @@ body.embed-mode #root {
     font-size: 1rem;
     color: var(--text-secondary);
     line-height: 1.6;
-    max-width: 400px;
+    max-width: 520px;
     margin: 0;
 }
 
