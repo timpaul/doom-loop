@@ -120,99 +120,106 @@ export function EmbedModal({
 
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-track-list embed-modal-content" onClick={(e) => e.stopPropagation()}>
-        <div className="modal-header">
-          <div style={{ width: '40px' }} />
-          <h2 className="modal-title">{kind === 'track' ? 'Embed track' : 'Embed mix'}</h2>
-          <button type="button" className="modal-close-btn" onClick={onClose} aria-label="Close modal">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round">
+      <div className="modal-track-list" onClick={(e) => e.stopPropagation()}>
+        <div className="about-close-bar" style={{ marginTop: 0, marginBottom: '24px' }}>
+          <button
+            type="button"
+            className="modal-close-btn about-close-btn"
+            onClick={onClose}
+            aria-label="Close modal"
+          >
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
               <line x1="18" y1="6" x2="6" y2="18" />
               <line x1="6" y1="6" x2="18" y2="18" />
             </svg>
           </button>
         </div>
 
-        <div className="embed-modal-section">
-          <div className="embed-modal-label">Preview</div>
-          <div className="embed-preview-frame-wrap">
-            {embedUrl && (
-              <iframe
-                src={embedUrl}
-                title={`Doom Loop — ${itemName}`}
-                className="embed-preview-iframe"
-                allow="autoplay"
-              />
-            )}
-          </div>
-        </div>
+        <section className="welcome-panel">
+          <h2 className="welcome-title">{kind === 'track' ? 'Embed track' : 'Embed mix'}</h2>
 
-        {kind === 'track' && (
           <div className="embed-modal-section">
-            <div className="embed-modal-label">Track length</div>
-            <div className="segmented-control" style={{ marginTop: 0 }}>
-              <button
-                type="button"
-                className={`segment-btn ${!hasTrackLength ? 'active' : ''}`}
-                onClick={() => setHasTrackLength(false)}
-              >
-                Infinite
-              </button>
-              <button
-                type="button"
-                className={`segment-btn ${hasTrackLength ? 'active' : ''}`}
-                onClick={() => setHasTrackLength(true)}
-              >
-                Fixed
-              </button>
+            <div className="embed-modal-label">Preview</div>
+            <div className="embed-preview-frame-wrap">
+              {embedUrl && (
+                <iframe
+                  src={embedUrl}
+                  title={`Doom Loop — ${itemName}`}
+                  className="embed-preview-iframe"
+                  allow="autoplay"
+                />
+              )}
             </div>
-            {hasTrackLength && (
-              <Slider
-                min={Math.log10(MIN_TRACK_LENGTH_MINUTES)}
-                max={Math.log10(MAX_TRACK_LENGTH_MINUTES)}
-                step="0.01"
-                value={Math.log10(trackLengthMinutes)}
-                onChange={(e) => setTrackLengthMinutes(Math.pow(10, parseFloat(e.target.value)))}
-                aria-label="Track length"
-                displayValue={formatTrackLength(trackLengthMinutes)}
-                formatValue={(v) => formatTrackLength(Math.pow(10, v))}
-                style={{ width: '100%' }}
-              />
-            )}
+          </div>
+
+          {kind === 'track' && (
+            <div className="embed-modal-section">
+              <div className="embed-modal-label">Track length</div>
+              <div className="segmented-control" style={{ marginTop: 0 }}>
+                <button
+                  type="button"
+                  className={`segment-btn ${!hasTrackLength ? 'active' : ''}`}
+                  onClick={() => setHasTrackLength(false)}
+                >
+                  Infinite
+                </button>
+                <button
+                  type="button"
+                  className={`segment-btn ${hasTrackLength ? 'active' : ''}`}
+                  onClick={() => setHasTrackLength(true)}
+                >
+                  Fixed
+                </button>
+              </div>
+              {hasTrackLength && (
+                <Slider
+                  min={Math.log10(MIN_TRACK_LENGTH_MINUTES)}
+                  max={Math.log10(MAX_TRACK_LENGTH_MINUTES)}
+                  step="0.01"
+                  value={Math.log10(trackLengthMinutes)}
+                  onChange={(e) => setTrackLengthMinutes(Math.pow(10, parseFloat(e.target.value)))}
+                  aria-label="Track length"
+                  displayValue={formatTrackLength(trackLengthMinutes)}
+                  formatValue={(v) => formatTrackLength(Math.pow(10, v))}
+                  style={{ width: '100%' }}
+                />
+              )}
+              <p className="embed-modal-hint">
+                {hasTrackLength
+                  ? 'Mix-specific group settings (Start, End, Fade) are active for this track length.'
+                  : 'Plays indefinitely. Set a fixed length to enable mix-specific group settings.'}
+              </p>
+            </div>
+          )}
+
+          <div className="embed-modal-section">
+            <div className="embed-modal-label">Embed code (HTML)</div>
+            <textarea
+              className="embed-code-textarea"
+              readOnly
+              value={snippet}
+              onClick={(e) => e.currentTarget.select()}
+              aria-label="Embed HTML code"
+              rows={4}
+            />
             <p className="embed-modal-hint">
-              {hasTrackLength
-                ? 'Mix-specific group settings (Start, End, Fade) are active for this track length.'
-                : 'Plays indefinitely. Set a fixed length to enable mix-specific group settings.'}
+              {isCommunityShortLink
+                ? 'Uses a short link to this community release.'
+                : `Your ${kind} data is compressed directly into the URL so it plays on any website without an account.`}
             </p>
           </div>
-        )}
 
-        <div className="embed-modal-section">
-          <div className="embed-modal-label">Embed code (HTML)</div>
-          <textarea
-            className="embed-code-textarea"
-            readOnly
-            value={snippet}
-            onClick={(e) => e.currentTarget.select()}
-            aria-label="Embed HTML code"
-            rows={4}
-          />
-          <p className="embed-modal-hint">
-            {isCommunityShortLink
-              ? 'Uses a short link to this community release.'
-              : `Your ${kind} data is compressed directly into the URL so it plays on any website without an account.`}
-          </p>
-        </div>
-
-        <div className="modal-actions" style={{ marginTop: '16px' }}>
-          <button
-            type="button"
-            className="create-track-btn"
-            onClick={handleCopy}
-            disabled={!snippet}
-          >
-            {copied ? 'Copied!' : 'Copy embed code'}
-          </button>
-        </div>
+          <div className="welcome-actions">
+            <button
+              type="button"
+              className="create-track-btn"
+              onClick={handleCopy}
+              disabled={!snippet}
+            >
+              {copied ? 'Copied!' : 'Copy embed code'}
+            </button>
+          </div>
+        </section>
       </div>
     </div>
   );

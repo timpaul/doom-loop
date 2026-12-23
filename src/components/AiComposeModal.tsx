@@ -1,11 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { MixState, TrackState } from '../types';
 import { buildAiPrompt, parseAndFixPatchInput } from '../utils/aiPatch';
 
 interface AiComposeModalProps {
   isOpen: boolean;
   onClose: () => void;
-  initialTab?: 'prompt' | 'paste';
   defaultKind?: 'track' | 'mix';
   currentTrack?: TrackState;
   currentMix?: MixState;
@@ -19,7 +18,6 @@ interface AiComposeModalProps {
 export function AiComposeModal({
   isOpen,
   onClose,
-  initialTab = 'prompt',
   defaultKind = 'track',
   currentTrack,
   currentMix,
@@ -29,7 +27,6 @@ export function AiComposeModal({
   onImportMix,
   onToast,
 }: AiComposeModalProps) {
-  const [activeTab, setActiveTab] = useState<'prompt' | 'paste'>(initialTab);
   const [composeKind, setComposeKind] = useState<'track' | 'mix'>(
     currentMix ? 'mix' : currentTrack ? 'track' : defaultKind
   );
@@ -37,16 +34,14 @@ export function AiComposeModal({
   const [copied, setCopied] = useState(false);
   const [pastedText, setPastedText] = useState('');
   const [isDragOver, setIsDragOver] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const isEditingExisting = Boolean(currentTrack || currentMix);
 
-  const resetKey = `${isOpen}:${initialTab}:${defaultKind}:${currentTrack?.id ?? ''}:${currentMix?.id ?? ''}`;
+  const resetKey = `${isOpen}:${defaultKind}:${currentTrack?.id ?? ''}:${currentMix?.id ?? ''}`;
   const [prevResetKey, setPrevResetKey] = useState(resetKey);
   if (resetKey !== prevResetKey) {
     setPrevResetKey(resetKey);
     if (isOpen) {
-      setActiveTab(initialTab);
       setComposeKind(currentMix ? 'mix' : currentTrack ? 'track' : defaultKind);
       setCopied(false);
       setIsDragOver(false);
@@ -135,105 +130,83 @@ export function AiComposeModal({
   };
 
   const modalTitle = currentTrack
-    ? 'Compose track with AI'
+    ? 'Edit track with AI'
     : currentMix
-      ? 'Compose mix with AI'
+      ? 'Edit mix with AI'
       : 'Compose with AI';
+
+  const primarySubmitMode: 'new' | 'replace' =
+    parsedOutcome?.ok && parsedOutcome.result.kind === 'track' && currentTrack
+      ? 'replace'
+      : 'new';
 
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-track-list embed-modal-content ai-compose-modal" onClick={(e) => e.stopPropagation()}>
-        <div className="modal-header">
-          <div style={{ width: '40px' }} />
-          <h2 className="modal-title">{modalTitle}</h2>
-          <button type="button" className="modal-close-btn" onClick={onClose} aria-label="Close modal">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round">
+      <div className="modal-track-list" onClick={(e) => e.stopPropagation()}>
+        <div className="about-close-bar" style={{ marginTop: 0, marginBottom: '24px' }}>
+          <button
+            type="button"
+            className="modal-close-btn about-close-btn"
+            onClick={onClose}
+            aria-label="Close modal"
+          >
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
               <line x1="18" y1="6" x2="6" y2="18" />
               <line x1="6" y1="6" x2="18" y2="18" />
             </svg>
           </button>
         </div>
 
-        <div className="segmented-control" style={{ marginTop: 0 }}>
-          <button
-            type="button"
-            className={`segment-btn ${activeTab === 'prompt' ? 'active' : ''}`}
-            onClick={() => setActiveTab('prompt')}
-          >
-            1. Copy prompt
-          </button>
-          <button
-            type="button"
-            className={`segment-btn ${activeTab === 'paste' ? 'active' : ''}`}
-            onClick={() => setActiveTab('paste')}
-          >
-            2. Paste JSON
-          </button>
-        </div>
+        <section className="welcome-panel ai-flow-panel">
+          <h2 className="welcome-title">{modalTitle}</h2>
+          <p className="ai-flow-subtitle">
+            Works with Claude, ChatGPT, Gemini, or any local LLM.
+          </p>
 
-        {activeTab === 'prompt' ? (
-          <>
-            {!isEditingExisting && (
-              <div className="embed-modal-section">
-                <div className="embed-modal-label">Create a</div>
-                <div className="segmented-control" style={{ marginTop: 0 }}>
-                  <button
-                    type="button"
-                    className={`segment-btn ${composeKind === 'track' ? 'active' : ''}`}
-                    onClick={() => setComposeKind('track')}
-                  >
-                    Track
-                  </button>
-                  <button
-                    type="button"
-                    className={`segment-btn ${composeKind === 'mix' ? 'active' : ''}`}
-                    onClick={() => setComposeKind('mix')}
-                  >
-                    Mix
-                  </button>
-                </div>
-              </div>
-            )}
-
-            <div className="embed-modal-section">
-              <div className="embed-modal-label">
-                {isEditingExisting ? 'What should the AI change? (optional)' : 'Describe the mood or style (optional)'}
-              </div>
-              <textarea
-                className="embed-code-textarea ai-idea-textarea"
-                value={userIdea}
-                onChange={(e) => setUserIdea(e.target.value)}
-                placeholder={
-                  currentTrack
-                    ? 'e.g. Make the pad darker and slower, add a sparse high metallic bell, widen stereo'
-                    : currentMix
-                      ? 'e.g. Add a brighter closing movement in G major and lengthen the crossfades'
-                      : composeKind === 'mix'
-                        ? 'e.g. A 4-movement nocturnal ambient drone suite (~15 min) drifting from C minor to Eb major'
-                        : 'e.g. A warm, slowly evolving C minor tape-loop drone with a sub floor and sparse harp notes'
-                }
-                rows={2}
-              />
+          {!isEditingExisting && (
+            <div className="segmented-control" style={{ marginTop: 0 }}>
+              <button
+                type="button"
+                className={`segment-btn ${composeKind === 'track' ? 'active' : ''}`}
+                onClick={() => setComposeKind('track')}
+              >
+                Track
+              </button>
+              <button
+                type="button"
+                className={`segment-btn ${composeKind === 'mix' ? 'active' : ''}`}
+                onClick={() => setComposeKind('mix')}
+              >
+                Mix
+              </button>
             </div>
+          )}
 
-            <div className="embed-modal-section">
-              <div className="embed-modal-label">
-                {isEditingExisting ? 'Prompt + current patch JSON' : 'Prompt + Doom Loop schema'}
-              </div>
-              <textarea
-                className="embed-code-textarea ai-prompt-preview"
-                readOnly
-                value={generatedPrompt}
-                onClick={(e) => e.currentTarget.select()}
-                aria-label="AI prompt"
-                rows={6}
-              />
-              <p className="embed-modal-hint">
-                Works with Claude, ChatGPT, Gemini, or any local LLM. Copy this prompt, paste it into your chat, then bring the reply back to <strong>2. Paste JSON</strong>.
-              </p>
-            </div>
+          <div className="ai-step-section">
+            <div className="ai-step-label">Step 1: Write your prompt</div>
+            <textarea
+              className="embed-code-textarea ai-flow-textarea"
+              value={userIdea}
+              onChange={(e) => setUserIdea(e.target.value)}
+              placeholder={
+                currentTrack
+                  ? 'Describe what you want - e.g. Make the pad darker and slower, add a sparse high metallic bell, widen stereo'
+                  : currentMix
+                    ? 'Describe what you want - e.g. Add a brighter closing movement in G major and lengthen the crossfades'
+                    : composeKind === 'mix'
+                      ? 'Describe what you want - e.g. A 4-movement nocturnal ambient drone suite (~15 min) drifting from C minor to Eb major'
+                      : 'Describe what you want - e.g. A warm, slowly evolving C minor tape-loop drone with a sub floor and sparse harp notes'
+              }
+              rows={4}
+            />
+          </div>
 
-            <div className="modal-actions ai-modal-actions">
+          <div className="ai-step-section">
+            <div className="ai-step-label">Step 2: Paste your prompt into an AI agent</div>
+            <p className="ai-step-hint">
+              Extra information will be added to the prompt, so the agent knows what to do.
+            </p>
+            <div className="ai-step-action">
               <button
                 type="button"
                 className="create-track-btn"
@@ -241,63 +214,37 @@ export function AiComposeModal({
               >
                 {copied ? 'Copied!' : 'Copy prompt'}
               </button>
-              <button
-                type="button"
-                className="detail-action-btn"
-                onClick={() => setActiveTab('paste')}
-              >
-                Have JSON? Paste it →
-              </button>
             </div>
-          </>
-        ) : (
-          <>
-            <div className="embed-modal-section">
-              <div className="ai-paste-header">
-                <div className="embed-modal-label">Paste LLM response or drop .json</div>
-                <button
-                  type="button"
-                  className="ai-file-link"
-                  onClick={() => fileInputRef.current?.click()}
-                >
-                  Choose .json file
-                </button>
-                <input
-                  type="file"
-                  accept=".json,application/json,text/plain"
-                  style={{ display: 'none' }}
-                  ref={fileInputRef}
-                  onChange={(e) => {
-                    handleFileLoad(e.target.files?.[0]);
-                    e.target.value = '';
-                  }}
-                />
-              </div>
-              <textarea
-                className={`embed-code-textarea ai-paste-textarea ${isDragOver ? 'drag-over' : ''}`}
-                value={pastedText}
-                onChange={(e) => setPastedText(e.target.value)}
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  setIsDragOver(true);
-                }}
-                onDragLeave={() => setIsDragOver(false)}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  setIsDragOver(false);
-                  const file = e.dataTransfer.files?.[0];
-                  if (file) {
-                    handleFileLoad(file);
-                  } else {
-                    const text = e.dataTransfer.getData('text/plain');
-                    if (text) setPastedText(text);
-                  }
-                }}
-                placeholder={'Paste the LLM\'s entire reply here — markdown fences, comments, and surrounding text are cleaned up automatically.'}
-                rows={8}
-                autoFocus
-              />
-            </div>
+          </div>
+
+          <div className="ai-step-section">
+            <div className="ai-step-label">Step 3: Paste the response</div>
+            <p className="ai-step-hint">
+              The AI agent should respond to your prompt with valid JSON code.
+            </p>
+            <textarea
+              className={`embed-code-textarea ai-flow-textarea ${isDragOver ? 'drag-over' : ''}`}
+              value={pastedText}
+              onChange={(e) => setPastedText(e.target.value)}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setIsDragOver(true);
+              }}
+              onDragLeave={() => setIsDragOver(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setIsDragOver(false);
+                const file = e.dataTransfer.files?.[0];
+                if (file) {
+                  handleFileLoad(file);
+                } else {
+                  const text = e.dataTransfer.getData('text/plain');
+                  if (text) setPastedText(text);
+                }
+              }}
+              placeholder="Paste the JSON code here"
+              rows={4}
+            />
 
             {parsedOutcome && (
               <div className={`ai-validation-box ${parsedOutcome.ok ? 'valid' : 'error'}`}>
@@ -329,42 +276,28 @@ export function AiComposeModal({
               </div>
             )}
 
-            <div className="modal-actions ai-modal-actions">
-              {parsedOutcome?.ok && parsedOutcome.result.kind === 'track' && currentTrack ? (
-                <>
-                  <button
-                    type="button"
-                    className="create-track-btn"
-                    onClick={() => handleImport('replace')}
-                  >
-                    Replace current track
-                  </button>
-                  <button
-                    type="button"
-                    className="detail-action-btn"
-                    onClick={() => handleImport('new')}
-                  >
-                    Import as new track
-                  </button>
-                </>
-              ) : (
+            <div className="ai-step-action">
+              <button
+                type="button"
+                className="create-track-btn"
+                disabled={!parsedOutcome?.ok}
+                style={{ opacity: parsedOutcome?.ok ? 1 : 0.45 }}
+                onClick={() => handleImport(primarySubmitMode)}
+              >
+                Submit
+              </button>
+              {parsedOutcome?.ok && parsedOutcome.result.kind === 'track' && currentTrack && (
                 <button
                   type="button"
-                  className="create-track-btn"
-                  disabled={!parsedOutcome?.ok}
-                  style={{ opacity: parsedOutcome?.ok ? 1 : 0.45 }}
+                  className="ai-secondary-link"
                   onClick={() => handleImport('new')}
                 >
-                  {parsedOutcome?.ok
-                    ? parsedOutcome.result.kind === 'mix'
-                      ? 'Import mix'
-                      : 'Import track'
-                    : 'Import patch'}
+                  or import as a new track
                 </button>
               )}
             </div>
-          </>
-        )}
+          </div>
+        </section>
       </div>
     </div>
   );

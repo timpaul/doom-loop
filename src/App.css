@@ -1198,6 +1198,8 @@ body.embed-mode #root {
     display: flex;
     flex-direction: column;
     gap: 8px;
+    width: 100%;
+    text-align: left;
 }
 
 .embed-modal-label {
@@ -1247,56 +1249,80 @@ body.embed-mode #root {
     line-height: 1.45;
 }
 
-.ai-compose-modal {
-    max-width: 560px;
+.ai-flow-panel {
+    gap: 20px;
 }
 
-.ai-idea-textarea {
-    font-family: inherit;
+.ai-flow-subtitle {
+    margin: -4px 0 4px;
     font-size: 0.9rem;
-    word-break: normal;
+    color: var(--text-secondary);
+    line-height: 1.5;
 }
 
-.ai-prompt-preview {
-    word-break: normal;
-    white-space: pre-wrap;
+.ai-step-section {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    text-align: center;
+}
+
+.ai-step-label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
     color: var(--text-secondary);
 }
 
-.ai-paste-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
+.ai-step-hint {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    line-height: 1.45;
 }
 
-.ai-file-link {
+.ai-flow-textarea {
+    font-family: inherit;
+    font-size: 0.9rem;
+    word-break: normal;
+    padding: 14px 16px;
+    min-height: 112px;
+}
+
+.ai-flow-textarea.drag-over {
+    border-color: var(--accent-color);
+    background-color: rgba(255, 255, 255, 0.04);
+}
+
+.ai-step-action {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    margin-top: 6px;
+}
+
+.ai-secondary-link {
     background: transparent;
     border: none;
-    color: var(--accent-color);
-    font-size: 0.8rem;
+    color: var(--text-secondary);
+    font-size: 0.85rem;
     padding: 0;
     cursor: pointer;
     text-decoration: underline;
     text-underline-offset: 3px;
 }
 
-.ai-file-link:hover {
-    opacity: 0.85;
-}
-
-.ai-paste-textarea {
-    word-break: normal;
-    resize: vertical;
-    min-height: 140px;
-}
-
-.ai-paste-textarea.drag-over {
-    border-color: var(--accent-color);
-    background-color: rgba(255, 255, 255, 0.04);
+.ai-secondary-link:hover {
+    color: var(--text-primary);
 }
 
 .ai-validation-box {
+    width: 100%;
+    text-align: left;
     border-radius: 12px;
     padding: 12px 14px;
     font-size: 0.85rem;
