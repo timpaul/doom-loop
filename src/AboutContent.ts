@@ -64,6 +64,11 @@ When you import a mix, Doom Loop will also add any tracks from it that you don't
 There's also a record feature (top right) that lets you record a mix or track and export it as a WAV file.
 
 
+## Privacy
+
+Doom Loop does not use cookies, accounts, or personal tracking. To understand how many people use the app and which Community tracks and mixes are played most, it uses cookie-free [GoatCounter](https://www.goatcounter.com) analytics for anonymous page views and Community play counts (private track and mix names in your Library are never sent).
+
+
 ## Contributing
 
 If you'd like to contribute to Doom Loop, please feel free to fork the repository and submit a pull request at [github.com/timpaul/doom-loop](https://github.com/timpaul/doom-loop).

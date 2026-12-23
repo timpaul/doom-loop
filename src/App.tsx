@@ -18,6 +18,7 @@ import { MobileActionMenu } from './components/MobileActionMenu'
 import { EmbedModal } from './components/EmbedModal'
 import { EmbedPlayer } from './components/EmbedPlayer'
 import { decodeEmbedPayload, type EmbeddedMixPayload } from './utils/embed'
+import { handleAnalyticsOptOutFromUrl, initAnalytics, trackPageView, trackPlayback } from './utils/analytics'
 
 function exportTrackJson(track: TrackState) {
   const { id, name, author, notes, ...rest } = track;
@@ -4972,6 +4973,63 @@ function ImportSharedScreen({ kind }: { kind: 'track' | 'mix' }) {
     }
                   window.scrollTo(0, 0);
   }, [location.pathname]);
+
+  useEffect(() => {
+    const optOutChange = handleAnalyticsOptOutFromUrl();
+    if (optOutChange === 'disabled') {
+      dispatch({ type: 'SET_TOAST', payload: 'Analytics disabled on this device.' });
+    } else if (optOutChange === 'enabled') {
+      dispatch({ type: 'SET_TOAST', payload: 'Analytics re-enabled on this device.' });
+    }
+    initAnalytics();
+  }, [dispatch]);
+
+  useEffect(() => {
+    trackPageView(location.pathname, state.communityTracks, state.communityMixes);
+  }, [location.pathname, state.communityTracks, state.communityMixes]);
+
+  useEffect(() => {
+    if (!state.isPlaying) return;
+
+    const timer = setTimeout(() => {
+      if (state.playbackMode === 'mix' && state.currentMixId) {
+        const commMix = state.communityMixes.find(m => m.id === state.currentMixId);
+        const savedMix = state.savedMixes.find(m => m.id === state.currentMixId);
+        const mix = commMix || savedMix;
+        if (mix) {
+          trackPlayback({
+            kind: 'mix',
+            id: mix.id,
+            name: mix.name,
+            isCommunity: !!commMix,
+          });
+        }
+      } else if (state.playbackMode === 'track' && state.currentTrackId) {
+        const commTrack = state.communityTracks.find(t => t.id === state.currentTrackId);
+        const savedTrack = state.savedTracks.find(t => t.id === state.currentTrackId);
+        const track = commTrack || savedTrack;
+        if (track) {
+          trackPlayback({
+            kind: 'track',
+            id: track.id,
+            name: track.name,
+            isCommunity: !!commTrack,
+          });
+        }
+      }
+    }, 10000);
+
+    return () => clearTimeout(timer);
+  }, [
+    state.isPlaying,
+    state.playbackMode,
+    state.currentTrackId,
+    state.currentMixId,
+    state.communityTracks,
+    state.communityMixes,
+    state.savedTracks,
+    state.savedMixes,
+  ]);
 
   useEffect(() => {
     if (state.toastMessage) {

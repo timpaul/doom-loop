@@ -4,6 +4,7 @@ import { mixPlayer } from '../audio/MixPlayer';
 import { COMMUNITY_MIXES, COMMUNITY_TRACKS } from '../state/AppContext';
 import { getMaxCrossFadeMinutes, migrateSound, type MixState, type TrackState } from '../types';
 import { decodeEmbedPayload, type EmbeddedMixPayload } from '../utils/embed';
+import { trackPlayback } from '../utils/analytics';
 
 const PlayIcon = () => (
   <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -89,6 +90,28 @@ export function EmbedPlayer() {
   const [currentItemIndex, setCurrentItemIndex] = useState(0);
   const [hasStarted, setHasStarted] = useState(false);
   const progressFillRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!isPlaying || !embed) return;
+    const timer = setTimeout(() => {
+      if (embed.kind === 'track') {
+        trackPlayback({
+          kind: 'track',
+          id: embed.communityId || embed.track.id,
+          name: embed.track.name,
+          isCommunity: !!embed.communityId,
+        });
+      } else {
+        trackPlayback({
+          kind: 'mix',
+          id: embed.communityId || embed.mix.id,
+          name: embed.mix.name,
+          isCommunity: !!embed.communityId,
+        });
+      }
+    }, 10000);
+    return () => clearTimeout(timer);
+  }, [isPlaying, embed]);
 
   useEffect(() => {
     document.documentElement.classList.add('embed-mode');
