@@ -60,6 +60,40 @@ function formatTrackByline(track: Pick<TrackState, 'author' | 'ai'>): string | n
   return null;
 }
 
+function formatMixByline(mix: MixState, tracks: TrackState[]): string | null {
+  const trackMap = new Map<string, TrackState>();
+  for (const t of tracks) {
+    if (!trackMap.has(t.id)) trackMap.set(t.id, t);
+  }
+  const seenIds = new Set<string>();
+  const resolvedTracks: TrackState[] = [];
+  for (const item of mix.items) {
+    if (seenIds.has(item.trackId)) continue;
+    seenIds.add(item.trackId);
+    const t = trackMap.get(item.trackId);
+    if (t) resolvedTracks.push(t);
+  }
+
+  let author = mix.author?.trim();
+  if (!author && resolvedTracks.length > 0) {
+    const trackAuthors = Array.from(
+      new Set(resolvedTracks.map(t => t.author?.trim()).filter((a): a is string => !!a))
+    );
+    if (trackAuthors.length === 1) author = trackAuthors[0];
+  }
+
+  let ai: AIUsage = 'none';
+  if (resolvedTracks.length > 0) {
+    if (resolvedTracks.every(t => t.ai === 'all')) {
+      ai = 'all';
+    } else if (resolvedTracks.some(t => t.ai === 'all' || t.ai === 'some')) {
+      ai = 'some';
+    }
+  }
+
+  return formatTrackByline({ author, ai });
+}
+
 function formatSecondsDisplay(sec: number): string {
   const s = sec || 0;
   if (s < 1) return `${+(s.toFixed(2))}s`;
@@ -4356,6 +4390,7 @@ function CommunityListScreen({ listMode }: { listMode: 'tracks' | 'mixes' }) {
                   item => state.communityTracks.some(ct => ct.id === item.trackId) && !state.savedTracks.some(t => t.id === item.trackId)
                 );
                 const isInLibrary = state.savedMixes.some(m => m.id === mix.id) && !hasMissingCommunityTracks;
+                const byline = formatMixByline(mix, [...state.communityTracks, ...state.savedTracks]);
 
                 return (
                   <div key={mix.id} className="track-list-item" onClick={() => navigate(`/community/mixes/${mix.id}`)}>
@@ -4371,9 +4406,13 @@ function CommunityListScreen({ listMode }: { listMode: 'tracks' | 'mixes' }) {
                       </button>
                       <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
                         <span className="track-item-name" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{mix.name}</span>
-                        {mix.items.length > 0 && (
+                        {(byline || mix.items.length > 0) && (
                           <span style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', opacity: 0.8, fontVariantNumeric: 'tabular-nums', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                            {mix.items.length} track{mix.items.length !== 1 ? 's' : ''} &middot; {formatLengthFullWords(mix.lengthMinutes + (mix.items.length > 1 ? (mix.items.length - 1) * mix.crossFadeMinutes : 0))}
+                            {[
+                              byline,
+                              mix.items.length > 0 ? `${mix.items.length} track${mix.items.length !== 1 ? 's' : ''}` : null,
+                              mix.items.length > 0 ? formatLengthFullWords(mix.lengthMinutes + (mix.items.length > 1 ? (mix.items.length - 1) * mix.crossFadeMinutes : 0)) : null,
+                            ].filter(Boolean).join(' \u00B7 ')}
                           </span>
                         )}
                       </div>

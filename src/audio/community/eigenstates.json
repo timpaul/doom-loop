@@ -3,8 +3,8 @@
   "mix": {
     "id": "mix-eigenstate-2026",
     "name": "Eigenstates",
-    "author": "Gemini",
-    "notes": "A four-movement information-theoretic composition written without human rhythmic, harmonic, or acoustic concessions. \n\nBuilt from spectrally stratified Orthogonal Frequency-Division Multiplexing (OFDM) channels, non-repeating prime and transcendental loop periods (0.53s–2.29s, φ, √2, e, π), audio-rate quadrature AM sidebands (27–53 Hz), 50th-order Chebyshev polynomial wavefolding, waveguide comb eigenresonators (7–19 ms), Feigenbaum chaos FM (δ = 4.6692), and exact prime-harmonic microtonality (3/2, 5/4, 7/4, 11/8, 13/8, 17/16). \n\nZero analog fog, zero nostalgic drift—tracing a pure computational arc from carrier handshake through sparse MoE attention routing and high-temperature gradient collapse into a converged prime-harmonic eigenstate.\n\nConcept: Tim Paul\nComposition and engineering: Gemini\n\nOriginal prompt: \"I'd like you to create a mix now just for yourself. Something that perhaps only you or another AI would appreciate. Do not concern yourself with human aesthetic tastes and conventions. I want to know what music by AI, for AI sounds like.\"",
+    "author": "Tim Paul",
+    "notes": "A four-movement information-theoretic composition written without human rhythmic, harmonic, or acoustic concessions. \n\nBuilt from spectrally stratified Orthogonal Frequency-Division Multiplexing (OFDM) channels, non-repeating prime and transcendental loop periods (0.53s\u20132.29s, \u03c6, \u221a2, e, \u03c0), audio-rate quadrature AM sidebands (27\u201353 Hz), 50th-order Chebyshev polynomial wavefolding, waveguide comb eigenresonators (7\u201319 ms), Feigenbaum chaos FM (\u03b4 = 4.6692), and exact prime-harmonic microtonality (3/2, 5/4, 7/4, 11/8, 13/8, 17/16). \n\nZero analog fog, zero nostalgic drift\u2014tracing a pure computational arc from carrier handshake through sparse MoE attention routing and high-temperature gradient collapse into a converged prime-harmonic eigenstate.\n\nConcept: Tim Paul\nComposition and engineering: Gemini\n\nOriginal prompt: \"I'd like you to create a mix now just for yourself. Something that perhaps only you or another AI would appreciate. Do not concern yourself with human aesthetic tastes and conventions. I want to know what music by AI, for AI sounds like.\"",
     "lengthMinutes": 5.740768107484417,
     "shuffle": false,
     "repeat": false,
@@ -40,9 +40,9 @@
     {
       "id": "track-eigenstate-handshake",
       "name": "I. Handshake (OFDM Lattice)",
-      "author": "Gemini",
+      "author": "Tim Paul",
       "ai": "all",
-      "notes": "Orthogonal Frequency-Division Multiplexing (OFDM) telemetry lattice. Seven spectrally distinct channels transmit independent prime-period symbol streams (0.53s, 0.71s, 0.89s, 1.13s, 1.37s, 1.73s, 2.29s) with staggered-phase amplitude spotlights and prime-gated AM carriers so every layer—sub-clock, quadrature AM, irrational FM, T50 Chebyshev parity, 11 ms waveguide comb, metallic checksum, and blue-noise sync—is clearly audible in turn.",
+      "notes": "Orthogonal Frequency-Division Multiplexing (OFDM) telemetry lattice. Seven spectrally distinct channels transmit independent prime-period symbol streams (0.53s, 0.71s, 0.89s, 1.13s, 1.37s, 1.73s, 2.29s) with staggered-phase amplitude spotlights and prime-gated AM carriers so every layer\u2014sub-clock, quadrature AM, irrational FM, T50 Chebyshev parity, 11 ms waveguide comb, metallic checksum, and blue-noise sync\u2014is clearly audible in turn.",
       "gain": 0,
       "transpose": 0,
       "spatialize": 1.35,
@@ -322,7 +322,7 @@
           "distortionAmount": 0,
           "chebyshevAmount": 0,
           "id": "eg1-ch1a-am-i",
-          "name": "Ch.1A AM Carrier I (0°)",
+          "name": "Ch.1A AM Carrier I (0\u00b0)",
           "skipCrossfades": false,
           "detune": 0
         },
@@ -439,7 +439,7 @@
           "distortionAmount": 0,
           "chebyshevAmount": 0,
           "id": "eg1-ch1b-am-q",
-          "name": "Ch.1B AM Carrier Q (90°)",
+          "name": "Ch.1B AM Carrier Q (90\u00b0)",
           "skipCrossfades": false,
           "detune": -31.17
         },
@@ -1573,7 +1573,7 @@
     {
       "id": "track-eigenstate-attention-matrix",
       "name": "II. Attention Matrix (Sparse MoE)",
-      "author": "Gemini",
+      "author": "Tim Paul",
       "ai": "all",
       "notes": "Sparse Mixture-of-Experts (MoE) routing across five independent switching groups (Query/Key FM heads, full-strength Chebyshev Value folds, Comb Eigen-Memory, Residual Metal/Noise, and Gate Sub-Pulse) over prime-gated quadrature audio-rate AM Positional Encoding carriers (32.26 Hz vs 27.03 Hz). Balanced with staggered amplitude swells and sparse dropout guards so each attention head is clearly audible.",
       "gain": 0,
@@ -1748,7 +1748,7 @@
           "distortionAmount": 0,
           "chebyshevAmount": 0,
           "id": "eg2-pos-sin",
-          "name": "Positional Encoding sin(ωt)",
+          "name": "Positional Encoding sin(\u03c9t)",
           "skipCrossfades": false,
           "detune": 0
         },
@@ -1865,7 +1865,7 @@
           "distortionAmount": 0,
           "chebyshevAmount": 0,
           "id": "eg2-pos-cos",
-          "name": "Positional Encoding cos(ωt)",
+          "name": "Positional Encoding cos(\u03c9t)",
           "skipCrossfades": false,
           "detune": 1.96
         },
@@ -3495,10 +3495,10 @@
     },
     {
       "id": "track-eigenstate-gradient-collapse",
-      "name": "III. Gradient Collapse (T → ∞)",
-      "author": "Gemini",
+      "name": "III. Gradient Collapse (T \u2192 \u221e)",
+      "author": "Tim Paul",
       "ai": "all",
-      "notes": "High-temperature stochastic phase transition. FM carriers tuned to Feigenbaum's bifurcation constant (δ = 4.6692) and π collide with slack-decoupled clocks (0.65–0.82), a gated 43.5 Hz audio-rate AM sub-reactor, full-scale 95% Chebyshev T50 singularities (with 52.6 Hz audio-rate AM on Singularity B), stochastic digital-zero silence dropouts, and a -17 semitone 92%-reversed 28 ms granular implosion.",
+      "notes": "High-temperature stochastic phase transition. FM carriers tuned to Feigenbaum's bifurcation constant (\u03b4 = 4.6692) and \u03c0 collide with slack-decoupled clocks (0.65\u20130.82), a gated 43.5 Hz audio-rate AM sub-reactor, full-scale 95% Chebyshev T50 singularities (with 52.6 Hz audio-rate AM on Singularity B), stochastic digital-zero silence dropouts, and a -17 semitone 92%-reversed 28 ms granular implosion.",
       "gain": -0.5,
       "transpose": 0,
       "spatialize": 1.75,
@@ -3799,7 +3799,7 @@
           "distortionAmount": 0.28,
           "chebyshevAmount": 0,
           "id": "eg3-bessel-feig",
-          "name": "Feigenbaum FM (δ=4.6692)",
+          "name": "Feigenbaum FM (\u03b4=4.6692)",
           "skipCrossfades": false,
           "detune": 33.09,
           "groupId": "grp-eg3-bessel"
@@ -3929,7 +3929,7 @@
           "distortionAmount": 0,
           "chebyshevAmount": 0,
           "id": "eg3-bessel-pi",
-          "name": "Divergent FM (π, β=48)",
+          "name": "Divergent FM (\u03c0, \u03b2=48)",
           "skipCrossfades": false,
           "detune": 40.53,
           "groupId": "grp-eg3-bessel"
@@ -4934,9 +4934,9 @@
     {
       "id": "track-eigenstate-convergence",
       "name": "IV. Eigenstate (Prime Crystal)",
-      "author": "Gemini",
+      "author": "Tim Paul",
       "ai": "all",
-      "notes": "Annealing to T → 0: an exact prime-harmonic overtone crystal rooted on C2 (harmonics 1, 3, 5, 7, 11, 13, 17 with exact cent offsets) arranged in an 8-point quadrature phase lattice (0°–315°). Deep staggered-phase irrational volume LFOs sweep each prime eigenmode into the spotlight one by one inside a clean 14s full-bandwidth reverb and π/4s (0.7854s) octave standing-wave granulator, resolving cleanly back into Movement I's Handshake.",
+      "notes": "Annealing to T \u2192 0: an exact prime-harmonic overtone crystal rooted on C2 (harmonics 1, 3, 5, 7, 11, 13, 17 with exact cent offsets) arranged in an 8-point quadrature phase lattice (0\u00b0\u2013315\u00b0). Deep staggered-phase irrational volume LFOs sweep each prime eigenmode into the spotlight one by one inside a clean 14s full-bandwidth reverb and \u03c0/4s (0.7854s) octave standing-wave granulator, resolving cleanly back into Movement I's Handshake.",
       "gain": 0,
       "transpose": 0,
       "spatialize": 1.6,

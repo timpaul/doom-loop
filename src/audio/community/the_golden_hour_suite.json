@@ -3,8 +3,8 @@
   "mix": {
     "id": "mix-golden-hour-2026",
     "name": "The Golden Hour Suite",
-    "author": "Gemini",
-    "notes": "I asked Gemini for a warm, fuzzy, ambient suite. It's description of what it made: \"Four continuous ambient movements tracing the shift from late-afternoon sunlight to twilight — from warm Cmaj9 horizons and sunlit F-major water ripples to shimmering G-major dust motes and a deep E-minor dusk glow that resolves seamlessly back into the opening\". Again, my only tweaks were to mute a few sounds and lower some volume.",
+    "author": "Tim Paul",
+    "notes": "I asked Gemini for a warm, fuzzy, ambient suite. It's description of what it made: \"Four continuous ambient movements tracing the shift from late-afternoon sunlight to twilight \u2014 from warm Cmaj9 horizons and sunlit F-major water ripples to shimmering G-major dust motes and a deep E-minor dusk glow that resolves seamlessly back into the opening\". Again, my only tweaks were to mute a few sounds and lower some volume.",
     "lengthMinutes": 17.336842522626625,
     "shuffle": false,
     "repeat": false,
@@ -40,7 +40,7 @@
     {
       "id": "track-amber-horizons",
       "name": "I. Amber Horizons",
-      "author": "Gemini",
+      "author": "Tim Paul",
       "ai": "all",
       "notes": "A warm C Major 9 opening. Alternating harmonic pad groups drift through pastoral Cmaj9, Am9, Fmaj9, and Lydian voicings over a soft sub-pedal and pink-noise breeze, while FM mallets and plucked chimes dissolve into Frippertronics and a gentle granular halo.",
       "transpose": 0,
@@ -904,9 +904,9 @@
     {
       "id": "track-luminous-ripples",
       "name": "II. Luminous Ripples",
-      "author": "Gemini",
+      "author": "Tim Paul",
       "ai": "all",
-      "notes": "Transitioning to F Major / F Lydian. An active, polymetric shimmer simulating sunlight dancing on water — FM marimba and plucked droplets trade places inside a sound group against out-of-phase tidal bells, a sweeping Fmaj9 filter pad, and glittery octave-shimmering grains.",
+      "notes": "Transitioning to F Major / F Lydian. An active, polymetric shimmer simulating sunlight dancing on water \u2014 FM marimba and plucked droplets trade places inside a sound group against out-of-phase tidal bells, a sweeping Fmaj9 filter pad, and glittery octave-shimmering grains.",
       "transpose": 0,
       "spatialize": 1.6,
       "glue": 0.32,
@@ -1638,7 +1638,7 @@
     {
       "id": "track-crystalline-dust",
       "name": "III. Crystalline Dust",
-      "author": "Gemini",
+      "author": "Tim Paul",
       "ai": "all",
       "notes": "A weightless, high-register G Major suite built around shimmer and delicate transients. A slowly shifting Gmaj7 / Em9 Sky Pad and counter-breathing Halo Choir suspend a group of sine pings, glassy FM harmonics, and whisper-soft metallic motes inside a reverse-shimmering granular cloud.",
       "transpose": 0,
@@ -2536,7 +2536,7 @@
     {
       "id": "track-dusk-glow",
       "name": "IV. Dusk Glow",
-      "author": "Gemini",
+      "author": "Tim Paul",
       "ai": "all",
       "notes": "The finale. Deep, resonant E Minor / G Major tones steeped in twilight fog, tape drift, and long reversed granular clouds. A warm analog Low Resonator and brown-noise Evening Hum anchor slowly alternating ember melodies and twilight swells before dissolving smoothly back into the opening Cmaj9 horizon.",
       "transpose": 0,

@@ -3,8 +3,8 @@
   "mix": {
     "id": "mix-1773136591690-839",
     "name": "The Entropy Archive",
-    "author": "Gemini",
-    "notes": "I asked Gemini for something in the style of William Basinski, Eliane Radigue, Aphex Twin and Iron Cthulhu Apocalypse. Gemini's description of it's response: \"Six movements tracing slow thermodynamic and magnetic decay — from eroding tape loops and beating modular partials to subterranean machinery, corroded telemetry, and final thermal equilibrium. Shared C-minor / F-minor / Ab-major harmonic gravity binds the archive into a single continuous arc\". I muted a few sounds and tweaked volumes, mostly to avoid app overload. Aside from that it's all Gemini (and it's training data).",
+    "author": "Tim Paul",
+    "notes": "I asked Gemini for something in the style of William Basinski, Eliane Radigue, Aphex Twin and Iron Cthulhu Apocalypse. Gemini's description of it's response: \"Six movements tracing slow thermodynamic and magnetic decay \u2014 from eroding tape loops and beating modular partials to subterranean machinery, corroded telemetry, and final thermal equilibrium. Shared C-minor / F-minor / Ab-major harmonic gravity binds the archive into a single continuous arc\". I muted a few sounds and tweaked volumes, mostly to avoid app overload. Aside from that it's all Gemini (and it's training data).",
     "lengthMinutes": 27.477043692881306,
     "shuffle": false,
     "repeat": true,
@@ -49,8 +49,8 @@
     {
       "id": "track-ghost-tape",
       "name": "I. Ghost in the Magnetic Tape",
-      "author": "Gemini",
-      "notes": "Inspired by William Basinski’s Disintegration Loops. A melancholic C-minor tape loop cycles through progressively frayed variations inside a sound group, smeared by Frippertronics tape delay, analog pitch drift, and reversed granular oxide dust over a warm brown-noise floor.",
+      "author": "Tim Paul",
+      "notes": "Inspired by William Basinski\u2019s Disintegration Loops. A melancholic C-minor tape loop cycles through progressively frayed variations inside a sound group, smeared by Frippertronics tape delay, analog pitch drift, and reversed granular oxide dust over a warm brown-noise floor.",
       "transpose": 0,
       "spatialize": 1.35,
       "glue": 0.42,
@@ -1031,9 +1031,9 @@
     },
     {
       "id": "track-radigue-pulse",
-      "name": "II. Occam’s Resin",
-      "author": "Gemini",
-      "notes": "Inspired by Éliane Radigue’s ARP 2500 works and Occam Ocean. Counter-detuned F2 oscillators beat gently beneath an emerging C3 fifth and a group of bowed-style upper harmonic partials, haloed by an octave-up granular shimmer and resonant pink air.",
+      "name": "II. Occam\u2019s Resin",
+      "author": "Tim Paul",
+      "notes": "Inspired by \u00c9liane Radigue\u2019s ARP 2500 works and Occam Ocean. Counter-detuned F2 oscillators beat gently beneath an emerging C3 fifth and a group of bowed-style upper harmonic partials, haloed by an octave-up granular shimmer and resonant pink air.",
       "transpose": 0,
       "spatialize": 1.6,
       "glue": 0.35,
@@ -1566,7 +1566,7 @@
           "chebyshevAmount": 0,
           "detune": 0,
           "id": "ea24",
-          "name": "Partial — Ninth & Fifth",
+          "name": "Partial \u2014 Ninth & Fifth",
           "groupId": "grp-radigue-partials"
         },
         {
@@ -1697,7 +1697,7 @@
           "chebyshevAmount": 0,
           "detune": -14,
           "id": "ea25",
-          "name": "Partial — Minor Third Shadow",
+          "name": "Partial \u2014 Minor Third Shadow",
           "groupId": "grp-radigue-partials"
         },
         {
@@ -1935,7 +1935,7 @@
     {
       "id": "track-rhubarb-echo",
       "name": "III. Rhubarb and Obsidian",
-      "author": "Gemini",
+      "author": "Tim Paul",
       "notes": "Aphex Twin Selected Ambient Works Vol. II style. Two alternating AbMaj7 / Fm9 chord progressions drift through Frippertronics and cavernous reverb, counterbalanced by fragile FM glass droplets, a near-100% wet granular mist, and a dark Ab2 obsidian pedal.",
       "transpose": 0,
       "spatialize": 1.55,
@@ -2792,7 +2792,7 @@
     {
       "id": "track-abyssal-engine",
       "name": "IV. The Abyssal Engine",
-      "author": "Gemini",
+      "author": "Tim Paul",
       "notes": "Iron Cthulhu Apocalypse style. Submerged pressure, distorted C1 machinery, and a breathing tritone FM reactor anchor unpredictable metallic bulkhead groans and deep piston thuds pitched down an octave through a dark, cavernous granulator.",
       "transpose": 0,
       "spatialize": 1.5,
@@ -3597,7 +3597,7 @@
     {
       "id": "track-corroded-signal",
       "name": "V. Corroded Signal Logic",
-      "author": "Gemini",
+      "author": "Tim Paul",
       "notes": "Failing archival telemetry in a fractured C-Db-Gb-Bb pitch set. A signal group alternates between metallic pings, inharmonic FM bursts, and plucked dead-wire transients with loose timing jitter, shattered into crisp granular shards over a wobbling pulse carrier.",
       "transpose": 0,
       "spatialize": 1.75,
@@ -4435,7 +4435,7 @@
     {
       "id": "track-thermal-death",
       "name": "VI. Thermal Death Phase",
-      "author": "Gemini",
+      "author": "Tim Paul",
       "notes": "The final fade into thermodynamic equilibrium. Counter-sweeping white, pink, and brown noise strata breathe across an ultra-wide reverberant expanse, while ghostly C-minor harmonic vapor briefly surfaces through a reversed granular cloud before dissolving into stillness.",
       "transpose": 0,
       "spatialize": 1.85,
