@@ -16,13 +16,18 @@ interface SubmissionRequest {
 const MAX_BODY_BYTES = 2 * 1024 * 1024; // 2 MB
 const GITHUB_API = 'https://api.github.com';
 
+function isAllowedOrigin(origin: string, allowed: string[]): boolean {
+  if (allowed.includes(origin)) return true;
+  return /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+}
+
 function getCorsHeaders(origin: string | null, allowedOriginsCsv: string): Record<string, string> {
   const allowed = allowedOriginsCsv
     .split(',')
     .map(s => s.trim())
     .filter(Boolean);
 
-  const allowOrigin = origin && allowed.includes(origin) ? origin : allowed[0] || '*';
+  const allowOrigin = origin && isAllowedOrigin(origin, allowed) ? origin : allowed[0] || '*';
   return {
     'Access-Control-Allow-Origin': allowOrigin,
     'Access-Control-Allow-Methods': 'POST, OPTIONS',

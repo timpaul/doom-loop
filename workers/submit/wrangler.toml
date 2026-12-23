@@ -9,4 +9,4 @@ enabled = true
 GITHUB_OWNER = "timpaul"
 GITHUB_REPO = "doom-loop"
 GITHUB_BASE_BRANCH = "main"
-ALLOWED_ORIGINS = "https://doomloop.cc,http://localhost:5173"
+ALLOWED_ORIGINS = "https://doomloop.cc,https://www.doomloop.cc,http://localhost:5173"
