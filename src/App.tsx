@@ -4256,7 +4256,7 @@ function SectionTabs({ activeTab }: { activeTab: 'library' | 'community' }) {
                               const byline = formatTrackByline(track);
 
                               return (
-                                <div key={track.id} className="track-list-item" onClick={(e) => handleTrackListTogglePlay(e, track)}>
+                                <div key={track.id} className="track-list-item" onClick={() => navigate(`/community/tracks/${track.id}`)}>
                                   <div className="track-list-item-main">
                                     <button
                                       className={`track-play-btn ${isTrackPlaying ? 'active' : ''}`}
@@ -4401,6 +4401,259 @@ function SectionTabs({ activeTab }: { activeTab: 'library' | 'community' }) {
                     )}
                   </div>
                   );
+}
+
+function CommunityTrackDetailScreen() {
+  const { togglePlay } = useAudioActions();
+  const { state, dispatch } = useAppState();
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+
+  const [isTrackInfoExpanded, setIsTrackInfoExpanded] = useState(true);
+  const [isSoundsExpanded, setIsSoundsExpanded] = useState(false);
+
+  const track = state.communityTracks.find(t => t.id === id);
+
+  const isTrackPlaying = !!track && state.isPlaying && state.playbackMode === 'track' && state.currentTrackId === track.id;
+
+  const handleTopPlay = async () => {
+    if (!track) return;
+    if (state.playbackMode === 'track' && state.currentTrackId === track.id) {
+      togglePlay();
+    } else {
+      await audioManager.initialize();
+      mixPlayer.stop();
+      dispatch({ type: 'LOAD_AND_PLAY_TRACK', payload: track });
+    }
+  };
+
+  useEffect(() => {
+    if (track && (state.playbackMode !== 'track' || state.currentTrackId !== track.id)) {
+      dispatch({ type: 'LOAD_TRACK', payload: track });
+    }
+  }, [track, dispatch, state.currentTrackId, state.playbackMode]);
+
+  if (!track) return <NotFoundScreen type="Track" />;
+
+  const isInLibrary = state.savedTracks.some(t => t.id === track.id);
+  const byline = formatTrackByline(track);
+  const aiLabel = track.ai === 'all' ? 'All' : track.ai === 'some' ? 'Some' : 'None';
+  const trackItems = getTrackItems(track.sounds, track.soundGroups);
+  const containingMixes = state.communityMixes.filter(m => m.items.some(item => item.trackId === track.id));
+
+  return (
+    <div className="app-container">
+      <SectionTabs activeTab="community" />
+      <div className="top-play-area">
+        <button
+          className="tracks-nav-btn"
+          onClick={() => navigate('/community/tracks')}
+          aria-label="Back to Community Tracks"
+        >
+          <img src={`${import.meta.env.BASE_URL}grid-icon.png`} alt="Back to tracks" className="grid-icon-img" />
+        </button>
+        <button
+          className="play-button"
+          onClick={handleTopPlay}
+          aria-label={isTrackPlaying ? "Pause" : "Play"}
+        >
+          {isTrackPlaying ? <PauseIcon /> : <PlayIcon />}
+        </button>
+        <RecordButton
+          name={track.name}
+          isPlaying={isTrackPlaying}
+          onEnsurePlaying={handleTopPlay}
+        />
+      </div>
+
+      <header className="track-header" style={{ marginBottom: '24px', flexDirection: 'column', gap: '8px', position: 'relative' }}>
+        <div style={{ fontSize: '2rem', fontWeight: 500, textAlign: 'center', color: 'var(--text-primary)', marginBottom: '8px', letterSpacing: '-0.5px' }}>
+          {track.name}
+        </div>
+        <div style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', opacity: 0.8, letterSpacing: '0.5px', textAlign: 'center' }}>
+          {byline ? `${byline} · ` : ''}{track.sounds.length} sound{track.sounds.length !== 1 ? 's' : ''}
+        </div>
+        {isInLibrary ? (
+          <button className="quick-create-btn" style={{ marginTop: '12px' }} onClick={(e) => { e.stopPropagation(); navigate(`/tracks/${track.id}`); }}>
+            Edit in library
+          </button>
+        ) : (
+          <button className="quick-create-btn" style={{ marginTop: '12px' }} onClick={(e) => { e.stopPropagation(); dispatch({ type: 'ADD_COMMUNITY_TRACK', payload: track.id }); }}>
+            Add track to library
+          </button>
+        )}
+      </header>
+
+      <main className="main-content">
+        <section className={`panel-group ${!isTrackInfoExpanded ? 'collapsed' : ''}`} style={{ marginBottom: '24px' }}>
+          <h2
+            className="panel-title"
+            onClick={() => setIsTrackInfoExpanded(!isTrackInfoExpanded)}
+            style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: 0 }}
+          >
+            TRACK INFO
+            <div className="icon-btn" style={{ width: '20px', height: '20px', marginLeft: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <ChevronRightIcon isExpanded={isTrackInfoExpanded} />
+            </div>
+          </h2>
+          {isTrackInfoExpanded && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '16px' }}>
+              <div className="control-row" style={{ marginTop: '0', minHeight: '36px' }}>
+                <ControlLabel help="TRACK.Author">Author</ControlLabel>
+                <div
+                  style={{
+                    flex: 1,
+                    fontSize: '0.95rem',
+                    lineHeight: '1.5',
+                    color: track.author ? 'var(--text-primary)' : 'var(--text-secondary)',
+                    opacity: track.author ? 1 : 0.6,
+                  }}
+                >
+                  {track.author || '—'}
+                </div>
+              </div>
+              <div className="control-row" style={{ marginTop: '0', minHeight: '36px' }}>
+                <ControlLabel help="TRACK.AI">AI</ControlLabel>
+                <div
+                  style={{
+                    flex: 1,
+                    fontSize: '0.95rem',
+                    lineHeight: '1.5',
+                    color: 'var(--text-primary)',
+                  }}
+                >
+                  {aiLabel}
+                </div>
+              </div>
+              <div className="control-row" style={{ alignItems: 'flex-start', minHeight: '36px', paddingTop: '4px' }}>
+                <ControlLabel help="TRACK.Notes" style={{ paddingTop: '2px' }}>Notes</ControlLabel>
+                <div
+                  style={{
+                    flex: 1,
+                    fontSize: '0.95rem',
+                    lineHeight: '1.5',
+                    whiteSpace: 'pre-wrap',
+                    color: track.notes ? 'var(--text-primary)' : 'var(--text-secondary)',
+                    opacity: track.notes ? 1 : 0.6,
+                  }}
+                >
+                  {track.notes || '—'}
+                </div>
+              </div>
+            </div>
+          )}
+        </section>
+
+        <section className={`panel-group ${!isSoundsExpanded ? 'collapsed' : ''}`} style={{ marginBottom: '24px' }}>
+          <h2
+            className="panel-title"
+            onClick={() => setIsSoundsExpanded(!isSoundsExpanded)}
+            style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: 0 }}
+          >
+            SOUNDS ({track.sounds.length})
+            <div className="icon-btn" style={{ width: '20px', height: '20px', marginLeft: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <ChevronRightIcon isExpanded={isSoundsExpanded} />
+            </div>
+          </h2>
+          {isSoundsExpanded && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '16px' }}>
+              {trackItems.map((item) => {
+                if (item.type === 'sound') {
+                  return (
+                    <div
+                      key={item.sound.id}
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        padding: '8px 12px',
+                        borderRadius: '8px',
+                        backgroundColor: 'rgba(255, 255, 255, 0.03)',
+                        opacity: item.sound.isMuted ? 0.45 : 1,
+                      }}
+                    >
+                      <span style={{ fontSize: '0.95rem', color: 'var(--text-primary)' }}>{item.sound.name}</span>
+                      <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                        {item.sound.sourceType === 'tone' ? (item.sound.oscillatorType || 'tone') : item.sound.sourceType}
+                      </span>
+                    </div>
+                  );
+                }
+                return (
+                  <div
+                    key={item.group.id}
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '6px',
+                      padding: '10px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid var(--border-color)',
+                      opacity: item.group.isMuted ? 0.45 : 1,
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-secondary)', letterSpacing: '0.5px' }}>
+                        {item.group.name || 'Sound Group'}
+                      </span>
+                      <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', opacity: 0.75, textTransform: 'uppercase' }}>
+                        {item.group.playMode || 'random'}
+                      </span>
+                    </div>
+                    {item.sounds.map(s => (
+                      <div
+                        key={s.id}
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          padding: '6px 10px',
+                          borderRadius: '6px',
+                          backgroundColor: 'rgba(255, 255, 255, 0.03)',
+                          opacity: s.isMuted ? 0.45 : 1,
+                        }}
+                      >
+                        <span style={{ fontSize: '0.92rem', color: 'var(--text-primary)' }}>{s.name}</span>
+                        <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                          {s.sourceType === 'tone' ? (s.oscillatorType || 'tone') : s.sourceType}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
+        {containingMixes.length > 0 && (
+          <div style={{ marginTop: '8px' }}>
+            <h2 className="panel-title" style={{ marginBottom: '12px', cursor: 'default' }}>
+              APPEARS IN
+            </h2>
+            <div className="track-list" style={{ marginTop: '0' }}>
+              {containingMixes.map(mix => (
+                <div
+                  key={mix.id}
+                  className="track-list-item"
+                  onClick={() => navigate(`/community/mixes/${mix.id}`)}
+                >
+                  <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+                    <span className="track-item-name" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{mix.name}</span>
+                    {mix.items.length > 0 && (
+                      <span style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', opacity: 0.8, fontVariantNumeric: 'tabular-nums' }}>
+                        {mix.items.length} track{mix.items.length !== 1 ? 's' : ''} &middot; {formatLengthFullWords(mix.lengthMinutes + (mix.items.length > 1 ? (mix.items.length - 1) * mix.crossFadeMinutes : 0))}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </main>
+    </div>
+  );
 }
 
                   function CommunityMixDetailScreen() {
@@ -4678,7 +4931,7 @@ function ImportSharedScreen({ kind }: { kind: 'track' | 'mix' }) {
   useEffect(() => {
     // Sync URL -> State
     const isMixDetail = currentPath.startsWith('/mixes/') || currentPath.startsWith('/community/mixes/') && currentPath.length > 17;
-                  const isTrackDetail = currentPath.startsWith('/tracks/');
+                  const isTrackDetail = currentPath.startsWith('/tracks/') || (currentPath.startsWith('/community/tracks/') && currentPath.length > 18);
 
                   if (isTrackDetail && state.currentScreen !== 'main') {
                     dispatch({ type: 'SET_SCREEN', payload: 'main' });
@@ -4690,7 +4943,7 @@ function ImportSharedScreen({ kind }: { kind: 'track' | 'mix' }) {
 
                   // Sync State -> URL
                   if (state.currentScreen === 'main' && prevScreen.current === 'load' && state.currentTrackId !== prevTrackId.current) {
-      if (!currentPath.startsWith('/tracks/')) navigate(`/tracks/${state.currentTrackId}`);
+      if (!currentPath.startsWith('/tracks/') && !currentPath.startsWith('/community/tracks/')) navigate(`/tracks/${state.currentTrackId}`);
     } else if (state.currentScreen === 'mixDetail' && prevScreen.current === 'load' && state.currentMixId !== prevMixId.current) {
       // Only force navigate to /mixes/ if we aren't already on the community mix screen.
       if (!currentPath.startsWith('/mixes/') && !currentPath.startsWith('/community/mixes/')) {
@@ -4744,6 +4997,7 @@ function ImportSharedScreen({ kind }: { kind: 'track' | 'mix' }) {
 
                       <Route path="/community" element={<Navigate to="/community/mixes" replace />} />
                       <Route path="/community/tracks" element={<CommunityListScreen listMode="tracks" />} />
+                      <Route path="/community/tracks/:id" element={<CommunityTrackDetailScreen />} />
                       <Route path="/community/mixes" element={<CommunityListScreen listMode="mixes" />} />
                       <Route path="/community/mixes/:id" element={<CommunityMixDetailScreen />} />
 

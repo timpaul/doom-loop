@@ -342,7 +342,7 @@ export function EmbedPlayer() {
     const byline = formatTrackByline(embed.track);
     subtitle = byline ? `∞ · ${byline}` : '∞ · Doom Loop';
     if (embed.communityId) {
-      openHref = `${window.location.origin}/#/community/tracks`;
+      openHref = `${window.location.origin}/#/community/tracks/${encodeURIComponent(embed.communityId)}`;
     } else if (embed.encodedData) {
       openHref = `${window.location.origin}/#/import/track?d=${embed.encodedData}`;
     }
