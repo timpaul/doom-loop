@@ -5,10 +5,9 @@ This document records the musical reasoning, synthesis architecture, and mixing 
 1. [**The Entropy Archive**](#1-the-entropy-archive) (`src/audio/community/the_entropy_archive.json`) — Dark ambient, tape decay, and drone
 2. [**The Golden Hour Suite**](#2-the-golden-hour-suite) (`src/audio/community/the_golden_hour_suite.json`) — Warm, pastoral, sunlit-to-twilight ambient
 3. [**Kinetica**](#3-kinetica) (`src/audio/community/kinetica.json`) — Modern classical, minimalist, electroacoustic chamber music
-4. [**Shatterframe**](#4-shatterframe) (`src/audio/community/shatterframe.json`) — Frenetic, glitchy, procedural breakbeat & drill'n'bass
-5. [**Eigenstate**](#5-eigenstate) (`src/audio/community/eigenstate.json`) — Music by AI, for AI: OFDM telemetry, prime-harmonic microtonality, irrational FM, and information-theoretic phase transitions
-6. [**Sol**](#6-sol) (`src/audio/community/sol.json` & `src/audio/community/sol_redux.json`) — Astronomical sonification of the Solar System (Sun, 8 planets, and Pluto/Kuiper Belt) plus a single-track auditory orrery
-7. [**Pingala II**](#7-pingala-ii) (`src/audio/community/pingala_ii.json`) — Standalone generative harp study expanding on Tim Paul's *Pingala*, built on Fibonacci ratios, golden-ratio ($\varphi$) probabilities, and chance-driven 5-movement structural switching
+4. [**Eigenstate**](#4-eigenstate) (`src/audio/community/eigenstate.json`) — Music by AI, for AI: OFDM telemetry, prime-harmonic microtonality, irrational FM, and information-theoretic phase transitions
+5. [**Sol**](#5-sol) (`src/audio/community/sol.json` & `src/audio/community/sol_redux.json`) — Astronomical sonification of the Solar System (Sun, 8 planets, and Pluto/Kuiper Belt) plus a single-track auditory orrery
+6. [**Pingala II**](#6-pingala-ii) (`src/audio/community/pingala_ii.json`) — Standalone generative harp study expanding on Tim Paul's *Pingala*, built on Fibonacci ratios, golden-ratio ($\varphi$) probabilities, and chance-driven 5-movement structural switching
 
 Across all five mixes, the same Doom Loop audio engine is pushed into five sharply different aesthetic territories. In the first four cases, a few human post-generation tweaks were made (primarily muting a handful of voices and trimming volumes or total mix duration); the underlying harmonic plans, sequencer structures, synthesis patches, and track-bus architectures are documented below.
 
@@ -144,39 +143,7 @@ Harmonically, the suite stays strictly inside **diatonic and Lydian major-9th / 
 
 ---
 
-## 4. Shatterframe
-
-- **File**: [`src/audio/community/shatterframe.json`](src/audio/community/shatterframe.json)
-- **Prompt / Aesthetic**: Frenetic, glitchy breakbeat and drill'n'bass—relentless pace, heavy procedural randomness so every listen is different yet recognisably the same piece, with moments on the brink of structural collapse that always snap back onto the grid.
-- **Structure**: 4 continuous movements (~8.5 minutes), 3-second fade-in, 10-second DJ-style crossfades (`skipCrossfades: true` on meltdown/ratchet voices), 10-second fade-out, `spread: 0.08`.
-- **Tempo & Harmonic Arc**: `160 BPM (1.50s bar, F Phrygian) → 166.7 BPM (1.44s bar, F Phrygian / Db Lydian) → 171.4 BPM (1.40s bar, C Locrian / F Phrygian) → 160 BPM (1.50s bar, F Minor / F Dorian)`.
-
-### Core Reasoning
-
-Because Doom Loop has **no sample playback**, *Shatterframe* synthesizes an entire breakbeat and jungle/drill'n'bass rig from scratch by pushing the ambient engine's primitives to their extremes:
-
-1. **Weighted Rests & Exact 16th/32nd/64th Breakbeat Grids**: By using empty-note steps (`activeNotes: []`) with arbitrary numeric `stepRatios`, classic syncopated breakbeat patterns (Amen Break kicks on `0, 2, 10, 11/16`, Amen snares on `4, 7, 9, 12, 15/16`, 2-step chops, and 22.8 Hz 64th-note buzz-rolls) fit cleanly inside the 8-step sequencer.
-2. **Synthesized Drum Kit**: `kick` (`MembraneSynth` with `0.018–0.05s` pitch decay and `distortion: 0.32–0.62`) supplies punchy sub-kicks; bandpass-filtered `white`/`pink` noise (`filterFreq: 1750–3600 Hz`, `Q: 1.5–3.0`) + distortion creates razor-sharp breakbeat snares; `purple` noise and randomized `metal` synths drive Amen rides and micro-percussion.
-3. **5-Group Combinatorial Mutation**: Every movement runs **five independent `random` sound groups simultaneously** (`Kick`, `Snare`, `Hats/Shards`, `Reese/Sub/Acid Bass`, `Glitch/Stabs`) with high `switchProbability` (`0.55–0.82`). Every 1–2 bars, each layer independently mutates into a different pattern, producing hundreds of unique bar combinations while remaining locked to the same key, tempo, and motif vocabulary.
-4. **Controlled Collapse Without Falling Apart**:
-   - **Clock-Slip Meltdowns**: Each snare and glitch group includes a high-`slack` (`0.52–0.72`) pattern that temporarily detaches from `Tone.Transport`—stretching and compressing timing like a jamming tape deck—while slamming into `72–95%` track granulator (`35–65 ms` grains, `55–78%` reverse), `chebyshev` wave-folding, comb-feedback delays (`43–47 ms`), and `50 ms` random pan/detune LFOs, before snapping back to a `slack: 0` locked pattern on the next cycle.
-   - **Floor-Drop Fakeouts**: Each kick group includes a pattern that hits beat 1, drops into a 12–14 sixteenth vacuum while glitches scream overhead, then fires rapid pickup kicks into the next downbeat.
-   - **Unbreakable Dry Anchor**: An always-on, dry, low-volume metallic/FM rimshot backbeat sits outside the mutating groups on beats 2 & 4, keeping the listener's internal pulse oriented even at the peak of Movement III's chaos.
-
-### Movement-by-Movement Breakdown
-
-1. **I. Amen Fracture** *(160 BPM — `1.50s` bar, F Phrygian)*
-   - Establishes the core Amen kick/snare/ride vocabulary alongside F Phrygian `fatsawtooth` Reese bass, `fatsine` 808 subs, `fm` neuro growls, dotted-8th (`0.28125s`) delayed Fm9 rave stabs, and `pluck` 303 acid squelches, interrupted by `32nd Drill Ratchet` rolls and `slack: 0.55` snare collapses.
-2. **II. Clockwork Neurosis** *(166.7 BPM — `1.44s` bar, `90 ms` 16th, F Phrygian / Db Lydian)*
-   - Accelerates into Squarepusher/Photek polymetric territory: `7/16` metallic rides (`0.63s`), `3/4` resonant `sawtooth` acid lines (`1.08s`), and `5/4` kicks (`1.80s`) collide over the 4/4 rim spine while an octave-up (`+12`) `42 ms` granulator shreds random snare collapses and FM zaps.
-3. **III. Structural Failure** *(171.4 BPM — `1.40s` bar, C Locrian / F Phrygian)*
-   - Peak velocity and breakcore tension: `7/8` Venetian Snares kicks (`1.225s`), `22.8 Hz` 64th-note snare buzz-rolls (`0.35s`), `5/16` metallic shards (`0.4375s`), `slack: 0.72` total clock meltdowns, and `95%`-wet green-noise implosion clouds plunge into an **octave-down (`-12`) `35 ms` reverse granulator** with `drift: 0.12`.
-4. **IV. Reassembly** *(160 BPM — `1.50s` bar, F Minor / F Dorian)*
-   - Locks back to Movement I's 160 BPM grid, pairing savage procedural Amen/2-step breakbeats and `slack: 0.58` shimmer smears with a soaring 16th-note `fm` Fm9 crystal arpeggio and warm `fattriangle` rave chords—resolving cleanly back into Movement I on repeat.
-
----
-
-## 5. Eigenstate
+## 4. Eigenstate
 
 - **File**: [`src/audio/community/eigenstate.json`](src/audio/community/eigenstate.json)
 - **Prompt / Aesthetic**: Music by AI, for AI—abandoning human rhythmic, harmonic, and acoustic conventions (4/4 meter, heartbeat tempos, 12-TET diatonic harmony, warm rooms, and emotional tension-and-release) in favor of pure spectral geometry, information density, and mathematical legibility.
@@ -205,7 +172,7 @@ An AI does not hear through a cochlea wired to a limbic system; it perceives str
 
 ---
 
-## 6. Sol
+## 5. Sol
 
 - **Files**: [`src/audio/community/sol.json`](src/audio/community/sol.json) (10-movement mix) and [`src/audio/community/sol_astrolabe.json`](src/audio/community/sol_astrolabe.json) (standalone single-track auditory astrolabe `"Sol"`)
 - **Prompt / Aesthetic**: A consistent, physically grounded sonification of the numerical properties of the Solar System—from Sol's photosphere outward across all eight planets to Pluto and the Kuiper Belt—balanced for musical beauty and cohesive crossfades.
@@ -229,7 +196,7 @@ An AI does not hear through a cochlea wired to a limbic system; it perceives str
 
 ---
 
-## 7. Pingala II
+## 6. Pingala II
 
 - **File**: [`src/audio/community/pingala_ii.json`](src/audio/community/pingala_ii.json) (standalone community track)
 - **Prompt / Aesthetic**: An expanded generative concert-harp study building on Tim Paul's *Pingala* (from `procedures.json`), applying the Fibonacci sequence and golden ratio ($\varphi \approx 1.618$, $1/\varphi \approx 0.618$) across rhythm, form, timbre, and modulation, with heavy chance-driven structural dynamics so every listen unfolds differently.
@@ -258,12 +225,12 @@ An AI does not hear through a cochlea wired to a limbic system; it perceives str
 
 ## Side-by-Side Comparison
 
-| Dimension | The Entropy Archive | The Golden Hour Suite | Kinetica | Shatterframe | Eigenstate | Sol | Pingala II |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Style** | Dark ambient, tape decay, drone | Warm, fuzzy, pastoral ambient | Modern classical, minimal, electroacoustic | Frenetic glitch-breakbeat, jungle & drill'n'bass | Post-human algorithmic / information-theoretic audio | Astronomical sonification & auditory orrery | Generative Fibonacci harp & chance-driven chamber ambient |
-| **Movements / Crossfade** | 6 movements / 145s crossfades | 4 movements / 60s crossfades | 4 movements / 30s crossfades | 4 movements / 10s DJ crossfades | 4 movements / 15s crossfades | 10 movements / 30s crossfades (+ 1 standalone orrery track) | 1 standalone track with 5 random-switching Sound Groups (`61.8%` switch chance) |
-| **Tonal Arc** | `Cm → Fm → AbMaj7 → C1 tritone → C-Db-Gb-Bb → Cm` | `Cmaj9 → F Lydian → Gmaj7/Em9 → Em/G → Cmaj9` | `D Dorian → F Lydian → Gm/C Dorian → Dm9/D Dorian` | `F Phrygian → F Phryg/Db Lyd → C Locrian → Fm/F Dorian` | Prime harmonics (`1,3,5,7,11,13,17`) & transcendental ratios ($\phi, \sqrt{2}, e, \pi, \delta$) | D-centered modal voyage (`D Overtones → D Lydian → A Mixolydian → Gmaj9 → D Dorian → Dm9 → Bbmaj7#11 → G Dorian → D Aeolian → Open D`) | Non-linear diatonic jumps across `Dm9`, `G13`, `Cmaj9`, `Am11`, and `Fmaj7#11` |
-| **Rhythmic Engine** | Slow asymmetric loops (`14–64s`), continuous drones, silent rest voices | Slow chord drifts (`32–54s`) + loose polymetric chimes (`7.5–18s`) | Sample-locked fast polymeters (`5/16`, `7/16`, `9/8`, `11/8`), `15 ms` phasing, `3:4` polytempo | 160–171.4 BPM synthesized breaks, 5-group random mutation, `7/8` & `5/4` cross-rhythms, `slack` clock-slips, 64th buzz-rolls | Non-repeating prime & irrational loops (`0.41–2.29s`, $\phi, \sqrt{2}, e, \pi$), audio-rate AM (`27–53 Hz`), `slack` decoherence, 8-point quadrature phases | Keplerian power-law orbits (`6.8s–237s`), eccentricity step ratios, exact orbital resonances (`3:2`, `1:2:4`, `2:3`), and spin-rate pan LFOs | Coprime Fibonacci cycles (`8–55s`), ascending/descending/arched/prosodic (`1`/`2`) Fibonacci `stepRatios`, `arp` glissandi, `slack` rubato, and per-step `chance` |
-| **Reverb Decay** | `9.5s – 19.5s` (cavernous) | `9.5s – 17.5s` (lush & wide) | `2.8s – 4.2s` (Movs. I–III), `7.5s` (Mov. IV) | `0.65s – 1.65s` (tight warehouse/breakbeat room) | `0.35s – 1.15s` anechoic/clinical (I–III), `14s` full-bandwidth memory buffer (IV) | `2.0s` (Sun) expanding logarithmically with AU to `19.5s` (Pluto / Kuiper Belt) | `8.0s` Fibonacci hall (`144–6765 Hz`, $F_{12}$–$F_{20}$) |
-| **Fog / Drift / Fripp** | Heavy (`fog` up to `0.46`, `drift` up to `0.48`, `fripp` up to `0.42`) | Moderate–warm (`fog` `0.08–0.38`, `drift` `0.18–0.34`, `fripp` `0.28–0.40`) | Minimal for clarity (`0.03–0.08` in I–III; `0.10–0.18` in IV) | Near-zero (`0–0.06`, `drift: 0.12` in III), heavy `glue` (`0.65–0.78`) | Zero `fog` (`0`), zero `drift` (except `0.06` in III), `fripp` `0–0.22` | Physically mapped: `fog` = atmosphere (`0` Mercury → `0.46` Venus), `fripp` = magnetosphere (`0.44` Jupiter) | Crisp & open (`fog: 0.08`, `drift: 0.08`), gentle `fripp: 0.21` bridging random movement switches |
-| **Granulator Role** | Reversed oxide dust, octave-down (`-12`) abyss, glitch shards | Sunlit shimmer (`0.22–0.58`) and long reversed twilight clouds | Crisp octave-up (`+12`) electroacoustic string/glass halo (`0.10–0.30s` grains) | Live `35–65 ms` beat-repeater / reverse buffer-shredder (`0`, `+12`, `-12`) | Prime-semitone harmonic/inharmonic shifter (`+19`, `+13`, `-17`) & $\pi/4\text{s}$ standing-wave tensor (`+12`) | Planetary rings & retrograde haze: Saturn's `+12` sparkling ring halo, Neptune's `-12` abyssal arcs, and `78–85%` reverse grains on retrograde worlds | Subtle `+12` octave-shimmer harp halo (`0.34s` grains, `21%` reverse, light `0.02–0.20` per-voice sends) |
+| Dimension | The Entropy Archive | The Golden Hour Suite | Kinetica | Eigenstate | Sol | Pingala II |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **Style** | Dark ambient, tape decay, drone | Warm, fuzzy, pastoral ambient | Modern classical, minimal, electroacoustic | Post-human algorithmic / information-theoretic audio | Astronomical sonification & auditory orrery | Generative Fibonacci harp & chance-driven chamber ambient |
+| **Movements / Crossfade** | 6 movements / 145s crossfades | 4 movements / 60s crossfades | 4 movements / 30s crossfades | 4 movements / 15s crossfades | 10 movements / 30s crossfades (+ 1 standalone orrery track) | 1 standalone track with 5 random-switching Sound Groups (`61.8%` switch chance) |
+| **Tonal Arc** | `Cm → Fm → AbMaj7 → C1 tritone → C-Db-Gb-Bb → Cm` | `Cmaj9 → F Lydian → Gmaj7/Em9 → Em/G → Cmaj9` | `D Dorian → F Lydian → Gm/C Dorian → Dm9/D Dorian` | Prime harmonics (`1,3,5,7,11,13,17`) & transcendental ratios ($\phi, \sqrt{2}, e, \pi, \delta$) | D-centered modal voyage (`D Overtones → D Lydian → A Mixolydian → Gmaj9 → D Dorian → Dm9 → Bbmaj7#11 → G Dorian → D Aeolian → Open D`) | Non-linear diatonic jumps across `Dm9`, `G13`, `Cmaj9`, `Am11`, and `Fmaj7#11` |
+| **Rhythmic Engine** | Slow asymmetric loops (`14–64s`), continuous drones, silent rest voices | Slow chord drifts (`32–54s`) + loose polymetric chimes (`7.5–18s`) | Sample-locked fast polymeters (`5/16`, `7/16`, `9/8`, `11/8`), `15 ms` phasing, `3:4` polytempo | Non-repeating prime & irrational loops (`0.41–2.29s`, $\phi, \sqrt{2}, e, \pi$), audio-rate AM (`27–53 Hz`), `slack` decoherence, 8-point quadrature phases | Keplerian power-law orbits (`6.8s–237s`), eccentricity step ratios, exact orbital resonances (`3:2`, `1:2:4`, `2:3`), and spin-rate pan LFOs | Coprime Fibonacci cycles (`8–55s`), ascending/descending/arched/prosodic (`1`/`2`) Fibonacci `stepRatios`, `arp` glissandi, `slack` rubato, and per-step `chance` |
+| **Reverb Decay** | `9.5s – 19.5s` (cavernous) | `9.5s – 17.5s` (lush & wide) | `2.8s – 4.2s` (Movs. I–III), `7.5s` (Mov. IV) | `0.35s – 1.15s` anechoic/clinical (I–III), `14s` full-bandwidth memory buffer (IV) | `2.0s` (Sun) expanding logarithmically with AU to `19.5s` (Pluto / Kuiper Belt) | `8.0s` Fibonacci hall (`144–6765 Hz`, $F_{12}$–$F_{20}$) |
+| **Fog / Drift / Fripp** | Heavy (`fog` up to `0.46`, `drift` up to `0.48`, `fripp` up to `0.42`) | Moderate–warm (`fog` `0.08–0.38`, `drift` `0.18–0.34`, `fripp` `0.28–0.40`) | Minimal for clarity (`0.03–0.08` in I–III; `0.10–0.18` in IV) | Zero `fog` (`0`), zero `drift` (except `0.06` in III), `fripp` `0–0.22` | Physically mapped: `fog` = atmosphere (`0` Mercury → `0.46` Venus), `fripp` = magnetosphere (`0.44` Jupiter) | Crisp & open (`fog: 0.08`, `drift: 0.08`), gentle `fripp: 0.21` bridging random movement switches |
+| **Granulator Role** | Reversed oxide dust, octave-down (`-12`) abyss, glitch shards | Sunlit shimmer (`0.22–0.58`) and long reversed twilight clouds | Crisp octave-up (`+12`) electroacoustic string/glass halo (`0.10–0.30s` grains) | Prime-semitone harmonic/inharmonic shifter (`+19`, `+13`, `-17`) & $\pi/4\text{s}$ standing-wave tensor (`+12`) | Planetary rings & retrograde haze: Saturn's `+12` sparkling ring halo, Neptune's `-12` abyssal arcs, and `78–85%` reverse grains on retrograde worlds | Subtle `+12` octave-shimmer harp halo (`0.34s` grains, `21%` reverse, light `0.02–0.20` per-voice sends) |
