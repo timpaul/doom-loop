@@ -311,6 +311,200 @@ const EmbedIcon = () => (
   </svg>
 )
 
+const SubmitIcon = () => (
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+    <line x1="22" y1="2" x2="11" y2="13" />
+    <polygon points="22 2 15 22 11 13 2 9 22 2" />
+  </svg>
+)
+
+const SUBMIT_ENDPOINT = (import.meta.env.VITE_SUBMIT_ENDPOINT as string | undefined)?.trim() || '';
+
+function buildSubmissionPayload(
+  params: { kind: 'track'; track: TrackState } | { kind: 'mix'; mix: MixState; savedTracks: TrackState[] }
+): { name: string; payload: Record<string, unknown> } {
+  if (params.kind === 'track') {
+    const { id, name, author, notes, ...rest } = params.track;
+    return {
+      name: params.track.name,
+      payload: { id, name, author: author || '', notes: notes || '', ...rest },
+    };
+  }
+  const trackIdsInMix = new Set(params.mix.items.map(item => item.trackId));
+  const bundledTracks = params.savedTracks.filter(t => trackIdsInMix.has(t.id));
+  return {
+    name: params.mix.name,
+    payload: { type: 'doom-loop-mix', mix: params.mix, tracks: bundledTracks },
+  };
+}
+
+async function submitItemToCommunity(
+  kind: 'track' | 'mix',
+  name: string,
+  payload: Record<string, unknown>
+): Promise<{ mode: 'pr'; prUrl: string | null } | { mode: 'fallback'; fileName: string }> {
+  if (!SUBMIT_ENDPOINT) {
+    const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'submission';
+    const fileName = `${slug}.json`;
+    const jsonStr = JSON.stringify(payload, null, 2);
+    const blob = new Blob([jsonStr], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+
+    const label = kind === 'track' ? 'Track' : 'Mix';
+    const title = encodeURIComponent(`${label} Submission: ${name}`);
+    const body = encodeURIComponent(
+      `Please review my ${kind} submission!\n\n- [x] I agree to share this ${kind} in the Doom Loop Community library under the [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) license (allowing others to listen, embed, remix, and include it in mixes with attribution).\n\n*(Please drag and drop \`${fileName}\` here to attach it.)*`
+    );
+    window.open(`https://github.com/timpaul/doom-loop/issues/new?title=${title}&body=${body}`, '_blank');
+    return { mode: 'fallback', fileName };
+  }
+
+  const res = await fetch(SUBMIT_ENDPOINT, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ kind, payload, licenseAccepted: true }),
+  });
+  const data = await res.json().catch(() => ({})) as { ok?: boolean; prUrl?: string; error?: string };
+  if (!res.ok || !data.ok) {
+    throw new Error(data.error || 'Submission failed. Please try again.');
+  }
+  return { mode: 'pr', prUrl: data.prUrl || null };
+}
+
+function SubmitToCommunityModal(props: {
+  isOpen: boolean;
+  onClose: () => void;
+  onToast: (message: string) => void;
+} & ({ kind: 'track'; track: TrackState } | { kind: 'mix'; mix: MixState; savedTracks: TrackState[] })) {
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submittedPrUrl, setSubmittedPrUrl] = useState<string | null>(null);
+
+  if (!props.isOpen) return null;
+
+  const itemName = props.kind === 'track' ? props.track.name : props.mix.name;
+  const kindLabel = props.kind === 'track' ? 'track' : 'mix';
+
+  const handleClose = () => {
+    if (isSubmitting) return;
+    setSubmitError(null);
+    setSubmittedPrUrl(null);
+    props.onClose();
+  };
+
+  const handleConfirmSubmit = async () => {
+    if (isSubmitting) return;
+    setIsSubmitting(true);
+    setSubmitError(null);
+    try {
+      const built = props.kind === 'track'
+        ? buildSubmissionPayload({ kind: 'track', track: props.track })
+        : buildSubmissionPayload({ kind: 'mix', mix: props.mix, savedTracks: props.savedTracks });
+      const result = await submitItemToCommunity(props.kind, built.name, built.payload);
+      if (result.mode === 'fallback') {
+        props.onToast(`Downloaded ${result.fileName} — attach it to the GitHub issue.`);
+        handleClose();
+      } else {
+        setSubmittedPrUrl(result.prUrl || 'submitted');
+        props.onToast(`${props.kind === 'track' ? 'Track' : 'Mix'} submitted for review!`);
+      }
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : 'Submission failed. Please try again.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="modal-overlay" onClick={handleClose}>
+      <div className="modal-track-list" onClick={(e) => e.stopPropagation()}>
+        <div className="about-close-bar" style={{ marginTop: 0, marginBottom: '24px' }}>
+          <button
+            className="modal-close-btn about-close-btn"
+            onClick={handleClose}
+            aria-label="Close modal"
+            disabled={isSubmitting}
+          >
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <section className="welcome-panel">
+          <h2 className="welcome-title">
+            {submittedPrUrl ? 'Submission received' : `Submit ${kindLabel} to Community`}
+          </h2>
+
+          {submittedPrUrl ? (
+            <>
+              <p className="welcome-subtitle">
+                Thanks! <strong style={{ color: 'var(--text-primary)' }}>{itemName}</strong> has been submitted to the Community library for review.
+              </p>
+              {submittedPrUrl.startsWith('http') && (
+                <a
+                  href={submittedPrUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', textDecoration: 'underline' }}
+                >
+                  View submission on GitHub
+                </a>
+              )}
+              <div className="welcome-actions">
+                <button className="create-track-btn" onClick={handleClose}>
+                  Done
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="welcome-subtitle">
+                Submit <strong style={{ color: 'var(--text-primary)' }}>{itemName}</strong> to the Doom Loop Community library?
+              </p>
+              <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', textAlign: 'center', margin: 0, lineHeight: 1.5, maxWidth: '460px' }}>
+                By submitting to the Community library, you agree to share this {kindLabel} under{' '}
+                <a
+                  href="https://creativecommons.org/licenses/by/4.0/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ color: 'var(--text-primary)', textDecoration: 'underline' }}
+                >
+                  CC BY 4.0
+                </a>
+                , allowing others to listen, embed, remix, and include it in mixes with attribution.
+              </p>
+              {submitError && (
+                <p style={{ fontSize: '0.85rem', color: '#ff6b6b', textAlign: 'center', margin: 0 }}>
+                  {submitError}
+                </p>
+              )}
+              <div className="welcome-actions">
+                <button
+                  className="create-track-btn"
+                  onClick={handleConfirmSubmit}
+                  disabled={isSubmitting}
+                  style={{ opacity: isSubmitting ? 0.5 : 1 }}
+                >
+                  {isSubmitting ? 'Submitting…' : 'Submit to Community'}
+                </button>
+              </div>
+            </>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}
+
 const UngroupIcon = () => (
   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
     <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
@@ -2122,6 +2316,7 @@ function MixDetailScreen() {
   const [isMixInfoExpanded, setIsMixInfoExpanded] = useState(false);
   const [isAddTrackOpen, setIsAddTrackOpen] = useState(false);
   const [isEmbedOpen, setIsEmbedOpen] = useState(false);
+  const [isSubmitOpen, setIsSubmitOpen] = useState(false);
   const [selectedTracksToAdd, setSelectedTracksToAdd] = useState<string[]>([]);
   const [, setTick] = useState(0);
 
@@ -2672,6 +2867,7 @@ function MixDetailScreen() {
             <button
               type="button"
               className="detail-action-btn"
+              data-tooltip="Get an embed player for your website"
               onClick={() => setIsEmbedOpen(true)}
             >
               <EmbedIcon />
@@ -2680,6 +2876,7 @@ function MixDetailScreen() {
             <button
               type="button"
               className="detail-action-btn"
+              data-tooltip="Download this mix as a JSON file"
               onClick={() => exportMixJson(mix, state.savedTracks)}
             >
               <ExportIcon />
@@ -2688,6 +2885,16 @@ function MixDetailScreen() {
             <button
               type="button"
               className="detail-action-btn"
+              data-tooltip="Submit this mix to the Community library"
+              onClick={() => setIsSubmitOpen(true)}
+            >
+              <SubmitIcon />
+              <span>Submit</span>
+            </button>
+            <button
+              type="button"
+              className="detail-action-btn"
+              data-tooltip="Make a copy of this mix"
               onClick={() => {
                 dispatch({ type: 'DUPLICATE_MIX', payload: mix.id });
                 dispatch({ type: 'SET_TOAST', payload: 'Mix duplicated' });
@@ -2699,6 +2906,7 @@ function MixDetailScreen() {
             <button
               type="button"
               className="detail-action-btn destructive"
+              data-tooltip="Remove this mix from your library"
               onClick={() => {
                 if (state.playbackMode === 'mix' && state.currentMixId === mix.id) {
                   mixPlayer.stop();
@@ -2776,6 +2984,14 @@ function MixDetailScreen() {
         savedTracks={state.savedTracks}
         communityTracks={state.communityTracks}
         communityMixes={state.communityMixes}
+      />
+      <SubmitToCommunityModal
+        isOpen={isSubmitOpen}
+        onClose={() => setIsSubmitOpen(false)}
+        onToast={(msg) => dispatch({ type: 'SET_TOAST', payload: msg })}
+        kind="mix"
+        mix={mix}
+        savedTracks={state.savedTracks}
       />
     </div>
   );
@@ -2919,6 +3135,7 @@ function TrackDetailScreen() {
   const [isGroupSettingsExpanded, setIsGroupSettingsExpanded] = useState(false);
   const [isInfoExpanded, setIsInfoExpanded] = useState(false);
   const [isEmbedOpen, setIsEmbedOpen] = useState(false);
+  const [isSubmitOpen, setIsSubmitOpen] = useState(false);
 
   const currentTrack = state.savedTracks.find(t => t.id === id);
 
@@ -3742,6 +3959,7 @@ function TrackDetailScreen() {
             <button
               type="button"
               className="detail-action-btn"
+              data-tooltip="Get an embed player for your website"
               onClick={() => setIsEmbedOpen(true)}
             >
               <EmbedIcon />
@@ -3750,6 +3968,7 @@ function TrackDetailScreen() {
             <button
               type="button"
               className="detail-action-btn"
+              data-tooltip="Download this track as a JSON file"
               onClick={() => exportTrackJson(currentTrack)}
             >
               <ExportIcon />
@@ -3758,6 +3977,16 @@ function TrackDetailScreen() {
             <button
               type="button"
               className="detail-action-btn"
+              data-tooltip="Submit this track to the Community library"
+              onClick={() => setIsSubmitOpen(true)}
+            >
+              <SubmitIcon />
+              <span>Submit</span>
+            </button>
+            <button
+              type="button"
+              className="detail-action-btn"
+              data-tooltip="Make a copy of this track"
               onClick={() => {
                 dispatch({ type: 'DUPLICATE_TRACK', payload: currentTrack.id });
                 dispatch({ type: 'SET_TOAST', payload: 'Track duplicated' });
@@ -3769,6 +3998,7 @@ function TrackDetailScreen() {
             <button
               type="button"
               className="detail-action-btn destructive"
+              data-tooltip="Remove this track from your library"
               onClick={() => {
                 dispatch({ type: 'DELETE_TRACK', payload: currentTrack.id });
                 navigate('/tracks', { replace: true });
@@ -3790,6 +4020,13 @@ function TrackDetailScreen() {
         track={currentTrack}
         communityTracks={state.communityTracks}
         communityMixes={state.communityMixes}
+      />
+      <SubmitToCommunityModal
+        isOpen={isSubmitOpen}
+        onClose={() => setIsSubmitOpen(false)}
+        onToast={(msg) => dispatch({ type: 'SET_TOAST', payload: msg })}
+        kind="track"
+        track={currentTrack}
       />
     </div>
   );
@@ -4214,8 +4451,6 @@ function ListScreen({ listMode }: { listMode: 'tracks' | 'mixes' }) {
 
 
 
-const SUBMIT_ENDPOINT = (import.meta.env.VITE_SUBMIT_ENDPOINT as string | undefined)?.trim() || '';
-
 function CommunityListScreen({ listMode }: { listMode: 'tracks' | 'mixes' }) {
   const { state, dispatch } = useAppState();
   const navigate = useNavigate();
@@ -4238,79 +4473,37 @@ function CommunityListScreen({ listMode }: { listMode: 'tracks' | 'mixes' }) {
     setSubmittedPrUrl(null);
   };
 
-  const fallbackDownloadAndOpenIssue = (kind: 'track' | 'mix', name: string, payload: unknown) => {
-    const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'submission';
-    const fileName = `${slug}.json`;
-    const jsonStr = JSON.stringify(payload, null, 2);
-    const blob = new Blob([jsonStr], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = fileName;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-
-    dispatch({ type: 'SET_TOAST', payload: `Downloaded ${fileName} — attach it to the GitHub issue.` });
-
-    const label = kind === 'track' ? 'Track' : 'Mix';
-    const title = encodeURIComponent(`${label} Submission: ${name}`);
-    const body = encodeURIComponent(
-      `Please review my ${kind} submission!\n\n- [x] I agree to share this ${kind} in the Doom Loop Community library under the [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) license (allowing others to listen, embed, remix, and include it in mixes with attribution).\n\n*(Please drag and drop \`${fileName}\` here to attach it.)*`
-    );
-    const issueUrl = `https://github.com/timpaul/doom-loop/issues/new?title=${title}&body=${body}`;
-    window.open(issueUrl, '_blank');
-
-    setIsSubmitOpen(false);
-    setSelectedItemToSubmit(null);
-    setSubmitError(null);
-  };
-
   const handleSubmit = async () => {
     if (!selectedItemToSubmit || isSubmitting) return;
 
     let kind: 'track' | 'mix';
-    let itemName: string;
-    let payload: Record<string, unknown>;
+    let built: { name: string; payload: Record<string, unknown> };
 
     if (listMode === 'tracks') {
       const track = state.savedTracks.find(t => t.id === selectedItemToSubmit);
       if (!track) return;
-      const { id, name, author, notes, ...rest } = track;
       kind = 'track';
-      itemName = track.name;
-      payload = { id, name, author: author || '', notes: notes || '', ...rest };
+      built = buildSubmissionPayload({ kind: 'track', track });
     } else {
       const mix = state.savedMixes.find(m => m.id === selectedItemToSubmit);
       if (!mix) return;
-      const trackIdsInMix = new Set(mix.items.map(item => item.trackId));
-      const bundledTracks = state.savedTracks.filter(track => trackIdsInMix.has(track.id));
       kind = 'mix';
-      itemName = mix.name;
-      payload = { type: 'doom-loop-mix', mix, tracks: bundledTracks };
-    }
-
-    if (!SUBMIT_ENDPOINT) {
-      fallbackDownloadAndOpenIssue(kind, itemName, payload);
-      return;
+      built = buildSubmissionPayload({ kind: 'mix', mix, savedTracks: state.savedTracks });
     }
 
     setIsSubmitting(true);
     setSubmitError(null);
 
     try {
-      const res = await fetch(SUBMIT_ENDPOINT, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ kind, payload, licenseAccepted: true }),
-      });
-      const data = await res.json().catch(() => ({})) as { ok?: boolean; prUrl?: string; error?: string };
-      if (!res.ok || !data.ok) {
-        throw new Error(data.error || 'Submission failed. Please try again.');
+      const result = await submitItemToCommunity(kind, built.name, built.payload);
+      if (result.mode === 'fallback') {
+        dispatch({ type: 'SET_TOAST', payload: `Downloaded ${result.fileName} — attach it to the GitHub issue.` });
+        setIsSubmitOpen(false);
+        setSelectedItemToSubmit(null);
+      } else {
+        setSubmittedPrUrl(result.prUrl || 'submitted');
+        dispatch({ type: 'SET_TOAST', payload: `${kind === 'track' ? 'Track' : 'Mix'} submitted for review!` });
       }
-      setSubmittedPrUrl(data.prUrl || null);
-      dispatch({ type: 'SET_TOAST', payload: `${kind === 'track' ? 'Track' : 'Mix'} submitted for review!` });
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : 'Submission failed. Please try again.');
     } finally {
@@ -4529,102 +4722,113 @@ function CommunityListScreen({ listMode }: { listMode: 'tracks' | 'mixes' }) {
       </main>
 
       {isSubmitOpen && (
-        <div className="modal-overlay">
-          <div className="modal-track-list">
-            <div className="modal-header">
-              <div style={{ width: '40px' }} />
-              <h2 className="modal-title">
-                {submittedPrUrl
-                  ? 'Submission received'
-                  : listMode === 'tracks'
-                    ? 'Select track to submit'
-                    : 'Select mix to submit'}
-              </h2>
-              <button className="modal-close-btn" onClick={closeSubmitModal} aria-label="Close modal" disabled={isSubmitting}>
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round">
+        <div className="modal-overlay" onClick={closeSubmitModal}>
+          <div className="modal-track-list" onClick={(e) => e.stopPropagation()}>
+            <div className="about-close-bar" style={{ marginTop: 0, marginBottom: '24px' }}>
+              <button
+                className="modal-close-btn about-close-btn"
+                onClick={closeSubmitModal}
+                aria-label="Close modal"
+                disabled={isSubmitting}
+              >
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                   <line x1="18" y1="6" x2="6" y2="18"></line>
                   <line x1="6" y1="6" x2="18" y2="18"></line>
                 </svg>
               </button>
             </div>
 
-            {submittedPrUrl ? (
-              <div style={{ padding: '16px 8px', textAlign: 'center', display: 'flex', flexDirection: 'column', gap: '16px', alignItems: 'center' }}>
-                <p style={{ margin: 0, color: 'var(--text-primary)', lineHeight: 1.5 }}>
-                  Thanks! Your {listMode === 'tracks' ? 'track' : 'mix'} has been submitted to the Community library for review.
-                </p>
-                <a
-                  href={submittedPrUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', textDecoration: 'underline' }}
-                >
-                  View submission on GitHub
-                </a>
-                <div className="modal-actions" style={{ width: '100%' }}>
-                  <button className="create-track-btn" onClick={closeSubmitModal}>
-                    Done
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <>
-                {submittableItems.length === 0 ? (
-                  <p className="empty-state" style={{ padding: '20px', color: '#888' }}>
-                    {listMode === 'tracks' ? 'No saved tracks to submit.' : 'No saved mixes to submit.'}
+            <section className="welcome-panel">
+              <h2 className="welcome-title">
+                {submittedPrUrl
+                  ? 'Submission received'
+                  : listMode === 'tracks'
+                    ? 'Select track to submit'
+                    : 'Select mix to submit'}
+              </h2>
+
+              {submittedPrUrl ? (
+                <>
+                  <p className="welcome-subtitle">
+                    Thanks! Your {listMode === 'tracks' ? 'track' : 'mix'} has been submitted to the Community library for review.
                   </p>
-                ) : (
-                  submittableItems.map(item => {
-                    const isSelected = selectedItemToSubmit === item.id;
-                    return (
-                      <div
-                        key={item.id}
-                        className={`modal-track-item ${isSelected ? 'selected' : ''}`}
-                        onClick={() => {
-                          if (!isSubmitting) {
-                            setSelectedItemToSubmit(isSelected ? null : item.id);
-                            setSubmitError(null);
-                          }
-                        }}
-                      >
-                        <div className="custom-checkbox" />
-                        <span style={{ fontSize: '1.1rem' }}>{item.name}</span>
-                      </div>
-                    );
-                  })
-                )}
+                  {submittedPrUrl.startsWith('http') && (
+                    <a
+                      href={submittedPrUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', textDecoration: 'underline' }}
+                    >
+                      View submission on GitHub
+                    </a>
+                  )}
+                  <div className="welcome-actions">
+                    <button className="create-track-btn" onClick={closeSubmitModal}>
+                      Done
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  {submittableItems.length === 0 ? (
+                    <p className="welcome-subtitle">
+                      {listMode === 'tracks' ? 'No saved tracks to submit.' : 'No saved mixes to submit.'}
+                    </p>
+                  ) : (
+                    <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '10px', textAlign: 'left', marginTop: '4px' }}>
+                      {submittableItems.map(item => {
+                        const isSelected = selectedItemToSubmit === item.id;
+                        return (
+                          <div
+                            key={item.id}
+                            className={`modal-track-item ${isSelected ? 'selected' : ''}`}
+                            onClick={() => {
+                              if (!isSubmitting) {
+                                setSelectedItemToSubmit(isSelected ? null : item.id);
+                                setSubmitError(null);
+                              }
+                            }}
+                          >
+                            <div className="custom-checkbox" />
+                            <span style={{ fontSize: '1.1rem' }}>{item.name}</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
 
-                <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', textAlign: 'center', margin: '12px 0 4px', lineHeight: 1.45 }}>
-                  By submitting to the Community library, you agree to share this {listMode === 'tracks' ? 'track' : 'mix'} under{' '}
-                  <a
-                    href="https://creativecommons.org/licenses/by/4.0/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    style={{ color: 'var(--text-primary)', textDecoration: 'underline' }}
-                  >
-                    CC BY 4.0
-                  </a>
-                  , allowing others to listen, embed, remix, and include it in mixes with attribution.
-                </p>
-
-                {submitError && (
-                  <p style={{ fontSize: '0.85rem', color: '#ff6b6b', textAlign: 'center', margin: '4px 0 0' }}>
-                    {submitError}
+                  <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', textAlign: 'center', margin: '4px 0 0', lineHeight: 1.5, maxWidth: '460px' }}>
+                    By submitting to the Community library, you agree to share this {listMode === 'tracks' ? 'track' : 'mix'} under{' '}
+                    <a
+                      href="https://creativecommons.org/licenses/by/4.0/"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ color: 'var(--text-primary)', textDecoration: 'underline' }}
+                    >
+                      CC BY 4.0
+                    </a>
+                    , allowing others to listen, embed, remix, and include it in mixes with attribution.
                   </p>
-                )}
 
-                <div className="modal-actions">
-                  <button
-                    className="create-track-btn"
-                    onClick={handleSubmit}
-                    disabled={!selectedItemToSubmit || isSubmitting}
-                    style={{ opacity: !selectedItemToSubmit || isSubmitting ? 0.5 : 1 }}
-                  >
-                    {isSubmitting ? 'Submitting…' : 'Submit to Community'}
-                  </button>
-                </div>
-              </>
-            )}
+                  {submitError && (
+                    <p style={{ fontSize: '0.85rem', color: '#ff6b6b', textAlign: 'center', margin: 0 }}>
+                      {submitError}
+                    </p>
+                  )}
+
+                  <div className="welcome-actions">
+                    <button
+                      className="create-track-btn"
+                      onClick={handleSubmit}
+                      disabled={!selectedItemToSubmit || isSubmitting}
+                      style={{ opacity: !selectedItemToSubmit || isSubmitting ? 0.5 : 1 }}
+                    >
+                      {isSubmitting ? 'Submitting…' : 'Submit to Community'}
+                    </button>
+                  </div>
+                </>
+              )}
+            </section>
           </div>
         </div>
       )}
@@ -4917,6 +5121,7 @@ function CommunityTrackDetailScreen() {
           <button
             type="button"
             className="detail-action-btn"
+            data-tooltip="Get an embed player for your website"
             onClick={() => setIsEmbedOpen(true)}
           >
             <EmbedIcon />
@@ -5168,6 +5373,7 @@ function CommunityMixDetailScreen() {
           <button
             type="button"
             className="detail-action-btn"
+            data-tooltip="Get an embed player for your website"
             onClick={() => setIsEmbedOpen(true)}
           >
             <EmbedIcon />
