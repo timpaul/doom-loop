@@ -1018,6 +1018,14 @@ input[type="range"]:focus-visible::-webkit-slider-thumb {
     margin-top: 8px;
 }
 
+.detail-actions-stack {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    margin-top: 30px;
+}
+
 .detail-actions-row {
     display: flex;
     flex-wrap: wrap;
@@ -1025,6 +1033,10 @@ input[type="range"]:focus-visible::-webkit-slider-thumb {
     justify-content: center;
     gap: 10px;
     margin-top: 30px;
+}
+
+.detail-actions-stack .detail-actions-row {
+    margin-top: 0;
 }
 
 .detail-action-btn {
@@ -1233,6 +1245,103 @@ body.embed-mode #root {
     font-size: 0.85rem;
     color: var(--text-secondary);
     line-height: 1.45;
+}
+
+.ai-compose-modal {
+    max-width: 560px;
+}
+
+.ai-idea-textarea {
+    font-family: inherit;
+    font-size: 0.9rem;
+    word-break: normal;
+}
+
+.ai-prompt-preview {
+    word-break: normal;
+    white-space: pre-wrap;
+    color: var(--text-secondary);
+}
+
+.ai-paste-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.ai-file-link {
+    background: transparent;
+    border: none;
+    color: var(--accent-color);
+    font-size: 0.8rem;
+    padding: 0;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.ai-file-link:hover {
+    opacity: 0.85;
+}
+
+.ai-paste-textarea {
+    word-break: normal;
+    resize: vertical;
+    min-height: 140px;
+}
+
+.ai-paste-textarea.drag-over {
+    border-color: var(--accent-color);
+    background-color: rgba(255, 255, 255, 0.04);
+}
+
+.ai-validation-box {
+    border-radius: 12px;
+    padding: 12px 14px;
+    font-size: 0.85rem;
+    line-height: 1.45;
+    border: 1px solid var(--border-color);
+    background-color: rgba(255, 255, 255, 0.03);
+}
+
+.ai-validation-box.valid {
+    border-color: rgba(120, 220, 160, 0.35);
+    background-color: rgba(120, 220, 160, 0.07);
+}
+
+.ai-validation-box.error {
+    border-color: rgba(255, 110, 110, 0.4);
+    background-color: rgba(255, 110, 110, 0.08);
+    color: #ff9c9c;
+}
+
+.ai-validation-title {
+    font-weight: 500;
+    color: var(--text-primary);
+}
+
+.ai-validation-box.error .ai-validation-title {
+    color: #ff9c9c;
+}
+
+.ai-validation-list {
+    margin: 6px 0 0;
+    padding-left: 18px;
+    color: var(--text-secondary);
+    font-size: 0.8rem;
+}
+
+.ai-validation-list.warning {
+    color: #f3c97b;
+}
+
+.ai-modal-actions {
+    margin-top: 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
 }
 
 .add-noise-btn {

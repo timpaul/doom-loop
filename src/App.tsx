@@ -18,7 +18,9 @@ import { RateSlider } from './components/RateSlider'
 import { MobileActionMenu } from './components/MobileActionMenu'
 import { EmbedModal } from './components/EmbedModal'
 import { EmbedPlayer } from './components/EmbedPlayer'
+import { AiComposeModal } from './components/AiComposeModal'
 import { decodeEmbedPayload, type EmbeddedMixPayload } from './utils/embed'
+import { parseAndFixPatchInput } from './utils/aiPatch'
 import { consumePendingOptOutToast, getPlaybackSourceForPath, handleAnalyticsOptOutFromUrl, initAnalytics, trackPageView, trackPlayback } from './utils/analytics'
 
 function exportTrackJson(track: TrackState) {
@@ -308,6 +310,16 @@ const EmbedIcon = () => (
   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
     <polyline points="16 18 22 12 16 6" />
     <polyline points="8 6 2 12 8 18" />
+  </svg>
+)
+
+const SparkleIcon = () => (
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z" />
+    <path d="M19 3v3" />
+    <path d="M20.5 4.5h-3" />
+    <path d="M5 17v3" />
+    <path d="M6.5 18.5h-3" />
   </svg>
 )
 
@@ -2316,6 +2328,7 @@ function MixDetailScreen() {
   const [isMixInfoExpanded, setIsMixInfoExpanded] = useState(false);
   const [isAddTrackOpen, setIsAddTrackOpen] = useState(false);
   const [isEmbedOpen, setIsEmbedOpen] = useState(false);
+  const [isAiComposeOpen, setIsAiComposeOpen] = useState(false);
   const [isSubmitOpen, setIsSubmitOpen] = useState(false);
   const [selectedTracksToAdd, setSelectedTracksToAdd] = useState<string[]>([]);
   const [, setTick] = useState(0);
@@ -2863,61 +2876,74 @@ function MixDetailScreen() {
             setSelectedTracksToAdd([]);
             setIsAddTrackOpen(true);
           }}>Add tracks</button>
-          <div className="detail-actions-row">
-            <button
-              type="button"
-              className="detail-action-btn"
-              data-tooltip="Get an embed player for your website"
-              onClick={() => setIsEmbedOpen(true)}
-            >
-              <EmbedIcon />
-              <span>Embed</span>
-            </button>
-            <button
-              type="button"
-              className="detail-action-btn"
-              data-tooltip="Download this mix as a JSON file"
-              onClick={() => exportMixJson(mix, state.savedTracks)}
-            >
-              <ExportIcon />
-              <span>Export</span>
-            </button>
-            <button
-              type="button"
-              className="detail-action-btn"
-              data-tooltip="Submit this mix to the Community library"
-              onClick={() => setIsSubmitOpen(true)}
-            >
-              <SubmitIcon />
-              <span>Submit</span>
-            </button>
-            <button
-              type="button"
-              className="detail-action-btn"
-              data-tooltip="Make a copy of this mix"
-              onClick={() => {
-                dispatch({ type: 'DUPLICATE_MIX', payload: mix.id });
-                dispatch({ type: 'SET_TOAST', payload: 'Mix duplicated' });
-              }}
-            >
-              <DuplicateIcon />
-              <span>Duplicate</span>
-            </button>
-            <button
-              type="button"
-              className="detail-action-btn destructive"
-              data-tooltip="Remove this mix from your library"
-              onClick={() => {
-                if (state.playbackMode === 'mix' && state.currentMixId === mix.id) {
-                  mixPlayer.stop();
-                }
-                dispatch({ type: 'DELETE_MIX', payload: mix.id });
-                navigate('/mixes', { replace: true });
-              }}
-            >
-              <TrashIcon />
-              <span>Delete</span>
-            </button>
+          <div className="detail-actions-stack">
+            <div className="detail-actions-row">
+              <button
+                type="button"
+                className="detail-action-btn"
+                data-tooltip="Copy a prompt for any LLM or paste AI-generated JSON"
+                onClick={() => setIsAiComposeOpen(true)}
+              >
+                <SparkleIcon />
+                <span>AI</span>
+              </button>
+              <button
+                type="button"
+                className="detail-action-btn"
+                data-tooltip="Get an embed player for your website"
+                onClick={() => setIsEmbedOpen(true)}
+              >
+                <EmbedIcon />
+                <span>Embed</span>
+              </button>
+              <button
+                type="button"
+                className="detail-action-btn"
+                data-tooltip="Download this mix as a JSON file"
+                onClick={() => exportMixJson(mix, state.savedTracks)}
+              >
+                <ExportIcon />
+                <span>Export</span>
+              </button>
+              <button
+                type="button"
+                className="detail-action-btn"
+                data-tooltip="Submit this mix to the Community library"
+                onClick={() => setIsSubmitOpen(true)}
+              >
+                <SubmitIcon />
+                <span>Submit</span>
+              </button>
+            </div>
+            <div className="detail-actions-row">
+              <button
+                type="button"
+                className="detail-action-btn"
+                data-tooltip="Make a copy of this mix"
+                onClick={() => {
+                  dispatch({ type: 'DUPLICATE_MIX', payload: mix.id });
+                  dispatch({ type: 'SET_TOAST', payload: 'Mix duplicated' });
+                }}
+              >
+                <DuplicateIcon />
+                <span>Duplicate</span>
+              </button>
+              <button
+                type="button"
+                className="detail-action-btn destructive"
+                data-tooltip="Remove this mix from your library"
+                onClick={() => {
+                  if (state.playbackMode === 'mix' && state.currentMixId === mix.id) {
+                    mixPlayer.stop();
+                  }
+                  dispatch({ type: 'DELETE_MIX', payload: mix.id });
+                  navigate('/mixes', { replace: true });
+                }}
+              >
+                <TrashIcon />
+                <span>Delete</span>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -2984,6 +3010,27 @@ function MixDetailScreen() {
         savedTracks={state.savedTracks}
         communityTracks={state.communityTracks}
         communityMixes={state.communityMixes}
+      />
+      <AiComposeModal
+        isOpen={isAiComposeOpen}
+        onClose={() => setIsAiComposeOpen(false)}
+        currentMix={mix}
+        savedTracks={state.savedTracks}
+        communityTracks={state.communityTracks}
+        onToast={(msg) => dispatch({ type: 'SET_TOAST', payload: msg })}
+        onImportTrack={(track) => {
+          const newId = `track-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+          dispatch({ type: 'IMPORT_TRACK', payload: { ...track, id: newId, _preserveId: true } });
+          navigate(`/tracks/${encodeURIComponent(newId)}`);
+        }}
+        onImportMix={(importedMix, tracks) => {
+          const newId = `mix-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+          dispatch({
+            type: 'IMPORT_MIX',
+            payload: { mix: { ...importedMix, id: newId }, tracks, preserveId: true },
+          });
+          navigate(`/mixes/${encodeURIComponent(newId)}`);
+        }}
       />
       <SubmitToCommunityModal
         isOpen={isSubmitOpen}
@@ -3135,6 +3182,7 @@ function TrackDetailScreen() {
   const [isGroupSettingsExpanded, setIsGroupSettingsExpanded] = useState(false);
   const [isInfoExpanded, setIsInfoExpanded] = useState(false);
   const [isEmbedOpen, setIsEmbedOpen] = useState(false);
+  const [isAiComposeOpen, setIsAiComposeOpen] = useState(false);
   const [isSubmitOpen, setIsSubmitOpen] = useState(false);
 
   const currentTrack = state.savedTracks.find(t => t.id === id);
@@ -3955,58 +4003,71 @@ function TrackDetailScreen() {
 
         <div className="add-noise-container">
           <button className="add-noise-btn" onClick={addSound}>Add a sound</button>
-          <div className="detail-actions-row">
-            <button
-              type="button"
-              className="detail-action-btn"
-              data-tooltip="Get an embed player for your website"
-              onClick={() => setIsEmbedOpen(true)}
-            >
-              <EmbedIcon />
-              <span>Embed</span>
-            </button>
-            <button
-              type="button"
-              className="detail-action-btn"
-              data-tooltip="Download this track as a JSON file"
-              onClick={() => exportTrackJson(currentTrack)}
-            >
-              <ExportIcon />
-              <span>Export</span>
-            </button>
-            <button
-              type="button"
-              className="detail-action-btn"
-              data-tooltip="Submit this track to the Community library"
-              onClick={() => setIsSubmitOpen(true)}
-            >
-              <SubmitIcon />
-              <span>Submit</span>
-            </button>
-            <button
-              type="button"
-              className="detail-action-btn"
-              data-tooltip="Make a copy of this track"
-              onClick={() => {
-                dispatch({ type: 'DUPLICATE_TRACK', payload: currentTrack.id });
-                dispatch({ type: 'SET_TOAST', payload: 'Track duplicated' });
-              }}
-            >
-              <DuplicateIcon />
-              <span>Duplicate</span>
-            </button>
-            <button
-              type="button"
-              className="detail-action-btn destructive"
-              data-tooltip="Remove this track from your library"
-              onClick={() => {
-                dispatch({ type: 'DELETE_TRACK', payload: currentTrack.id });
-                navigate('/tracks', { replace: true });
-              }}
-            >
-              <TrashIcon />
-              <span>Delete</span>
-            </button>
+          <div className="detail-actions-stack">
+            <div className="detail-actions-row">
+              <button
+                type="button"
+                className="detail-action-btn"
+                data-tooltip="Copy a prompt for any LLM or paste AI-generated JSON"
+                onClick={() => setIsAiComposeOpen(true)}
+              >
+                <SparkleIcon />
+                <span>AI</span>
+              </button>
+              <button
+                type="button"
+                className="detail-action-btn"
+                data-tooltip="Get an embed player for your website"
+                onClick={() => setIsEmbedOpen(true)}
+              >
+                <EmbedIcon />
+                <span>Embed</span>
+              </button>
+              <button
+                type="button"
+                className="detail-action-btn"
+                data-tooltip="Download this track as a JSON file"
+                onClick={() => exportTrackJson(currentTrack)}
+              >
+                <ExportIcon />
+                <span>Export</span>
+              </button>
+              <button
+                type="button"
+                className="detail-action-btn"
+                data-tooltip="Submit this track to the Community library"
+                onClick={() => setIsSubmitOpen(true)}
+              >
+                <SubmitIcon />
+                <span>Submit</span>
+              </button>
+            </div>
+            <div className="detail-actions-row">
+              <button
+                type="button"
+                className="detail-action-btn"
+                data-tooltip="Make a copy of this track"
+                onClick={() => {
+                  dispatch({ type: 'DUPLICATE_TRACK', payload: currentTrack.id });
+                  dispatch({ type: 'SET_TOAST', payload: 'Track duplicated' });
+                }}
+              >
+                <DuplicateIcon />
+                <span>Duplicate</span>
+              </button>
+              <button
+                type="button"
+                className="detail-action-btn destructive"
+                data-tooltip="Remove this track from your library"
+                onClick={() => {
+                  dispatch({ type: 'DELETE_TRACK', payload: currentTrack.id });
+                  navigate('/tracks', { replace: true });
+                }}
+              >
+                <TrashIcon />
+                <span>Delete</span>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -4020,6 +4081,31 @@ function TrackDetailScreen() {
         track={currentTrack}
         communityTracks={state.communityTracks}
         communityMixes={state.communityMixes}
+      />
+      <AiComposeModal
+        isOpen={isAiComposeOpen}
+        onClose={() => setIsAiComposeOpen(false)}
+        currentTrack={currentTrack}
+        savedTracks={state.savedTracks}
+        communityTracks={state.communityTracks}
+        onToast={(msg) => dispatch({ type: 'SET_TOAST', payload: msg })}
+        onImportTrack={(track, mode) => {
+          if (mode === 'replace') {
+            dispatch({ type: 'REPLACE_TRACK', payload: { id: currentTrack.id, track } });
+          } else {
+            const newId = `track-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+            dispatch({ type: 'IMPORT_TRACK', payload: { ...track, id: newId, _preserveId: true } });
+            navigate(`/tracks/${encodeURIComponent(newId)}`);
+          }
+        }}
+        onImportMix={(importedMix, tracks) => {
+          const newId = `mix-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+          dispatch({
+            type: 'IMPORT_MIX',
+            payload: { mix: { ...importedMix, id: newId }, tracks, preserveId: true },
+          });
+          navigate(`/mixes/${encodeURIComponent(newId)}`);
+        }}
       />
       <SubmitToCommunityModal
         isOpen={isSubmitOpen}
@@ -4113,21 +4199,24 @@ function ListScreen({ listMode }: { listMode: 'tracks' | 'mixes' }) {
 
     const reader = new FileReader();
     reader.onload = (event) => {
-      try {
-        const json = JSON.parse(event.target?.result as string);
-        if (json.type === 'doom-loop-mix' && json.mix) {
-          dispatch({ type: 'IMPORT_MIX', payload: { mix: json.mix, tracks: json.tracks || [] } });
-        } else {
-          dispatch({ type: 'IMPORT_TRACK', payload: json });
-        }
-      } catch (err) {
-        console.error("Invalid JSON file", err);
+      const raw = typeof event.target?.result === 'string' ? event.target.result : '';
+      const parsed = parseAndFixPatchInput(raw);
+      if (!parsed.ok) {
+        console.error("Invalid JSON file:", parsed.error);
         dispatch({ type: 'SET_TOAST', payload: "Invalid file." });
+        return;
+      }
+      if (parsed.result.kind === 'mix') {
+        dispatch({ type: 'IMPORT_MIX', payload: { mix: parsed.result.mix, tracks: parsed.result.tracks } });
+      } else {
+        dispatch({ type: 'IMPORT_TRACK', payload: parsed.result.track });
       }
     };
     reader.readAsText(file);
     e.target.value = '';
   };
+
+  const [isAiComposeOpen, setIsAiComposeOpen] = useState(false);
 
   const handleExportTrack = (e: React.MouseEvent | undefined, track: TrackState) => {
     e?.stopPropagation();
@@ -4188,11 +4277,14 @@ function ListScreen({ listMode }: { listMode: 'tracks' | 'mixes' }) {
               </button>
             </div>
             <div className="welcome-links">
-              <button type="button" className="detail-action-btn" onClick={() => navigate('/docs')}>
-                Read the docs
+              <button type="button" className="detail-action-btn" onClick={() => setIsAiComposeOpen(true)}>
+                Compose with AI
               </button>
               <button type="button" className="detail-action-btn" onClick={handleImportClick}>
-                Import an existing track or mix
+                Import a JSON file
+              </button>
+              <button type="button" className="detail-action-btn" onClick={() => navigate('/docs')}>
+                Read the docs
               </button>
             </div>
             <input
@@ -4330,6 +4422,7 @@ function ListScreen({ listMode }: { listMode: 'tracks' | 'mixes' }) {
                 <div className="create-track-container">
                   <button className="create-track-btn" onClick={handleCreateNewTrack}>Create new track</button>
                   <div className="detail-actions-row">
+                    <button type="button" className="detail-action-btn" onClick={() => setIsAiComposeOpen(true)}>Compose with AI</button>
                     <button type="button" className="detail-action-btn" onClick={handleImportClick}>Import track</button>
                     <button type="button" className="detail-action-btn" onClick={() => navigate('/community/mixes')}>Browse community</button>
                   </div>
@@ -4436,6 +4529,7 @@ function ListScreen({ listMode }: { listMode: 'tracks' | 'mixes' }) {
                 <div className="create-track-container">
                   <button className="create-track-btn" onClick={handleCreateNewMix}>Create new mix</button>
                   <div className="detail-actions-row">
+                    <button type="button" className="detail-action-btn" onClick={() => setIsAiComposeOpen(true)}>Compose with AI</button>
                     <button type="button" className="detail-action-btn" onClick={handleImportClick}>Import mix</button>
                     <button type="button" className="detail-action-btn" onClick={() => navigate('/community/mixes')}>Browse community</button>
                   </div>
@@ -4452,6 +4546,27 @@ function ListScreen({ listMode }: { listMode: 'tracks' | 'mixes' }) {
           </main>
         </>
       )}
+      <AiComposeModal
+        isOpen={isAiComposeOpen}
+        onClose={() => setIsAiComposeOpen(false)}
+        defaultKind={listMode === 'mixes' ? 'mix' : 'track'}
+        savedTracks={state.savedTracks}
+        communityTracks={state.communityTracks}
+        onToast={(msg) => dispatch({ type: 'SET_TOAST', payload: msg })}
+        onImportTrack={(track) => {
+          const newId = `track-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+          dispatch({ type: 'IMPORT_TRACK', payload: { ...track, id: newId, _preserveId: true } });
+          navigate(`/tracks/${encodeURIComponent(newId)}`);
+        }}
+        onImportMix={(importedMix, tracks) => {
+          const newId = `mix-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+          dispatch({
+            type: 'IMPORT_MIX',
+            payload: { mix: { ...importedMix, id: newId }, tracks, preserveId: true },
+          });
+          navigate(`/mixes/${encodeURIComponent(newId)}`);
+        }}
+      />
     </div>
   );
 }
@@ -5401,7 +5516,7 @@ function CommunityMixDetailScreen() {
   );
 }
 
-function ImportSharedScreen({ kind }: { kind: 'track' | 'mix' }) {
+function ImportSharedScreen({ kind }: { kind: 'track' | 'mix' | 'auto' }) {
   const { state, dispatch } = useAppState();
   const navigate = useNavigate();
   const location = useLocation();
@@ -5415,39 +5530,44 @@ function ImportSharedScreen({ kind }: { kind: 'track' | 'mix' }) {
     const data = params.get('d');
     if (!data) {
       dispatch({ type: 'SET_TOAST', payload: 'Invalid share link.' });
-      navigate(kind === 'track' ? '/tracks' : '/mixes', { replace: true });
+      navigate(kind === 'mix' ? '/mixes' : '/tracks', { replace: true });
       return;
     }
 
     (async () => {
       try {
-        if (kind === 'track') {
-          const track = await decodeEmbedPayload<TrackState>(data);
+        const decoded = await decodeEmbedPayload<TrackState | EmbeddedMixPayload>(data);
+        const parsed = parseAndFixPatchInput(JSON.stringify(decoded));
+        if (!parsed.ok) {
+          throw new Error(parsed.error);
+        }
+
+        if (parsed.result.kind === 'track' && kind !== 'mix') {
+          const track = parsed.result.track;
           const targetId = track.id || `track-${Date.now()}`;
           const existing = state.savedTracks.find(t => t.id === targetId);
           if (!existing) {
             dispatch({ type: 'IMPORT_TRACK', payload: { ...track, id: targetId, _preserveId: true } });
           }
           navigate(`/tracks/${encodeURIComponent(targetId)}`, { replace: true });
-        } else {
-          const payload = await decodeEmbedPayload<EmbeddedMixPayload>(data);
-          if (!payload?.mix) {
-            throw new Error('Missing mix payload');
-          }
-          const targetId = payload.mix.id || `mix-${Date.now()}`;
+        } else if (parsed.result.kind === 'mix' && kind !== 'track') {
+          const { mix, tracks } = parsed.result;
+          const targetId = mix.id || `mix-${Date.now()}`;
           const existing = state.savedMixes.find(m => m.id === targetId);
           if (!existing) {
             dispatch({
               type: 'IMPORT_MIX',
-              payload: { mix: { ...payload.mix, id: targetId }, tracks: payload.tracks || [], preserveId: true },
+              payload: { mix: { ...mix, id: targetId }, tracks, preserveId: true },
             });
           }
           navigate(`/mixes/${encodeURIComponent(targetId)}`, { replace: true });
+        } else {
+          throw new Error(`Payload did not match expected ${kind} type`);
         }
       } catch (err) {
         console.error('Failed to open shared embed:', err);
-        dispatch({ type: 'SET_TOAST', payload: `Could not open shared ${kind}.` });
-        navigate(kind === 'track' ? '/tracks' : '/mixes', { replace: true });
+        dispatch({ type: 'SET_TOAST', payload: `Could not open shared ${kind === 'auto' ? 'patch' : kind}.` });
+        navigate(kind === 'mix' ? '/mixes' : '/tracks', { replace: true });
       }
     })();
   }, [kind, location.search, state.savedTracks, state.savedMixes, dispatch, navigate]);
@@ -5649,6 +5769,7 @@ function App() {
         <Route path="/community/mixes" element={<CommunityListScreen listMode="mixes" />} />
         <Route path="/community/mixes/:id" element={<CommunityMixDetailScreen />} />
 
+        <Route path="/import" element={<ImportSharedScreen kind="auto" />} />
         <Route path="/import/track" element={<ImportSharedScreen kind="track" />} />
         <Route path="/import/mix" element={<ImportSharedScreen kind="mix" />} />
         <Route path="/embed/*" element={<EmbedPlayer />} />

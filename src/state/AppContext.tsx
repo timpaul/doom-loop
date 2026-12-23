@@ -122,6 +122,7 @@ export type Action =
     | { type: 'DELETE_TRACK'; payload: string }
     | { type: 'DUPLICATE_TRACK'; payload: string }
     | { type: 'IMPORT_TRACK'; payload: any }
+    | { type: 'REPLACE_TRACK'; payload: { id: string; track: TrackState } }
     | { type: 'CREATE_MIX' }
     | { type: 'DELETE_MIX'; payload: string }
     | { type: 'DUPLICATE_MIX'; payload: string }
@@ -768,6 +769,29 @@ const appReducer = (state: AppState, action: Action): AppState => {
                 console.error("Failed to import track", e);
                 newState.toastMessage = "Failed to import track";
             }
+            break;
+        }
+        case 'REPLACE_TRACK': {
+            const { id, track } = action.payload;
+            const migratedSounds = Array.isArray(track.sounds) ? track.sounds.map(migrateSound) : [];
+            const updatedTrack: TrackState = {
+                ...track,
+                id,
+                name: track.name || state.currentTrackName,
+                sounds: migratedSounds,
+                soundGroups: Array.isArray(track.soundGroups) ? track.soundGroups : []
+            };
+            const exists = state.savedTracks.some(t => t.id === id);
+            newState.savedTracks = exists
+                ? state.savedTracks.map(t => (t.id === id ? updatedTrack : t))
+                : [...state.savedTracks, updatedTrack];
+            if (state.currentTrackId === id) {
+                newState.currentTrackName = updatedTrack.name;
+                newState.sounds = updatedTrack.sounds;
+                newState.soundGroups = updatedTrack.soundGroups || [];
+                newState.expandedId = updatedTrack.sounds.length > 0 ? updatedTrack.sounds[0].id : '';
+            }
+            newState.toastMessage = "Track updated";
             break;
         }
         case 'IMPORT_MIX': {
