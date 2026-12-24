@@ -1,0 +1,76 @@
+name: Review Community Submission
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - 'src/audio/community/*.json'
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout PR
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Find submitted community JSON files
+        id: files
+        run: |
+          BASE_REF="origin/${{ github.base_ref }}"
+          CHANGED=$(git diff --name-only --diff-filter=AM "$BASE_REF...HEAD" -- 'src/audio/community/*.json' | tr '\n' ' ' | xargs)
+          echo "files=$CHANGED" >> "$GITHUB_OUTPUT"
+
+      - name: Run submission reviewer
+        if: steps.files.outputs.files != ''
+        run: |
+          node scripts/review-community-submission.mjs --markdown ${{ steps.files.outputs.files }} > review_report.md
+          cat review_report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Post or update PR comment
+        if: steps.files.outputs.files != ''
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const body = fs.readFileSync('review_report.md', 'utf8');
+            const marker = '<!-- doom-loop-submission-review -->';
+            const { owner, repo } = context.repo;
+            const issue_number = context.issue.number;
+
+            try {
+              const { data: comments } = await github.rest.issues.listComments({
+                owner,
+                repo,
+                issue_number,
+                per_page: 100,
+              });
+              const existing = comments.find((c) => c.body && c.body.includes(marker));
+              if (existing) {
+                await github.rest.issues.updateComment({
+                  owner,
+                  repo,
+                  comment_id: existing.id,
+                  body,
+                });
+              } else {
+                await github.rest.issues.createComment({
+                  owner,
+                  repo,
+                  issue_number,
+                  body,
+                });
+              }
+            } catch (err) {
+              core.warning(`Could not post PR comment (this is expected for fork PRs with read-only tokens): ${err.message}`);
+            }
