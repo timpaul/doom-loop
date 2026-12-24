@@ -167,8 +167,8 @@ function normalizeStepConfigs(sound) {
     const midis = [...new Set(sound.activeNotes.map((n) => noteToMidi(n, oct)).filter((v) => v !== null))].sort((a, b) => a - b);
     return Array.from({ length: 8 }, () => midis);
   }
-  // Default C minor 7th chord at octave 3
-  return Array.from({ length: 8 }, () => [48, 51, 55, 58]);
+  // Default C major (CM/G) chord at octave 4 (C4=60, E4=64, G4=67)
+  return Array.from({ length: 8 }, () => [60, 64, 67]);
 }
 
 function normalizeStepRatios(sound) {
@@ -394,9 +394,19 @@ function trackSimilarity(trackA, trackB) {
   return 0.9 * adjustedSounds + 0.1 * busScore;
 }
 
+const LEGACY_DEFAULT_SOUND = {
+  ...DEFAULT_SOUND,
+  stepConfigs: Array.from({ length: 8 }, () => ({
+    activeNotes: ['C3', 'Eb3', 'G3', 'Bb3'],
+    octave: 3,
+  })),
+};
+
 function isDefaultLikeSound(raw) {
-  const sim = soundSimilarity(raw, DEFAULT_SOUND);
-  return sim >= 0.985;
+  return (
+    soundSimilarity(raw, DEFAULT_SOUND) >= 0.985 ||
+    soundSimilarity(raw, LEGACY_DEFAULT_SOUND) >= 0.985
+  );
 }
 
 function analyzeTrackComplexity(track) {
