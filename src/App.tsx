@@ -2967,7 +2967,7 @@ function MixDetailScreen() {
                 onClick={() => setIsAiComposeOpen(true)}
               >
                 <SparkleIcon />
-                <span>AI</span>
+                <span>AI Edit</span>
               </button>
               <button
                 type="button"
@@ -4094,7 +4094,7 @@ function TrackDetailScreen() {
                 onClick={() => setIsAiComposeOpen(true)}
               >
                 <SparkleIcon />
-                <span>AI</span>
+                <span>AI Edit</span>
               </button>
               <button
                 type="button"
