@@ -122,9 +122,27 @@ export function AiComposeModal({
     if (!parsedOutcome || !parsedOutcome.ok) return;
     const { result } = parsedOutcome;
     if (result.kind === 'track') {
-      onImportTrack(result.track, mode);
+      const nextAi = currentTrack
+        ? (currentTrack.ai ?? 'none') === 'none'
+          ? 'some'
+          : currentTrack.ai
+        : 'all';
+      onImportTrack({ ...result.track, ai: nextAi }, mode);
     } else {
-      onImportMix(result.mix, result.tracks);
+      const updatedTracks = result.tracks.map(track => {
+        if (!currentMix) {
+          return { ...track, ai: 'all' as const };
+        }
+        const prevTrack =
+          bundledTracks.find(t => t.id === track.id) ||
+          savedTracks.find(t => t.id === track.id);
+        if (!prevTrack) {
+          return { ...track, ai: 'all' as const };
+        }
+        const nextAi = (prevTrack.ai ?? 'none') === 'none' ? 'some' : prevTrack.ai;
+        return { ...track, ai: nextAi };
+      });
+      onImportMix(result.mix, updatedTracks);
     }
     onClose();
   };
