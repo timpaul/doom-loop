@@ -5127,7 +5127,7 @@
           "noiseColor": "brown",
           "playMode": "random",
           "arpPattern": "up-down",
-          "isMuted": false,
+          "isMuted": true,
           "stepConfigs": [
             {
               "activeNotes": [
@@ -5707,7 +5707,7 @@
           "noiseColor": "brown",
           "playMode": "random",
           "arpPattern": "up-down",
-          "isMuted": false,
+          "isMuted": true,
           "stepConfigs": [
             {
               "activeNotes": [

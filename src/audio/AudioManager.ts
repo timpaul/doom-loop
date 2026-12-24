@@ -1344,11 +1344,47 @@ class AudioManager {
         engine?.releasePreviewNote(note);
     }
 
+    private deferDisposeIdleEngine(engineId: string, sound: SoundState, explicitDelayMs?: number) {
+        const engine = this.engines.get(engineId);
+        if (!engine) return;
+
+        this.engines.delete(engineId);
+        this.previousSources.delete(engineId);
+        this.engineGroupRampVersions.delete(engineId);
+
+        const existing = this.pendingDisposalEngines.get(engineId);
+        if (existing) {
+            clearTimeout(existing.timer);
+            if (existing.engine !== engine) {
+                existing.engine.dispose();
+            }
+        }
+
+        let delayMs: number;
+        if (explicitDelayMs !== undefined) {
+            delayMs = explicitDelayMs;
+        } else {
+            const releaseSec = Math.max(0.5, sound.envRelease ?? 2);
+            const hasDelay = (sound.delayAmount ?? 0) > 0.001;
+            const delayTailSec = hasDelay
+                ? Math.min(8, (sound.delayTime ?? 0.25) * (1 + (sound.delayFeedback ?? 0.5) * 6))
+                : 0;
+            delayMs = Math.min(18000, Math.max(1500, Math.ceil((releaseSec + delayTailSec + 0.5) * 1000)));
+        }
+
+        const timer = setTimeout(() => {
+            engine.dispose();
+            this.pendingDisposalEngines.delete(engineId);
+        }, delayMs);
+
+        this.pendingDisposalEngines.set(engineId, { engine, timer });
+    }
+
     public syncSoundState(sound: SoundState, isPlaying: boolean, mixItemId?: string, isGroupStandby?: boolean) {
         const engineId = mixItemId ? `${mixItemId}-${sound.id}` : sound.id;
-        // Skip instantiating an AudioEngine for a sound that is currently in group standby;
-        // it will be created on demand if/when the group switches to it.
-        if (isGroupStandby && !this.engines.has(engineId) && !this.pendingDisposalEngines.has(engineId)) {
+        // Skip instantiating (or resurrecting a pending-disposal) AudioEngine for a sound
+        // that is stopped, muted, or in group standby; it will be created on demand when active.
+        if ((!isPlaying || sound.isMuted || isGroupStandby) && !this.engines.has(engineId)) {
             this.soundStates.set(engineId, sound);
             this.engineMixItemIds.set(engineId, mixItemId);
             return;
@@ -1370,12 +1406,16 @@ class AudioManager {
         if (!isPlaying || sound.isMuted) {
             engine.stop();
             this.previousSources.delete(engineId);
+            if (sound.isMuted) {
+                this.deferDisposeIdleEngine(engineId, sound, 1000);
+            }
             return;
         }
 
         if (isGroupStandby) {
             engine.stopSequence();
             this.previousSources.delete(engineId);
+            this.deferDisposeIdleEngine(engineId, sound);
             return;
         }
 
@@ -1540,6 +1580,22 @@ class AudioManager {
             if (!activeSet.has(id)) {
                 this.soundStates.delete(id);
                 this.engineMixItemIds.delete(id);
+            }
+        }
+        for (const [id, pending] of this.pendingDisposalEngines.entries()) {
+            if (!activeSet.has(id)) {
+                clearTimeout(pending.timer);
+                pending.engine.stop();
+                if (delayMs <= 0) {
+                    pending.engine.dispose();
+                    this.pendingDisposalEngines.delete(id);
+                } else {
+                    const timer = setTimeout(() => {
+                        pending.engine.dispose();
+                        this.pendingDisposalEngines.delete(id);
+                    }, delayMs);
+                    this.pendingDisposalEngines.set(id, { engine: pending.engine, timer });
+                }
             }
         }
         for (const [id, engine] of this.engines.entries()) {

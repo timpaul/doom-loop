@@ -124,23 +124,26 @@ class GongVoice {
     private mid2Gain: Tone.Gain;
     private midEnv: Tone.AmplitudeEnvelope;
 
-    private tapOsc: Tone.Oscillator;
-    private tapNoise: Tone.Noise;
-    private tapFilter: Tone.Filter;
-    private tapMix: Tone.Gain;
-    private tapEnv: Tone.AmplitudeEnvelope;
+    // Lazily created only in 'tap' mode so 'brush' voices don't burn CPU on unused tap nodes
+    private tapOsc: Tone.Oscillator | null = null;
+    private tapNoise: Tone.Noise | null = null;
+    private tapFilter: Tone.Filter | null = null;
+    private tapMix: Tone.Gain | null = null;
+    private tapEnv: Tone.AmplitudeEnvelope | null = null;
 
-    private brushNoise: Tone.Noise;
-    private brushFilter: Tone.Filter;
-    private brushAirNoise: Tone.Noise;
-    private brushAirFilter: Tone.Filter;
-    private brushAirGain: Tone.Gain;
-    private brushModGain: Tone.Gain;
-    private brushLfo: Tone.LFO;
-    private brushEnv: Tone.AmplitudeEnvelope;
+    // Lazily created only in 'brush' mode so 'tap' voices don't burn CPU on unused brush noise/LFOs
+    private brushNoise: Tone.Noise | null = null;
+    private brushFilter: Tone.Filter | null = null;
+    private brushAirNoise: Tone.Noise | null = null;
+    private brushAirFilter: Tone.Filter | null = null;
+    private brushAirGain: Tone.Gain | null = null;
+    private brushModGain: Tone.Gain | null = null;
+    private brushLfo: Tone.LFO | null = null;
+    private brushEnv: Tone.AmplitudeEnvelope | null = null;
 
     private started = false;
     private disposed = false;
+    private idleTimer: ReturnType<typeof setTimeout> | null = null;
     private mode: GongMode = 'tap';
     private brightness = 0.45;
     private detuneCents = 0;
@@ -173,7 +176,12 @@ class GongVoice {
         this.mid2Gain.connect(this.midEnv);
         this.midEnv.connect(this.output);
 
-        // 3. Short high-frequency tap transient
+        this.syncModeChains();
+        this.applyConfig();
+    }
+
+    private ensureTapChain() {
+        if (this.tapOsc || this.disposed) return;
         this.tapOsc = new Tone.Oscillator({ type: 'sine', frequency: 1188 });
         this.tapNoise = new Tone.Noise('pink');
         this.tapFilter = new Tone.Filter({ type: 'bandpass', frequency: 2400, Q: 3.5 });
@@ -182,8 +190,22 @@ class GongVoice {
         this.tapOsc.connect(this.tapMix);
         this.tapNoise.chain(this.tapFilter, this.tapMix);
         this.tapMix.chain(this.tapEnv, this.output);
+        if (this.started) {
+            this.tapOsc.start();
+            this.tapNoise.start();
+        }
+    }
 
-        // 4. Brush mode circular rim-scraping friction (tonal rim hum + subtle white-noise brush)
+    private disposeTapChain() {
+        if (this.tapOsc) { try { this.tapOsc.stop(); } catch { /* ignore */ } this.tapOsc.dispose(); this.tapOsc = null; }
+        if (this.tapNoise) { try { this.tapNoise.stop(); } catch { /* ignore */ } this.tapNoise.dispose(); this.tapNoise = null; }
+        if (this.tapFilter) { this.tapFilter.dispose(); this.tapFilter = null; }
+        if (this.tapMix) { this.tapMix.dispose(); this.tapMix = null; }
+        if (this.tapEnv) { this.tapEnv.dispose(); this.tapEnv = null; }
+    }
+
+    private ensureBrushChain() {
+        if (this.brushNoise || this.disposed) return;
         this.brushNoise = new Tone.Noise('pink');
         this.brushFilter = new Tone.Filter({ type: 'bandpass', frequency: 900, Q: 5.5 });
         this.brushAirNoise = new Tone.Noise('white');
@@ -196,8 +218,49 @@ class GongVoice {
         this.brushNoise.chain(this.brushFilter, this.brushModGain);
         this.brushAirNoise.chain(this.brushAirFilter, this.brushAirGain, this.brushModGain);
         this.brushModGain.chain(this.brushEnv, this.output);
+        if (this.started) {
+            this.brushNoise.start();
+            this.brushAirNoise.start();
+            this.brushLfo.start();
+        }
+    }
 
-        this.applyConfig();
+    private disposeBrushChain() {
+        if (this.brushNoise) { try { this.brushNoise.stop(); } catch { /* ignore */ } this.brushNoise.dispose(); this.brushNoise = null; }
+        if (this.brushFilter) { this.brushFilter.dispose(); this.brushFilter = null; }
+        if (this.brushAirNoise) { try { this.brushAirNoise.stop(); } catch { /* ignore */ } this.brushAirNoise.dispose(); this.brushAirNoise = null; }
+        if (this.brushAirFilter) { this.brushAirFilter.dispose(); this.brushAirFilter = null; }
+        if (this.brushAirGain) { this.brushAirGain.dispose(); this.brushAirGain = null; }
+        if (this.brushModGain) { this.brushModGain.dispose(); this.brushModGain = null; }
+        if (this.brushLfo) { try { this.brushLfo.stop(); } catch { /* ignore */ } this.brushLfo.dispose(); this.brushLfo = null; }
+        if (this.brushEnv) { this.brushEnv.dispose(); this.brushEnv = null; }
+    }
+
+    private syncModeChains() {
+        if (this.mode === 'brush') {
+            this.disposeTapChain();
+            this.ensureBrushChain();
+        } else {
+            this.disposeBrushChain();
+            this.ensureTapChain();
+        }
+    }
+
+    private clearIdleTimer() {
+        if (this.idleTimer !== null) {
+            clearTimeout(this.idleTimer);
+            this.idleTimer = null;
+        }
+    }
+
+    private scheduleIdleStop(releaseStartTime: number) {
+        this.clearIdleTimer();
+        const rel = Math.max(0.5, this.envelope.release);
+        const waitSec = Math.max(0, releaseStartTime - Tone.immediate()) + rel + 0.5;
+        this.idleTimer = setTimeout(() => {
+            this.idleTimer = null;
+            this.stopOscillators();
+        }, Math.ceil(waitSec * 1000));
     }
 
     public connect(dest: Tone.ToneAudioNode) {
@@ -215,33 +278,41 @@ class GongVoice {
         this.mid1B.start();
         this.mid2A.start();
         this.mid2B.start();
-        this.tapOsc.start();
-        this.tapNoise.start();
-        this.brushNoise.start();
-        this.brushAirNoise.start();
-        this.brushLfo.start();
+        this.tapOsc?.start();
+        this.tapNoise?.start();
+        this.brushNoise?.start();
+        this.brushAirNoise?.start();
+        this.brushLfo?.start();
         this.started = true;
     }
 
     public stopOscillators() {
+        this.clearIdleTimer();
         if (!this.started || this.disposed) return;
         try { this.lowOsc.stop(); } catch { /* ignore */ }
         try { this.mid1A.stop(); } catch { /* ignore */ }
         try { this.mid1B.stop(); } catch { /* ignore */ }
         try { this.mid2A.stop(); } catch { /* ignore */ }
         try { this.mid2B.stop(); } catch { /* ignore */ }
-        try { this.tapOsc.stop(); } catch { /* ignore */ }
-        try { this.tapNoise.stop(); } catch { /* ignore */ }
-        try { this.brushNoise.stop(); } catch { /* ignore */ }
-        try { this.brushAirNoise.stop(); } catch { /* ignore */ }
-        try { this.brushLfo.stop(); } catch { /* ignore */ }
+        try { this.tapOsc?.stop(); } catch { /* ignore */ }
+        try { this.tapNoise?.stop(); } catch { /* ignore */ }
+        try { this.brushNoise?.stop(); } catch { /* ignore */ }
+        try { this.brushAirNoise?.stop(); } catch { /* ignore */ }
+        try { this.brushLfo?.stop(); } catch { /* ignore */ }
         this.started = false;
     }
 
     public setConfig(mode: GongMode, brightness: number) {
+        const modeChanged = this.mode !== mode;
         this.mode = mode;
         this.brightness = Math.max(0, Math.min(1, brightness));
+        if (modeChanged) {
+            this.syncModeChains();
+        }
         this.applyConfig();
+        if (modeChanged) {
+            this.applyPitch(this.baseFreq);
+        }
     }
 
     public setEnvelope(env: { attack: number; decay: number; sustain: number; release: number }) {
@@ -280,24 +351,27 @@ class GongVoice {
         // Brightness controls upper singing overtone and tap transient balance
         this.mid1Gain.gain.value = 0.28 + (1 - this.brightness) * 0.08;
         this.mid2Gain.gain.value = 0.1 + this.brightness * 0.26;
-        this.tapMix.gain.value = isBrush ? 0.03 * this.brightness : (0.1 + this.brightness * 0.32);
 
-        this.tapEnv.set({
-            attack: 0.002,
-            decay: 0.035 + this.brightness * 0.045,
-            sustain: 0,
-            release: 0.05
-        });
+        if (this.tapMix && this.tapEnv) {
+            this.tapMix.gain.value = isBrush ? 0.03 * this.brightness : (0.1 + this.brightness * 0.32);
+            this.tapEnv.set({
+                attack: 0.002,
+                decay: 0.035 + this.brightness * 0.045,
+                sustain: 0,
+                release: 0.05
+            });
+        }
 
-        this.brushAirGain.gain.value = 0.08 + this.brightness * 0.12;
-        this.brushAirFilter.frequency.value = 2800 + this.brightness * 2800;
-
-        this.brushEnv.set({
-            attack: Math.max(0.8, att),
-            decay: 0.6,
-            sustain: 0.75,
-            release: Math.min(4.0, Math.max(0.8, rel * 0.28))
-        });
+        if (this.brushAirGain && this.brushAirFilter && this.brushEnv) {
+            this.brushAirGain.gain.value = 0.08 + this.brightness * 0.12;
+            this.brushAirFilter.frequency.value = 2800 + this.brightness * 2800;
+            this.brushEnv.set({
+                attack: Math.max(0.8, att),
+                decay: 0.6,
+                sustain: 0.75,
+                release: Math.min(4.0, Math.max(0.8, rel * 0.28))
+            });
+        }
     }
 
     private applyPitch(freq: number, time?: number) {
@@ -316,23 +390,24 @@ class GongVoice {
             this.mid1B.frequency.setValueAtTime(fMid1 + 0.75, time);
             this.mid2A.frequency.setValueAtTime(fMid2, time);
             this.mid2B.frequency.setValueAtTime(fMid2 + 1.35, time);
-            this.tapOsc.frequency.setValueAtTime(fTap, time);
-            this.tapFilter.frequency.setValueAtTime(fTapNoise, time);
-            this.brushFilter.frequency.setValueAtTime(fBrush, time);
+            this.tapOsc?.frequency.setValueAtTime(fTap, time);
+            this.tapFilter?.frequency.setValueAtTime(fTapNoise, time);
+            this.brushFilter?.frequency.setValueAtTime(fBrush, time);
         } else {
             this.lowOsc.frequency.value = f0;
             this.mid1A.frequency.value = fMid1;
             this.mid1B.frequency.value = fMid1 + 0.75;
             this.mid2A.frequency.value = fMid2;
             this.mid2B.frequency.value = fMid2 + 1.35;
-            this.tapOsc.frequency.value = fTap;
-            this.tapFilter.frequency.value = fTapNoise;
-            this.brushFilter.frequency.value = fBrush;
+            if (this.tapOsc) this.tapOsc.frequency.value = fTap;
+            if (this.tapFilter) this.tapFilter.frequency.value = fTapNoise;
+            if (this.brushFilter) this.brushFilter.frequency.value = fBrush;
         }
     }
 
     public triggerAttack(note: string, time: number, velocity = 1) {
         if (this.disposed) return;
+        this.clearIdleTimer();
         this.ensureStarted();
         const freq = Tone.Frequency(note).toFrequency();
         this.applyPitch(freq, time);
@@ -340,9 +415,9 @@ class GongVoice {
         this.lowEnv.triggerAttack(time, v);
         this.midEnv.triggerAttack(time, v);
         if (this.mode === 'tap') {
-            this.tapEnv.triggerAttackRelease(0.04, time, v * v);
+            this.tapEnv?.triggerAttackRelease(0.04, time, v * v);
         } else {
-            this.brushEnv.triggerAttack(time, v);
+            this.brushEnv?.triggerAttack(time, v);
         }
     }
 
@@ -351,12 +426,14 @@ class GongVoice {
         this.lowEnv.triggerRelease(time);
         this.midEnv.triggerRelease(time);
         if (this.mode === 'brush') {
-            this.brushEnv.triggerRelease(time);
+            this.brushEnv?.triggerRelease(time);
         }
+        this.scheduleIdleStop(time);
     }
 
     public triggerAttackRelease(note: string, duration: number, time: number, velocity = 1) {
         if (this.disposed) return;
+        this.clearIdleTimer();
         this.ensureStarted();
         const freq = Tone.Frequency(note).toFrequency();
         this.applyPitch(freq, time);
@@ -365,10 +442,11 @@ class GongVoice {
         this.lowEnv.triggerAttackRelease(holdDur, time, v);
         this.midEnv.triggerAttackRelease(holdDur, time, v);
         if (this.mode === 'tap') {
-            this.tapEnv.triggerAttackRelease(0.04, time, v * v);
+            this.tapEnv?.triggerAttackRelease(0.04, time, v * v);
         } else {
-            this.brushEnv.triggerAttackRelease(holdDur, time, v);
+            this.brushEnv?.triggerAttackRelease(holdDur, time, v);
         }
+        this.scheduleIdleStop(time + holdDur);
     }
 
     public dispose() {
@@ -383,19 +461,8 @@ class GongVoice {
         this.mid1Gain.dispose();
         this.mid2Gain.dispose();
         this.midEnv.dispose();
-        this.tapOsc.dispose();
-        this.tapNoise.dispose();
-        this.tapFilter.dispose();
-        this.tapMix.dispose();
-        this.tapEnv.dispose();
-        this.brushNoise.dispose();
-        this.brushFilter.dispose();
-        this.brushAirNoise.dispose();
-        this.brushAirFilter.dispose();
-        this.brushAirGain.dispose();
-        this.brushModGain.dispose();
-        this.brushLfo.dispose();
-        this.brushEnv.dispose();
+        this.disposeTapChain();
+        this.disposeBrushChain();
         this.output.dispose();
     }
 }
@@ -1451,6 +1518,7 @@ export class AudioEngine {
             }
             this.isContinuous = false;
         }
+        this.stopRandomLfos();
     }
 
     public stop() {
@@ -1957,7 +2025,15 @@ export class AudioEngine {
 
             const mode: GongMode = sound.gongMode === 'brush' ? 'brush' : 'tap';
             const brightness = sound.gongBrightness ?? 0.45;
-            const targetVoiceCount = 6;
+            const maxChordNotes = Array.isArray(sound.stepConfigs)
+                ? sound.stepConfigs.reduce(
+                    (max: number, cfg: { activeNotes?: string[] }) => Math.max(max, cfg?.activeNotes?.length ?? 0),
+                    1
+                )
+                : 3;
+            const targetVoiceCount = (sound.playMode === 'random' || sound.playMode === 'arp')
+                ? 3
+                : Math.min(6, Math.max(3, maxChordNotes));
 
             if (this.currentSynthVoice !== 'gong' || this.gongVoices.length !== targetVoiceCount) {
                 this.currentSynthVoice = 'gong';
