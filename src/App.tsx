@@ -390,6 +390,99 @@ async function submitItemToCommunity(
   return { mode: 'pr', prUrl: data.prUrl || null };
 }
 
+const COMMUNITY_GUIDELINES_URL = 'https://github.com/timpaul/doom-loop/blob/main/COMMUNITY_GUIDELINES.md';
+
+function SubmitGuidelinesNotice({ kindLabel }: { kindLabel: 'track' | 'mix' }) {
+  const [isOpen, setIsOpen] = useState(false);
+
+  return (
+    <section
+      className={`panel-group ${isOpen ? '' : 'collapsed'}`}
+      style={{ width: '100%', maxWidth: '460px', textAlign: 'left' }}
+    >
+      <button
+        type="button"
+        onClick={() => setIsOpen(prev => !prev)}
+        aria-expanded={isOpen}
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          width: '100%',
+          background: 'none',
+          border: 'none',
+          padding: 0,
+          cursor: 'pointer',
+          color: 'var(--text-secondary)',
+          fontSize: '0.82rem',
+          fontWeight: 500,
+          textAlign: 'left',
+        }}
+      >
+        <span>Submission guidelines</span>
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.75"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          style={{
+            flexShrink: 0,
+            transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)',
+            transition: 'transform 0.2s ease',
+          }}
+        >
+          <polyline points="6 9 12 15 18 9" />
+        </svg>
+      </button>
+
+      {isOpen && (
+        <div
+          style={{
+            marginTop: '10px',
+            fontSize: '0.82rem',
+            color: 'var(--text-secondary)',
+            lineHeight: 1.5,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '10px',
+          }}
+        >
+          <ul style={{ margin: 0, paddingLeft: '18px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+            <li>No uncredited remixes</li>
+            <li>No hate speech or harassment</li>
+            <li>No duplicates, tests or unfinished work</li>
+          </ul>
+          <p style={{ margin: 0 }}>
+            By submitting, you agree to share this {kindLabel} under{' '}
+            <a
+              href="https://creativecommons.org/licenses/by/4.0/"
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ color: 'var(--accent-color)', textDecoration: 'underline', textUnderlineOffset: '3px' }}
+            >
+              CC BY 4.0
+            </a>{' '}
+            and follow the{' '}
+            <a
+              href={COMMUNITY_GUIDELINES_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ color: 'var(--accent-color)', textDecoration: 'underline', textUnderlineOffset: '3px' }}
+            >
+              Community Guidelines
+            </a>
+            .
+          </p>
+        </div>
+      )}
+    </section>
+  );
+}
+
 function SubmitToCommunityModal(props: {
   isOpen: boolean;
   onClose: () => void;
@@ -482,18 +575,7 @@ function SubmitToCommunityModal(props: {
               <p className="welcome-subtitle">
                 Submit <strong style={{ color: 'var(--text-primary)' }}>{itemName}</strong> to the Doom Loop Community library?
               </p>
-              <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', textAlign: 'center', margin: 0, lineHeight: 1.5, maxWidth: '460px' }}>
-                By submitting to the Community library, you agree to share this {kindLabel} under{' '}
-                <a
-                  href="https://creativecommons.org/licenses/by/4.0/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{ color: 'var(--text-primary)', textDecoration: 'underline' }}
-                >
-                  CC BY 4.0
-                </a>
-                , allowing others to listen, embed, remix, and include it in mixes with attribution.
-              </p>
+              <SubmitGuidelinesNotice kindLabel={kindLabel} />
               {submitError && (
                 <p style={{ fontSize: '0.85rem', color: '#ff6b6b', textAlign: 'center', margin: 0 }}>
                   {submitError}
@@ -4919,18 +5001,7 @@ function CommunityListScreen({ listMode }: { listMode: 'tracks' | 'mixes' }) {
                     </div>
                   )}
 
-                  <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', textAlign: 'center', margin: '4px 0 0', lineHeight: 1.5, maxWidth: '460px' }}>
-                    By submitting to the Community library, you agree to share this {listMode === 'tracks' ? 'track' : 'mix'} under{' '}
-                    <a
-                      href="https://creativecommons.org/licenses/by/4.0/"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      style={{ color: 'var(--text-primary)', textDecoration: 'underline' }}
-                    >
-                      CC BY 4.0
-                    </a>
-                    , allowing others to listen, embed, remix, and include it in mixes with attribution.
-                  </p>
+                  <SubmitGuidelinesNotice kindLabel={listMode === 'tracks' ? 'track' : 'mix'} />
 
                   {submitError && (
                     <p style={{ fontSize: '0.85rem', color: '#ff6b6b', textAlign: 'center', margin: 0 }}>

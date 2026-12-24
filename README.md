@@ -330,7 +330,7 @@ If you get an `"Invalid file."` toast when importing, the AI likely included JSO
 
 ## Contributing
 
-Fork the repo at [github.com/timpaul/doom-loop](https://github.com/timpaul/doom-loop) and submit a pull request. Track and mix contributions welcome!
+Fork the repo at [github.com/timpaul/doom-loop](https://github.com/timpaul/doom-loop) and submit a pull request. Track and mix contributions are welcome — see [COMMUNITY_GUIDELINES.md](COMMUNITY_GUIDELINES.md) for what we look for when reviewing submissions.
 
 ## License
 

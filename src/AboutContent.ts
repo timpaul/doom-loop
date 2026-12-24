@@ -11,7 +11,7 @@ A few notes on how it works...
 The Library is where _your_ tracks and mixes live. Everything here is editable and stored locally.
 The Community is where other people have shared tracks and mixes.
 You can add a track or mix from the Community to your Library, and then edit it.
-You can also submit your own track or mix to the Community. 
+You can also submit your own track or mix to the Community (see the [Community Guidelines](https://github.com/timpaul/doom-loop/blob/main/COMMUNITY_GUIDELINES.md) for what we look for).
 
 ## Tracks 
 
