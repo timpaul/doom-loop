@@ -46,9 +46,9 @@ void main() {
   float topMask = clamp(vWorldUp, 0.0, 1.0);
 
   // Brutalist muted sage-teal tops, cool slate sides, deep charcoal shadow faces
-  vec3 shadowCol = vec3(0.105, 0.122, 0.122);
-  vec3 sideCol   = vec3(0.205, 0.245, 0.242);
-  vec3 topCol    = vec3(0.295, 0.385, 0.372);
+  vec3 shadowCol = vec3(0.118, 0.136, 0.136);
+  vec3 sideCol   = vec3(0.215, 0.255, 0.252);
+  vec3 topCol    = vec3(0.305, 0.395, 0.382);
 
   vec3 col = mix(shadowCol, sideCol, key * 0.78 + fill * 0.22);
   col = mix(col, topCol, topMask * (0.55 + key * 0.45));
@@ -57,8 +57,8 @@ void main() {
   col += vec3(0.018, 0.028, 0.026) * vShadeBias;
   col += vec3(0.018, 0.042, 0.038) * uAudioLift * (0.35 + topMask * 0.65);
 
-  // Gentle depth fog into #040505 background for atmospheric 3D separation
-  vec3 bgCol = vec3(0.016, 0.020, 0.020);
+  // Gentle depth fog into #121212 background for atmospheric 3D separation
+  vec3 bgCol = vec3(0.0706, 0.0706, 0.0706);
   float fog = smoothstep(7.0, 14.5, vDepth);
   col = mix(col, bgCol, fog * 0.72);
 
@@ -208,7 +208,7 @@ export class MonolithScene {
     gl.depthFunc(gl.LEQUAL);
     gl.enable(gl.CULL_FACE);
     gl.cullFace(gl.BACK);
-    gl.clearColor(0.016, 0.02, 0.02, 1.0);
+    gl.clearColor(0.0706, 0.0706, 0.0706, 1.0);
   }
 
   public static create(canvas: HTMLCanvasElement): MonolithScene | null {
