@@ -51,9 +51,32 @@ header {
     object-fit: contain;
 }
 
-.record-btn-wrap {
+.top-right-actions {
     position: absolute;
     right: 1rem;
+    display: flex;
+    align-items: flex-start;
+    gap: 4px;
+}
+
+.visualizer-trigger-btn {
+    padding: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    background: transparent;
+    color: #777777;
+    cursor: pointer;
+    transition: color 0.2s ease, opacity 0.2s ease, transform 0.15s ease;
+}
+
+.visualizer-trigger-btn:hover {
+    color: #a8a8a8;
+}
+
+.record-btn-wrap {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;

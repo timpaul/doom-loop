@@ -24,6 +24,10 @@ src/
 ├── AboutContent.ts      # In-app help text (rendered as markdown)
 ├── state/
 │   └── AppContext.tsx    # React context + reducer for all app state
+├── components/
+│   ├── AudioVisualizer.tsx # Lazy-loaded fullscreen visualiser (2D rings + CRT static + WebGL 3D)
+│   ├── MonolithScene.ts    # Zero-dependency WebGL 3D renderer for rotating brutalist monoliths
+│   └── monolithBuilder.ts  # Deterministic track-structure-to-3D-sculpture generator
 └── audio/
     ├── AudioEngine.ts   # Single sound source: oscillators, filters, LFOs, effects
     ├── AudioManager.ts  # Manages multiple AudioEngines, routing, and lifecycle
@@ -47,6 +51,13 @@ Source (Noise or PolySynth)
 ```
 
 `AudioManager` maps sound IDs to engine instances and syncs their parameters from the app state. `MixPlayer` sits above this, scheduling which tracks play when during a mix.
+
+### Audio Visualiser
+
+The fullscreen visualiser is lazy-loaded (`React.lazy`) so it adds zero weight to the initial bundle and zero runtime overhead when closed. It layers two canvases:
+
+1. **WebGL 3D layer (`MonolithScene.ts` + `monolithBuilder.ts`):** Deterministically translates the active track's nested `soundGroups`, `sounds`, `sourceType`, octaves, active sequencer steps, and effects into a flat-shaded 3D brutalist monolith sculpture that slowly rotates around its Y axis.
+2. **2D Canvas overlay (`AudioVisualizer.tsx`):** Draws the four Doom Loop rings and an audio-reactive green CRT static / horizontal interference layer driven by a native `AnalyserNode` tapped from `AudioManager.getMasterTap()`.
 
 ### State Management
 

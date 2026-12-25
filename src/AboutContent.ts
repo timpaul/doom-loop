@@ -75,6 +75,24 @@ When embedding a track, you can leave it set to Infinite playback or choose a Fi
 Embedded mixes include next/previous track controls and a progress bar, and clicking the title or the Doom Loop icon in any embedded player opens the track or mix directly in Doom Loop.
 
 
+## Visualiser
+
+Any track or mix — from your Library or the Community — can be viewed in the fullscreen Audio Visualiser by clicking the waveform button in the top right (next to the record button).
+
+The visualiser generates a slowly rotating 3D architectural sculpture directly from the structure of the track that's currently playing: its nested sound groups, individual sound types, sequencer steps, and effects. Simpler tracks produce stark, minimal forms, while denser multi-group tracks build more complex interlocking structures. In a mix, the sculpture updates as playback moves from track to track.
+
+Layered over the 3D sculpture are the four Doom Loop rings and a subtle layer of green CRT static and horizontal interference lines driven by the live audio.
+
+Controls and keyboard shortcuts (the top bar and cursor hide automatically after a few seconds of inactivity, making it easy to watch or screen-record cleanly):
+
+- **Space** — Play or pause
+- **L** — Show or hide the four Doom Loop rings
+- **B** — Show or hide the 3D monolith sculpture
+- **H** — Show or hide the title and \`doomloop.cc\` overlay
+- **F** — Toggle fullscreen
+- **Esc** — Exit fullscreen or close the visualiser
+
+
 ## Copyright and licensing
 
 You own everything you create in Doom Loop — tracks, mixes, and any audio you record. Doom Loop claims no rights over your work.

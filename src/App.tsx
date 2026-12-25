@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback } from 'react'
+import { useState, useRef, useEffect, useCallback, lazy, Suspense } from 'react'
 import { Routes, Route, Navigate, Link, useNavigate, useParams, useLocation } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown'
 import { Chord, Note } from '@tonaljs/tonal'
@@ -19,6 +19,7 @@ import { MobileActionMenu } from './components/MobileActionMenu'
 import { EmbedModal } from './components/EmbedModal'
 import { EmbedPlayer } from './components/EmbedPlayer'
 import { AiComposeModal } from './components/AiComposeModal'
+const AudioVisualizer = lazy(() => import('./components/AudioVisualizer'))
 import { decodeEmbedPayload, type EmbeddedMixPayload } from './utils/embed'
 import { parseAndFixPatchInput } from './utils/aiPatch'
 import { consumePendingOptOutToast, getPlaybackSourceForPath, handleAnalyticsOptOutFromUrl, initAnalytics, trackPageView, trackPlayback } from './utils/analytics'
@@ -295,6 +296,81 @@ function RecordButton({
         </span>
       )}
     </div>
+  );
+}
+
+const VisualizerIcon = () => (
+  <svg width="36" height="36" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+    <circle cx="18" cy="18" r="17" fill="currentColor" />
+    <path
+      d="M7.5 18h3l2.2-5.5 3.3 11 3.3-8.5 2.4 3h6.8"
+      stroke="var(--bg-color)"
+      strokeWidth="2.1"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
+
+function resolveActiveMixTrack(
+  mix: MixState,
+  savedTracks: TrackState[],
+  communityTracks: TrackState[]
+): TrackState | null {
+  const findTrack = (trackId: string) =>
+    communityTracks.find((t) => t.id === trackId) ||
+    savedTracks.find((t) => t.id === trackId) ||
+    null;
+
+  for (const item of mixPlayer.selectedMixItems) {
+    if (mixPlayer.isTrackPlaying(item.id)) {
+      const found = findTrack(item.trackId);
+      if (found) return found;
+    }
+  }
+  const firstItem = mix.items[0];
+  return firstItem ? findTrack(firstItem.trackId) : null;
+}
+
+function VisualizerButton({
+  title,
+  subtitle,
+  track,
+  isPlaying,
+  onTogglePlay,
+}: {
+  title: string;
+  subtitle?: string | null;
+  track?: TrackState | null;
+  isPlaying: boolean;
+  onTogglePlay: () => void | Promise<void>;
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+
+  return (
+    <>
+      <button
+        type="button"
+        className="visualizer-trigger-btn"
+        data-tooltip="Visualiser"
+        onClick={() => setIsOpen(true)}
+        aria-label="Open audio visualiser"
+      >
+        <VisualizerIcon />
+      </button>
+      {isOpen && (
+        <Suspense fallback={null}>
+          <AudioVisualizer
+            title={title}
+            subtitle={subtitle}
+            track={track}
+            isPlaying={isPlaying}
+            onTogglePlay={onTogglePlay}
+            onClose={() => setIsOpen(false)}
+          />
+        </Suspense>
+      )}
+    </>
   );
 }
 
@@ -2577,12 +2653,20 @@ function MixDetailScreen() {
         >
           {isMixPlaying ? <PauseIcon /> : <PlayIcon />}
         </button>
-        <RecordButton
-          name={mix.name}
-          isMix
-          isPlaying={isMixPlaying}
-          onEnsurePlaying={handleTopPlay}
-        />
+        <div className="top-right-actions">
+          <VisualizerButton
+            title={mix.name}
+            track={resolveActiveMixTrack(mix, state.savedTracks, state.communityTracks)}
+            isPlaying={isMixPlaying}
+            onTogglePlay={handleTopPlay}
+          />
+          <RecordButton
+            name={mix.name}
+            isMix
+            isPlaying={isMixPlaying}
+            onEnsurePlaying={handleTopPlay}
+          />
+        </div>
       </div>
 
       <header className="track-header" style={{ marginBottom: '24px', flexDirection: 'column', gap: '8px' }}>
@@ -3581,11 +3665,20 @@ function TrackDetailScreen() {
         >
           {state.isPlaying && state.playbackMode === 'track' ? <PauseIcon /> : <PlayIcon />}
         </button>
-        <RecordButton
-          name={currentTrack.name}
-          isPlaying={state.isPlaying && state.playbackMode === 'track'}
-          onEnsurePlaying={togglePlay}
-        />
+        <div className="top-right-actions">
+          <VisualizerButton
+            title={currentTrack.name}
+            subtitle={formatTrackByline(currentTrack)}
+            track={currentTrack}
+            isPlaying={state.isPlaying && state.playbackMode === 'track'}
+            onTogglePlay={togglePlay}
+          />
+          <RecordButton
+            name={currentTrack.name}
+            isPlaying={state.isPlaying && state.playbackMode === 'track'}
+            onEnsurePlaying={togglePlay}
+          />
+        </div>
       </div>
 
       <header className="track-header">
@@ -5099,11 +5192,20 @@ function CommunityTrackDetailScreen() {
         >
           {isTrackPlaying ? <PauseIcon /> : <PlayIcon />}
         </button>
-        <RecordButton
-          name={track.name}
-          isPlaying={isTrackPlaying}
-          onEnsurePlaying={handleTopPlay}
-        />
+        <div className="top-right-actions">
+          <VisualizerButton
+            title={track.name}
+            subtitle={byline}
+            track={track}
+            isPlaying={isTrackPlaying}
+            onTogglePlay={handleTopPlay}
+          />
+          <RecordButton
+            name={track.name}
+            isPlaying={isTrackPlaying}
+            onEnsurePlaying={handleTopPlay}
+          />
+        </div>
       </div>
 
       <header className="track-header" style={{ marginBottom: '24px', flexDirection: 'column', gap: '8px', position: 'relative' }}>
@@ -5394,12 +5496,20 @@ function CommunityMixDetailScreen() {
         >
           {isMixPlaying ? <PauseIcon /> : <PlayIcon />}
         </button>
-        <RecordButton
-          name={mix.name}
-          isMix
-          isPlaying={isMixPlaying}
-          onEnsurePlaying={handleTopPlay}
-        />
+        <div className="top-right-actions">
+          <VisualizerButton
+            title={mix.name}
+            track={resolveActiveMixTrack(mix, state.savedTracks, state.communityTracks)}
+            isPlaying={isMixPlaying}
+            onTogglePlay={handleTopPlay}
+          />
+          <RecordButton
+            name={mix.name}
+            isMix
+            isPlaying={isMixPlaying}
+            onEnsurePlaying={handleTopPlay}
+          />
+        </div>
       </div>
 
       <header className="track-header" style={{ marginBottom: '24px', flexDirection: 'column', gap: '8px', position: 'relative' }}>
