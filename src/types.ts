@@ -64,6 +64,7 @@ export function transposeStepNotes(config: StepConfig | undefined, deltaOctaves:
 
 export type PlayMode = 'chord' | 'random' | 'arp';
 export type ArpPattern = 'up-down' | 'down-up' | 'up' | 'down';
+export type ArpTiming = 'even' | 'accelerate' | 'decelerate';
 export type GongMode = 'tap' | 'brush';
 
 const PITCH_CLASS_SEMITONES: Record<string, number> = {
@@ -106,6 +107,52 @@ export function getArpNotes(notes: string[], pattern: ArpPattern = 'up-down'): s
     }
 }
 
+/**
+ * Computes per-note start offsets and durations within a single arpeggio step.
+ * - 'even': equal spacing across totalDuration
+ * - 'accelerate': Fibonacci-weighted durations descending (slow -> fast)
+ * - 'decelerate': Fibonacci-weighted durations ascending (fast -> slow)
+ */
+export function getArpTimings(
+    count: number,
+    totalDuration: number,
+    timing: ArpTiming = 'even'
+): Array<{ offset: number; duration: number }> {
+    if (count <= 0) return [];
+    if (count === 1 || timing === 'even') {
+        const subDuration = totalDuration / count;
+        return Array.from({ length: count }, (_, i) => ({
+            offset: i * subDuration,
+            duration: subDuration,
+        }));
+    }
+
+    // Build Fibonacci weights starting at 1, 2, 3, 5, 8, 13, ... so even 2-note arps have a clear curve
+    const weights: number[] = [];
+    let a = 1;
+    let b = 2;
+    for (let i = 0; i < count; i++) {
+        weights.push(a);
+        const next = a + b;
+        a = b;
+        b = next;
+    }
+
+    if (timing === 'accelerate') {
+        weights.reverse();
+    }
+
+    const totalWeight = weights.reduce((sum, w) => sum + w, 0);
+    const result: Array<{ offset: number; duration: number }> = [];
+    let offset = 0;
+    for (let i = 0; i < count; i++) {
+        const duration = (weights[i] / totalWeight) * totalDuration;
+        result.push({ offset, duration });
+        offset += duration;
+    }
+    return result;
+}
+
 export interface SoundState {
     id: string;
     name: string;
@@ -132,6 +179,7 @@ export interface SoundState {
     dynamics?: number;
     playMode: PlayMode;
     arpPattern?: ArpPattern;
+    arpTiming?: ArpTiming;
     isMuted?: boolean;
     skipCrossfades?: boolean;
     groupId?: string;
@@ -427,6 +475,7 @@ export const DEFAULT_SOUND: Omit<SoundState, 'id' | 'name'> = {
     noiseColor: 'brown',
     playMode: 'chord',
     arpPattern: 'up-down',
+    arpTiming: 'even',
     isMuted: false,
     stepConfigs: [
         { activeNotes: ['G4', 'C4', 'E4'], octave: 4 },

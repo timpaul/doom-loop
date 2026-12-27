@@ -42,6 +42,7 @@ export const CONTROL_HELP: Record<string, string> = {
   'SEQUENCER.Dynamics': 'Randomizes the attack volume of each triggered note for a more organic, less mechanical feel.',
   'SEQUENCER.Play': 'Play every note in a step at once, pick one at random, or arpeggiate through them sequentially.',
   'SEQUENCER.Pattern': 'Order in which the arpeggiator steps through the notes: up-down, down-up, up, or down.',
+  'SEQUENCER.Timing': 'How arpeggio notes are spaced across each step: evenly, accelerating, or decelerating using Fibonacci ratios.',
 
   // Tones
   'TONES.Step': 'Choose which step of the sequence you are editing.',

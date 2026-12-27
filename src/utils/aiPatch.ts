@@ -1,5 +1,6 @@
 import type {
   ArpPattern,
+  ArpTiming,
   GongMode,
   GroupPlayMode,
   LFOScale,
@@ -38,6 +39,7 @@ const VALID_NOISE_COLORS = new Set<NoiseColor>([
 
 const VALID_PLAY_MODES = new Set<PlayMode>(['chord', 'random', 'arp']);
 const VALID_ARP_PATTERNS = new Set<ArpPattern>(['up-down', 'down-up', 'up', 'down']);
+const VALID_ARP_TIMINGS = new Set<ArpTiming>(['even', 'accelerate', 'decelerate']);
 const VALID_GONG_MODES = new Set<GongMode>(['tap', 'brush']);
 const VALID_LFO_TYPES = new Set<LFOType>(['sine', 'random']);
 const VALID_LFO_SCALES = new Set<LFOScale>(['second', 'minute', 'hour']);
@@ -298,6 +300,10 @@ function sanitizeSound(
   }
   if (sound.arpPattern && !VALID_ARP_PATTERNS.has(sound.arpPattern)) {
     sound.arpPattern = 'up-down';
+    counters.invalidEnumsFixed++;
+  }
+  if (sound.arpTiming && !VALID_ARP_TIMINGS.has(sound.arpTiming)) {
+    sound.arpTiming = 'even';
     counters.invalidEnumsFixed++;
   }
   if (sound.gongMode && !VALID_GONG_MODES.has(sound.gongMode)) {
@@ -715,7 +721,7 @@ const SCHEMA_RULES = `Follow these exact Doom Loop schema and audio-engine rules
     - Allowed pitch classes ONLY: C, C#, D, Eb, E, F, F#, G, G#, A, Bb, B (no Db, D#, Gb, Ab, A#). Octaves 1–6.
     - stepRatios[i]: positive integer (relative step length), "-" (rest), or null (skipped). All nulls = continuous drone using step 1.
     - seqLengthRate is ALWAYS in seconds (e.g. 0.75 for fast loops, 30–60 for slow pads).
-    - playMode: "chord" | "random" | "arp" (arpPattern: "up-down" | "down-up" | "up" | "down"). Optional: slack (0–1), chance (0–1), dynamics (0–1).
+    - playMode: "chord" | "random" | "arp" (arpPattern: "up-down" | "down-up" | "up" | "down", arpTiming: "even" | "accelerate" | "decelerate"). Optional: slack (0–1), chance (0–1), dynamics (0–1).
   - Envelopes: envAttack/envDecay/envRelease (0.005–10s), envSustain (0–1; must be > 0 for drones), noteLengthRatio (0.1–1.0).
   - Mix balance & engine quirks:
     - Keep individual sound volume low (0.06–0.25; lower for chords, pluck, metal, fm) so summing stays below the -0.3 dB limiter.

@@ -7,7 +7,7 @@ import { useAppState } from './state/AppContext'
 import { audioManager } from './audio/AudioManager'
 import { audioRecorder } from './audio/AudioRecorder'
 import { mixPlayer } from './audio/MixPlayer'
-import type { SoundState, TrackState, LFOType, MixState, SoundGroupState, ArpPattern, AIUsage } from './types'
+import type { SoundState, TrackState, LFOType, MixState, SoundGroupState, ArpPattern, ArpTiming, AIUsage } from './types'
 import { getTrackItems, getTrackGranulatorParams, getMaxCrossFadeMinutes, MIN_OCTAVE, MAX_OCTAVE, normalizeStepNotes, parseStepNote, canTransposeStep, transposeStepNotes } from './types'
 import type { NoiseColor, OscillatorType } from './audio/AudioEngine'
 import { aboutMarkdown } from './AboutContent'
@@ -798,6 +798,12 @@ const ARP_PATTERN_OPTIONS: { value: ArpPattern; label: string }[] = [
   { value: 'down', label: 'Down' },
 ];
 
+const ARP_TIMING_OPTIONS: { value: ArpTiming; label: string; title: string }[] = [
+  { value: 'even', label: 'Even', title: 'Even spacing' },
+  { value: 'accelerate', label: 'Accel', title: 'Accelerating pace (Fibonacci)' },
+  { value: 'decelerate', label: 'Decel', title: 'Decelerating pace (Fibonacci)' },
+];
+
 const ChevronRightIcon = ({ isExpanded }: { isExpanded?: boolean }) => (
   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ transform: isExpanded ? 'rotate(90deg)' : 'rotate(0deg)', transition: 'transform 0.2s ease' }}>
     <polyline points="9 18 15 12 9 6"></polyline>
@@ -1585,6 +1591,22 @@ function SoundPanel({
                               aria-label={opt.label}
                             >
                               <ArpPatternIcon pattern={opt.value} />
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                      <div className="control-row">
+                        <ControlLabel help="SEQUENCER.Timing">Timing</ControlLabel>
+                        <div className="segmented-control" style={{ marginTop: 0 }}>
+                          {ARP_TIMING_OPTIONS.map(opt => (
+                            <button
+                              key={opt.value}
+                              className={`segment-btn ${(sound.arpTiming ?? 'even') === opt.value ? 'active' : ''}`}
+                              onClick={() => update({ arpTiming: opt.value })}
+                              title={opt.title}
+                              aria-label={opt.title}
+                            >
+                              {opt.label}
                             </button>
                           ))}
                         </div>
